@@ -8,9 +8,9 @@ This repository contains the EnerOS knowledge base and the software/system docum
 
 The documents in `docs/` are organized in their recommended reading and delivery order.
 
-1. [EnerOS Problem Statement](docs/problem-statement.md)
-2. [EnerOS Product Concept](docs/product-concept.md)
-3. [EnerOS Software Requirements Specification](docs/software-requirements-specification.md)
+1. [EnerOS Problem Statement](https://app.notion.com/p/01-Problem-Statement-43a81a5589b381198ad7fc6d6175c15d?source=copy_link)
+2. [EnerOS Product Concept](https://app.notion.com/p/02-Product-Concept-43a81a5589b381e799b6c531f72accc3?source=copy_link)
+3. [EnerOS Software Requirements Specification](https://app.notion.com/p/03-Software-Requirements-Specification-43a81a5589b381519f71d0b0d3e0a4aa?source=copy_link)
 4. [EnerOS System Architecture Document](docs/system-architecture-document.md)
 5. [EnerOS Detailed Design Document](docs/detailed-design-document.md)
 6. [EnerOS Test and Acceptance Plan](docs/test-and-acceptance-plan.md)
