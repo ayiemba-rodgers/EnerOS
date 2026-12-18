@@ -1,0 +1,532 @@
+# EnerOS System Architecture Document
+
+## 1. Introduction
+
+### 1.1 Purpose
+
+This document describes the high-level architecture of EnerOS for its minimum viable product (MVP). It defines system boundaries, principal components, deployment relationships, data flows, control responsibilities, and architectural constraints.
+
+### 1.2 Scope
+
+EnerOS is a distributed energy-management platform built on OpenEMS. It consists of:
+
+- **EnerOS Edge:** On-site real-time telemetry and control.
+- **EnerOS Backend:** Centralized aggregation, persistence, and remote coordination.
+- **EnerOS UI:** Web and mobile operator interfaces.
+
+The architecture supports solar PV, battery storage, grid and load meters, and backup generators at commercial, industrial, and mini-grid sites.
+
+### 1.3 Related Documents
+
+- [EnerOS Problem Statement](problem-statement.md)
+- [EnerOS Product Concept](eneros-product-concept.md)
+- [EnerOS Software Requirements Specification](eneros-software-requirements-specification.md)
+
+## 2. Architectural Goals
+
+The EnerOS MVP architecture shall achieve:
+
+- Local-first operation for critical control.
+- Vendor-neutral field-device integration.
+- Deterministic scheduler and controller behavior.
+- Persistent telemetry buffering during WAN interruptions.
+- Centralized monitoring across multiple sites.
+- Modular addition of devices and control applications.
+- Safe separation of local control and remote management.
+- Repeatable deployment and configuration.
+
+## 3. System Context
+
+```text
+                         Operators / Commissioning Engineers
+                                       |
+                                   EnerOS UI
+                                       |
+                                EnerOS Backend
+                                      / | \
+                                   Edge Edge Edge
+                                     |   |   |
+                                 Field Devices
+```
+
+Each site contains one EnerOS Edge instance that communicates with local field devices. The Backend connects multiple decentralized Edge instances and serves one or more UI clients.
+
+## 4. Logical Architecture
+
+```text
++---------------------------------------------------------------+
+|                         EnerOS Backend                        |
+|                                                               |
+|  Multi-Edge Connection | Telemetry Storage | Fleet Alerts      |
+|  Remote Configuration  | Site APIs        | Data Services     |
++-------------------------------+-------------------------------+
+                                |
+                           Secure WAN
+                                |
++---------------------------------------------------------------+
+|                          EnerOS Edge                          |
+|                                                               |
+|  Device Bridges | Channel Abstraction | Controller Scheduler  |
+|  Local Storage  | Operating Modes     | Configuration         |
++-------------------------------+-------------------------------+
+                                |
+                         Local Field Bus
+                                |
++---------------------------------------------------------------+
+|                     Field-Device Assets                       |
+|                                                               |
+|  Inverters | BESS/BMS | Meters | Gensets | Other MVP Assets   |
++---------------------------------------------------------------+
+```
+
+## 5. EnerOS Edge Architecture
+
+EnerOS Edge runs on an industrial gateway or controller at the facility.
+
+### 5.1 Principal Edge Components
+
+| Component | Responsibility |
+|---|---|
+| Bridge Components | Communicate with field devices using Modbus, SunSpec, CAN, or vendor APIs. |
+| Device Components | Represent physical assets and map native registers or API values to Channels. |
+| Channel Registry | Provides standardized live and writable values for telemetry and setpoints. |
+| Controller Components | Implement self-consumption, peak limiting, backup, and schedule behavior. |
+| Scheduler | Executes Controllers in a deterministic priority order. |
+| Configuration Manager | Loads and stores site configuration and operating parameters. |
+| Telemetry Buffer | Stores live and historical telemetry during WAN loss. |
+| Transport Client | Sends telemetry and configuration acknowledgements to Backend. |
+| Local Diagnostics | Records communication, control, and system events. |
+
+### 5.2 Edge Runtime Responsibilities
+
+EnerOS Edge shall:
+
+- Poll configured field devices.
+- Normalize register and API values into Channels.
+- Execute control cycles locally.
+- Schedule Controllers according to configured priority.
+- Convert normalized setpoints into device-specific commands.
+- Enforce local hardware and operating boundaries.
+- Maintain local configuration and schedules.
+- Buffer and replay telemetry.
+- Continue operation if Backend or WAN connectivity fails.
+
+### 5.3 Edge Control Loop
+
+A typical control cycle is:
+
+```text
+1. Poll field devices
+2. Update standardized Channels
+3. Validate communication and channel state
+4. Evaluate active Scheduler and Controllers
+5. Resolve priorities and conflicting setpoints
+6. Apply hardware boundaries
+7. Write device-specific commands
+8. Publish local status and diagnostics
+9. Send available telemetry to Backend
+```
+
+The hardware polling and control cycle must remain deterministic for control-critical data.
+
+## 6. OpenEMS Component Model
+
+EnerOS uses OpenEMS Components as the implementation model.
+
+### 6.1 Device Components
+
+Device Components represent physical assets:
+
+- Inverter.
+- Battery management system.
+- Battery energy storage system.
+- Grid meter.
+- Load meter.
+- Backup generator controller.
+
+### 6.2 Bridge Components
+
+Bridge Components provide protocol access:
+
+- Modbus TCP bridge.
+- Modbus RTU bridge.
+- SunSpec bridge.
+- CAN bridge.
+- Applicable vendor API bridge.
+
+### 6.3 Service Components
+
+Service Components provide supporting functions:
+
+- Time-of-Use tariff service.
+- Schedule service.
+- Configuration service.
+- Telemetry and alert support.
+
+### 6.4 Controller Components
+
+Controller Components implement operating strategies:
+
+- Self-consumption controller.
+- Peak-demand or grid-limit controller.
+- Backup and outage coordination controller.
+- Time-of-Use schedule controller.
+
+## 7. Scheduler and Priority Model
+
+The Scheduler determines which Controllers run and in what order.
+
+A conceptual priority order is:
+
+1. Communication and asset protection checks.
+2. Hardware boundary and safety controls.
+3. Grid-limit and outage controls.
+4. Generator and backup rules.
+5. Time-of-Use schedules.
+6. Self-consumption and economic optimization.
+
+The exact priority order for each controller shall be configurable and validated for every site.
+
+The Scheduler shall prevent conflicting values from being applied when one active Controller supersedes another. Any unresolved conflict shall fail safely rather than force conflicting field writes.
+
+## 8. Device Abstraction and Data Model
+
+### 8.1 Channel Concept
+
+Each Device or Controller exposes standardized Channels.
+
+Representative Channel categories include:
+
+- Active power.
+- Apparent power.
+- Energy.
+- Voltage.
+- Current.
+- Frequency.
+- Battery state of charge.
+- Grid mode.
+- Communication state.
+- Controller state.
+- Writable setpoints.
+
+### 8.2 Sign Convention
+
+EnerOS shall use the OpenEMS sign convention:
+
+- Positive grid power represents grid import.
+- Negative grid power represents grid export.
+- Positive battery power represents battery discharge.
+- Negative battery power represents battery charge.
+- Positive load power represents load consumption.
+
+### 8.3 Telemetry Entity Model
+
+A conceptual telemetry record shall identify:
+
+- Site ID.
+- Edge ID.
+- Component ID.
+- Channel name.
+- Timestamp.
+- Value.
+- Unit.
+- Data quality or communication state.
+
+Detailed database and time-series schemas shall be defined in a later data design document.
+
+## 9. EnerOS Backend Architecture
+
+The Backend is the central connection and aggregation layer for EnerOS Edge instances.
+
+### 9.1 Backend Responsibilities
+
+The Backend shall:
+
+- Accept secure connections from registered Edge instances.
+- Receive live and buffered historical telemetry.
+- Store time-series site data.
+- Track site availability and Edge connection state.
+- Evaluate threshold and communication alerts.
+- Serve site and fleet data to UI clients.
+- Forward approved configuration and schedule changes to target Edge instances.
+- Preserve remote control separation from local safety execution.
+
+### 9.2 Backend Internal Layers
+
+A suitable logical decomposition is:
+
+| Layer | Responsibility |
+|---|---|
+| Edge Gateway | Connects and authenticates Edge instances. |
+| Telemetry Ingestion | Validates and stores incoming telemetry. |
+| Site Service | Represents site, asset, component, and channel state. |
+| Alert Service | Evaluates communication and threshold conditions. |
+| Configuration Service | Stores and forwards remote configuration. |
+| History Service | Provides historical time-series queries. |
+| UI/API Service | Provides web and mobile data access. |
+| Audit and Diagnostics | Records important configuration and system events. |
+
+Implementation frameworks and deployment technologies shall be selected during detailed design.
+
+## 10. EnerOS UI Architecture
+
+The UI is a separate presentation layer.
+
+### 10.1 UI Responsibilities
+
+The UI shall:
+
+- Display live site power flows.
+- Display equipment status and communication state.
+- Display historical Channel data.
+- Display alarms and threshold states.
+- Present active operating modes and schedules.
+- Provide approved configuration workflows.
+- Operate across web browsers and mobile devices.
+
+### 10.2 UI Separation
+
+The UI shall not directly control field devices. Configuration and commands shall pass through Backend authorization and Edge validation.
+
+The UI must reflect local hardware limits and Edge-state information rather than assume that every remote request was accepted or applied.
+
+## 11. Data Flow Architecture
+
+### 11.1 Telemetry Flow
+
+```text
+Field Device
+  -> Bridge Component
+  -> Device Component
+  -> Standardized Channel
+  -> Edge Transport
+  -> Backend Ingestion
+  -> Time-Series Storage
+  -> UI/API
+```
+
+### 11.2 Control Flow
+
+```text
+UI
+  -> Backend Authorization and Configuration
+  -> Edge Transport
+  -> Configuration or Schedule Update
+  -> Scheduler and Controllers
+  -> Hardware Boundary Check
+  -> Field-Device Bridge
+  -> Physical Asset
+```
+
+### 11.3 Offline Telemetry Flow
+
+```text
+Field Device
+  -> Edge Collection
+  -> Local Buffer
+  -> WAN Offline State
+  -> WAN Reconnection
+  -> Backend Replay
+  -> UI Backfill
+```
+
+## 12. Offline and Failure Architecture
+
+### 12.1 WAN Failure
+
+When WAN connectivity is lost:
+
+- Edge control shall continue locally.
+- Edge shall continue collecting telemetry.
+- Edge shall store telemetry locally.
+- UI and Backend shall mark the site unavailable.
+- Remote configuration shall remain unavailable until connectivity returns.
+
+### 12.2 WAN Recovery
+
+When WAN connectivity returns:
+
+- Edge shall reconnect to Backend.
+- Buffered telemetry shall be replayed.
+- Backend shall store and expose reconciled historical data.
+- Site connection state shall return to available.
+- Locally applied configuration shall remain authoritative unless a valid remote update is received.
+
+### 12.3 Device Communication Failure
+
+When a field device becomes unavailable:
+
+- Edge shall mark relevant Channels stale or invalid.
+- The UI and Backend shall show communication failure where received.
+- Controllers shall fail safely if required telemetry is unavailable.
+- The System shall not repeatedly write commands based on stale data.
+
+### 12.4 Controller Conflict
+
+When Controllers request incompatible setpoints:
+
+- The Scheduler shall evaluate priority order.
+- The top-priority valid value shall take precedence.
+- Conflicting lower-priority values shall not be written.
+- Controller and conflict state shall remain visible for diagnosis.
+
+### 12.5 Hardware Fault
+
+When an asset reports a safety trip or persistent fault:
+
+- Edge shall stop or modify relevant commands as required by the hardware and configuration.
+- The UI shall receive fault context where available.
+- EnerOS shall not repeatedly force-reset power electronics.
+- Incident procedures shall escalate through the documented runbook.
+
+## 13. Security Architecture
+
+### 13.1 Security Principles
+
+The architecture shall:
+
+- Separate UI operators from direct field-device access.
+- Authenticate Backend and Edge connections.
+- Restrict remote configuration and control operations.
+- Use secure transport for Edge-to-Backend communication.
+- Protect stored credentials and configuration snapshots.
+- Log significant configuration and control events.
+
+Detailed authentication methods, roles, encryption settings, certificate handling, and audit requirements shall use the capabilities available in the selected OpenEMS deployment and shall be defined during implementation.
+
+### 13.2 Trust Boundaries
+
+Important trust boundaries are:
+
+- WAN versus local field network.
+- Backend versus Edge.
+- UI user versus Backend service.
+- Backend control command versus Edge safety validation.
+- Edge software versus manufacturer-controlled hardware protection.
+
+## 14. Network and Deployment Architecture
+
+```text
+[ Field LAN / Serial Bus ]
+          |
+   [ EnerOS Edge Gateway ]
+          |
+  [ Cellular / Fiber / Starlink ]
+          |
+     [ EnerOS Backend ]
+          |
+ [ Web Browser / Mobile UI ]
+```
+
+The Edge gateway shall have:
+
+- Local field network or serial interfaces.
+- Outbound WAN connectivity.
+- Sufficient backup power.
+- Local persistent storage.
+- NTP time synchronization.
+
+The Backend may run on server or cloud infrastructure and shall be capable of connecting multiple decentralized Edge instances.
+
+## 15. Data Storage Architecture
+
+EnerOS shall use separate storage concepts:
+
+- Edge configuration and local operating state.
+- Edge telemetry buffer.
+- Backend time-series telemetry.
+- Backend site and configuration metadata.
+- UI session and presentation state.
+
+Storage technology and retention decisions shall be made during detailed design.
+
+## 16. Deployment and Commissioning Model
+
+A deployment shall follow:
+
+1. Verify site asset inventory and rated parameters.
+2. Verify communication interfaces.
+3. Prepare the Edge gateway and power supply.
+4. Connect field buses and LAN links.
+5. Configure and map device Components.
+6. Verify telemetry polarity and units.
+7. Configure Controllers and Scheduler priority.
+8. Test core operating modes.
+9. Test WAN loss and offline recovery.
+10. Verify Backend and UI visibility.
+11. Export configuration and complete handover.
+
+## 17. Monitoring and Diagnostics Architecture
+
+EnerOS shall provide diagnostic information at all layers:
+
+- Edge system and communication logs.
+- Edge Channel and Controller state.
+- Backend site connection state.
+- Backend alert state.
+- UI equipment status and historical charts.
+- Exportable configuration snapshots.
+
+Diagnostics shall support the operational runbooks for communication loss, telemetry mismatch, offline operation, and controller conflicts.
+
+## 18. Scalability and Extensibility
+
+The architecture supports future growth through:
+
+- Additional Edge instances.
+- Additional Device and Bridge Components.
+- Additional Controller modules.
+- Additional Backend site and telemetry services.
+- UI views for new assets and workflows.
+- Future multi-site and tariff-aware capabilities.
+
+Detailed capacity targets shall be derived from pilot deployment observations.
+
+## 19. Architectural Risks and Mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Field protocol variability | Use bridge and device Components behind standardized Channels. |
+| Conflicting controller commands | Use the Scheduler, priority order, and hardware boundary checks. |
+| WAN loss | Keep control, schedules, and telemetry buffering local to Edge. |
+| Incorrect telemetry mapping | Validate sign, units, scaling, and physical meter values during commissioning. |
+| Stale telemetry | Mark communication and Channel state invalid and prevent unsafe dispatch. |
+| Security exposure | Use a Backend-mediated control path and secure Edge transport. |
+| Vendor firmware differences | Treat compatibility as an integration profile and retain model/firmware-specific mappings. |
+| Scope growth | Preserve MVP boundaries and defer advanced optimization and integrations. |
+
+## 20. Technology and Design Constraints
+
+The architecture shall remain based on:
+
+- OpenEMS Edge for the on-site runtime.
+- OpenEMS Backend for centralized aggregation.
+- OpenEMS UI for operator presentation.
+- Modular Components, Bridges, Channels, Controllers, and Schedulers.
+- Local-first execution for critical control.
+- Standardized field protocols and vendor API integration profiles.
+
+Specific programming languages, frameworks, databases, message transports, and gateway operating systems shall follow the selected OpenEMS implementation and the project's implementation decisions.
+
+## 21. Requirements Traceability
+
+| Architecture Area | Related SRS Requirements |
+|---|---|
+| Edge device and protocol integration | FR-01 to FR-10 |
+| Channels and telemetry abstraction | FR-11 to FR-22 |
+| Controller and Scheduler behavior | FR-23 to FR-37 |
+| Offline operation and buffering | FR-38 to FR-44 |
+| Backend aggregation | FR-45 to FR-51 |
+| UI monitoring and control | FR-52 to FR-60 |
+| Commissioning | FR-61 to FR-67 |
+| Resilience and local-first behavior | NFR-01 to NFR-18 |
+
+## 22. Architecture Summary
+
+EnerOS shall use a distributed three-tier architecture based on OpenEMS:
+
+- Edge performs real-time polling, normalization, scheduling, control, local buffering, and hardware-boundary enforcement.
+- Backend aggregates Edge telemetry, evaluates fleet alerts, stores history, and relays remote configuration.
+- UI presents live and historical status and provides authorized control workflows.
+
+The architecture keeps critical control at the site, separates vendor-specific integration behind standardized Channels, and establishes clear trust boundaries between local devices, Edge, Backend, and UI.
