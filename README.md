@@ -21,8 +21,8 @@ The documents in `docs/` are organized in their recommended reading and delivery
 11. [EnerOS Deployment and Commissioning Plan](https://app.notion.com/p/11-Deployment-and-Commissioning-Plan-43b81a5589b381b9846ed16ce28de9bd?source=copy_link)
 12. [EnerOS Operations and Maintenance Manual](https://app.notion.com/p/12-Operations-and-Maintenance-Manual-43b81a5589b38187919cfd450549e3b6?source=copy_link)
 13. [EnerOS Backup, Recovery, and Upgrade Plan](https://app.notion.com/p/13-Backup-Recovery-and-Upgrade-Plan-43b81a5589b3816a9faef496227db15c?source=copy_link)
-14. [EnerOS Release and MVP Readiness Plan](docs/release-and-mvp-readiness-plan.md)
-15. [EnerOS Requirements Traceability Matrix](docs/requirements-traceability-matrix.md)
+14. [EnerOS Release and MVP Readiness Plan](https://app.notion.com/p/14-Release-and-MVP-Readiness-Plan-43b81a5589b381eeb062fdb5610dfe4d?source=copy_link)
+15. [EnerOS Requirements Traceability Matrix](https://app.notion.com/p/15-Requirements-Traceability-Matrix-43b81a5589b381a29a5bd5db7731eabe?source=copy_link)
 
 ## Source Knowledge Base
 
