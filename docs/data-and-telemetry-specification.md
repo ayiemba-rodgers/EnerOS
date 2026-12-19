@@ -1,0 +1,517 @@
+# EnerOS Data and Telemetry Specification
+
+## 1. Introduction
+
+### 1.1 Purpose
+
+This document defines EnerOS telemetry concepts, Channel conventions, data quality states, storage requirements, buffering behavior, synchronization rules, and historical reporting requirements.
+
+### 1.2 Related Documents
+
+- [EnerOS Software Requirements Specification](eneros-software-requirements-specification.md)
+- [EnerOS System Architecture Document](eneros-system-architecture-document.md)
+- [EnerOS Detailed Design Document](eneros-detailed-design-document.md)
+- [EnerOS Hardware and Protocol Integration Plan](eneros-hardware-and-protocol-integration-plan.md)
+- [EnerOS Test and Acceptance Plan](eneros-test-and-acceptance-plan.md)
+
+## 2. Data Scope
+
+EnerOS shall manage:
+
+- Live field telemetry.
+- Historical time-series telemetry.
+- Component and Channel metadata.
+- Site and asset metadata.
+- Controller and scheduler state.
+- Communication and data-quality state.
+- Configuration snapshots.
+- Alert and alarm state.
+- Commissioning and diagnostic records.
+
+## 3. Telemetry Hierarchy
+
+```text
+EnerOS Platform
+  -> Site
+    -> Edge
+      -> Component
+        -> Channel
+          -> Timestamped Value
+```
+
+Every telemetry record shall be uniquely associated with:
+
+- Site.
+- Edge instance.
+- Component.
+- Channel.
+- Timestamp.
+
+## 4. Channel Categories
+
+### 4.1 Power Channels
+
+- Grid active power.
+- Grid apparent power.
+- Solar active power.
+- Battery active power.
+- Load active power.
+- Generator active power.
+- Meter import power.
+- Meter export power.
+
+### 4.2 Energy Channels
+
+- Grid energy.
+- Solar energy.
+- Battery energy.
+- Load energy.
+- Meter import energy.
+- Meter export energy.
+
+### 4.3 Electrical Channels
+
+- Voltage.
+- Current.
+- Frequency.
+- Power factor.
+- Phase-specific values where supported.
+
+### 4.4 Battery Channels
+
+- State of charge.
+- State of health, where supported.
+- Battery voltage.
+- Battery current.
+- Battery temperature.
+- Battery status.
+- Battery fault state.
+
+### 4.5 Controller Channels
+
+- Controller state.
+- Controller mode.
+- Active setpoint.
+- Requested setpoint.
+- Effective setpoint.
+- Limit state.
+- Conflict state.
+- Controller diagnostic reason.
+
+### 4.6 Communication Channels
+
+- Communication failed.
+- Last successful update.
+- Data quality.
+- Bridge state.
+- Timeout state.
+- Retry state.
+
+## 5. Channel Identifier Format
+
+EnerOS shall use stable identifiers for sites, Edges, Components, and Channels.
+
+Conceptually:
+
+```text
+SiteID / EdgeID / ComponentID / ChannelName
+```
+
+Identifiers shall:
+
+- Be stable across device restarts.
+- Avoid using hardware-generated values as the only identity.
+- Support configuration export and restoration.
+- Be unique within a site or correctly scoped by site.
+
+## 6. Timestamp Rules
+
+All telemetry records shall include:
+
+- The time of measurement or sample collection.
+- The time the Edge received or normalized the value.
+- The time the Backend stored or accepted the value.
+
+EnerOS shall synchronize Edge system time through NTP.
+
+The data model shall distinguish source time from storage time to prevent replayed historical telemetry from appearing as newly measured live data.
+
+## 7. Sign Conventions
+
+EnerOS shall use the OpenEMS sign convention:
+
+- Grid import is positive.
+- Grid export is negative.
+- Battery discharge is positive.
+- Battery charge is negative.
+- Load consumption is positive.
+- PV generation is negative for battery charge sign context only where explicitly mapped to the selected convention.
+
+Sign conventions shall be verified against physical meters before automatic control is enabled.
+
+## 8. Unit Convention
+
+EnerOS shall standardize units for each Channel category.
+
+| Category | Standard Unit |
+|---|---|
+| Active power | kW |
+| Apparent power | kVA |
+| Energy | kWh |
+| Voltage | V |
+| Current | A |
+| Frequency | Hz |
+| State of charge | % |
+| Temperature | Celsius, where supported |
+| Time | ISO-compatible timestamp representation |
+
+Alternative source units shall be converted during telemetry normalization.
+
+## 9. Telemetry Record
+
+A live or historical telemetry record shall contain:
+
+- Site ID.
+- Edge ID.
+- Component ID.
+- Channel name.
+- Measurement timestamp.
+- Edge collection timestamp.
+- Value.
+- Unit.
+- Data-quality state.
+- Communication state.
+- Sequence or replay identifier, where required.
+
+Conceptual representation:
+
+```text
+{
+  siteId,
+  edgeId,
+  componentId,
+  channel,
+  measuredAt,
+  collectedAt,
+  value,
+  unit,
+  quality,
+  communicationState,
+  sequenceId
+}
+```
+
+## 10. Data Quality States
+
+### 10.1 Valid
+
+A `VALID` value shall mean:
+
+- Communication succeeded.
+- Scaling and sign conversion completed.
+- The value is numerically usable.
+- It passed configured range validation where available.
+
+### 10.2 Stale
+
+A `STALE` value shall mean that no valid update was received within the configured update threshold.
+
+Stale values shall not be presented as live current measurements.
+
+### 10.3 Invalid
+
+An `INVALID` value shall mean:
+
+- The source value could not be decoded.
+- Scaling or unit conversion failed.
+- The value is outside the supported data range.
+- The source contains an invalid or sentinel value.
+
+### 10.4 Communication Failed
+
+A `COMMUNICATION_FAILED` value shall mean that the source Bridge or Device could not be reached or decoded.
+
+### 10.5 Unavailable
+
+An `UNAVAILABLE` value shall mean that the asset or firmware does not expose the Channel or the Channel is not configured for the site.
+
+## 11. Live Data State
+
+EnerOS UI shall distinguish:
+
+- Live value.
+- Recently updated value.
+- Stale value.
+- Invalid value.
+- Communication failure.
+- Offline Edge.
+- Unavailable Channel.
+
+The UI shall not infer that a stale value is a current site measurement.
+
+## 12. Historical Data State
+
+Historical charts shall distinguish:
+
+- Measured value.
+- Missing value.
+- Communication gap.
+- Replayed value.
+- Invalid or excluded value.
+
+Historical gaps shall remain visible rather than being silently connected across unknown periods.
+
+## 13. Edge Local Buffer
+
+### 13.1 Buffer Record
+
+Each buffered record shall contain:
+
+- Stable site and Edge identifiers.
+- Component and Channel identifiers.
+- Measurement timestamp.
+- Collection timestamp.
+- Value.
+- Unit.
+- Quality state.
+- Sequence identifier.
+
+### 13.2 Buffer Behavior
+
+When WAN is unavailable:
+
+- Continue local polling and control.
+- Queue valid telemetry records locally.
+- Preserve quality and timestamp information.
+- Continue using persistent storage for data recovery.
+- Mark the site offline centrally when the Backend observes disconnection.
+
+### 13.3 Buffer Limits
+
+Buffer capacity and retention duration shall be implementation decisions based on:
+
+- Edge storage capacity.
+- Telemetry channel count.
+- Poll frequency.
+- Expected network outage duration.
+- Storage warning policy.
+
+The implementation shall expose buffer state to local diagnostics and, where connectivity permits, the Backend.
+
+## 14. Replay and Synchronization
+
+### 14.1 Replay Order
+
+Replayed records shall be sent in chronological order and shall preserve their original measurement timestamps.
+
+### 14.2 Replay Acknowledgement
+
+Backend shall acknowledge successful storage of buffered records. Edge shall remove acknowledged records from the replay queue and retain unacknowledged records.
+
+### 14.3 Reconciliation
+
+After reconnection:
+
+- Buffered records shall be reconciled into the historical data set.
+- Live records shall resume normally.
+- Historical charts shall show recovered data at its original timestamp.
+- A replayed record shall not replace an already stored record unless reconciliation rules are explicitly defined.
+
+### 14.4 Replay Failure
+
+If replay fails:
+
+- Preserve the local queue.
+- Retry according to transport behavior.
+- Continue local control.
+- Record replay failure state.
+- Avoid deleting unacknowledged records.
+
+## 15. Backend Storage
+
+### 15.1 Metadata Storage
+
+Backend shall store:
+
+- Site metadata.
+- Edge metadata.
+- Component metadata.
+- Channel metadata.
+- Asset and hardware profile reference.
+- Configuration metadata.
+- User and authorization metadata where implemented.
+
+### 15.2 Time-Series Storage
+
+Backend shall store live and historical telemetry using a time-series or compatible data model.
+
+The implementation shall support:
+
+- Site and Edge filtering.
+- Component and Channel filtering.
+- Time-range queries.
+- Live current-state queries.
+- Historical chart queries.
+- Gap and quality awareness.
+- Replayed historical data.
+
+### 15.3 Retention
+
+Backend retention duration, aggregation, and deletion behavior shall be defined during implementation.
+
+The MVP shall retain sufficient history for commissioning, operational diagnosis, and historical monitoring.
+
+## 16. Data Quality and Aggregation
+
+Where Backend creates derived values:
+
+- The source Channels shall remain traceable.
+- Aggregations shall identify the time range.
+- Missing source values shall be handled explicitly.
+- Invalid or stale values shall not be presented as valid measurements.
+- Aggregated values shall use documented units and sign conventions.
+
+## 17. Data Configuration
+
+Configuration data shall include:
+
+- Site identifier.
+- Edge identifier.
+- Component and Channel configuration.
+- Device and protocol profile.
+- Scaling and sign mapping.
+- Telemetry poll interval.
+- Stale threshold.
+- Unit and Channel metadata.
+- Controller dependencies.
+- Hardware limit references.
+- Schedule and tariff metadata.
+
+## 18. Configuration Versioning
+
+EnerOS shall support configuration version or snapshot identification.
+
+Configuration versions shall record:
+
+- Version identifier.
+- Creation or modification timestamp.
+- Source or responsible user.
+- Target site and Edge.
+- Change summary.
+- Activation state.
+- Export or backup reference.
+
+## 19. UI Data Requirements
+
+The UI shall support:
+
+- Live value retrieval.
+- Historical Channel queries.
+- Device and communication state.
+- Power-flow presentation.
+- Alarm state.
+- Gap and stale-state presentation.
+- Time period and timezone selection.
+- Site and Edge selection.
+
+## 20. Data Security
+
+EnerOS shall:
+
+- Protect stored credentials and configuration snapshots.
+- Secure Edge-to-Backend telemetry transfer.
+- Restrict configuration and export operations to authorized users.
+- Prevent UI users from directly writing field registers.
+- Preserve timestamps and identifiers for diagnostic traceability.
+- Record significant configuration and control events where supported.
+
+Detailed encryption and authorization implementation shall follow the selected OpenEMS deployment.
+
+## 21. Data Logging
+
+### 21.1 Edge Logs
+
+Edge logs shall include:
+
+- Telemetry read state.
+- Communication failures.
+- Channel quality changes.
+- Controller decisions.
+- Setpoint writes.
+- Buffer and replay events.
+- WAN connection state.
+- Configuration activation state.
+
+### 21.2 Backend Logs
+
+Backend logs shall include:
+
+- Edge connection state.
+- Telemetry ingestion state.
+- Replay acknowledgements.
+- Storage failures.
+- Configuration delivery state.
+- Alert evaluation state.
+
+## 22. Commissioning Data
+
+For each site, EnerOS shall record:
+
+- Asset inventory.
+- Model and firmware references.
+- Protocol settings.
+- Channel mapping.
+- Sign and scale validation.
+- Meter polarity validation.
+- Controller configuration.
+- Hardware limits.
+- Offline test evidence.
+- Configuration snapshot.
+
+## 23. Telemetry Test Cases
+
+| Test | Expected Result |
+|---|---|
+| Sign conversion | Grid and battery signs match the physical direction. |
+| Unit conversion | UI values use the standardized unit. |
+| Invalid source value | Channel becomes invalid or unavailable. |
+| Communication loss | Channel becomes stale or communication failed. |
+| Offline buffering | Records remain stored with original timestamps. |
+| Replay | Backend stores historical values without changing source timestamps. |
+| Historical gap | UI indicates missing or unavailable data. |
+| Live stale value | UI does not present stale values as current. |
+| Duplicate replay | Existing records are reconciled without unexpected duplication. |
+| Configuration restore | Channel and source mappings recover correctly. |
+
+## 24. Traceability
+
+| Data Area | SRS Requirements |
+|---|---|
+| Channel abstraction | FR-11 to FR-16 |
+| Local telemetry collection | FR-17 to FR-22 |
+| Offline buffering | FR-38 to FR-44 |
+| Backend storage | FR-45 to FR-51 |
+| UI live and historical data | FR-52 to FR-60 |
+| Configuration | FR-61 to FR-67 |
+| Data resilience and observability | NFR-07 to NFR-13 |
+
+## 25. Open Data Decisions
+
+The following data decisions shall be completed during implementation:
+
+- Polling frequency for each Channel.
+- Stale-value threshold for each asset class.
+- Telemetry precision and rounding.
+- Local buffer capacity and retention.
+- Backend time-series storage technology.
+- Backend historical retention period.
+- Aggregation and downsampling rules.
+- Duplicate replay reconciliation strategy.
+- Timezone display behavior.
+- Per-site sampling and storage configuration.
+
+## 26. Data Specification Summary
+
+EnerOS shall store and communicate telemetry using stable site, Edge, component, Channel, timestamp, unit, and quality identifiers.
+
+The system shall preserve sign and unit conventions, mark stale or invalid data explicitly, buffer records locally during WAN loss, replay them with original timestamps, and retain traceable historical data in Backend for UI presentation and operational analysis.
