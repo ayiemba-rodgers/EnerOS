@@ -1,0 +1,424 @@
+# EnerOS Backup, Recovery, and Upgrade Plan
+
+## 1. Introduction
+
+### 1.1 Purpose
+
+This document defines how EnerOS protects configuration and telemetry, recovers from software or network failures, and performs controlled upgrades.
+
+### 1.2 Related Documents
+
+- [EnerOS Deployment and Commissioning Plan](eneros-deployment-and-commissioning-plan.md)
+- [EnerOS Operations and Maintenance Manual](eneros-operations-and-maintenance-manual.md)
+- [EnerOS Data and Telemetry Specification](eneros-data-and-telemetry-specification.md)
+- [EnerOS Security and Access Control Plan](eneros-security-and-access-control-plan.md)
+- [EnerOS Test and Acceptance Plan](eneros-test-and-acceptance-plan.md)
+
+## 2. Recovery Objectives
+
+EnerOS recovery shall:
+
+- Preserve a known-good Edge configuration.
+- Preserve locally buffered telemetry during WAN loss.
+- Restore control only after configuration and communication validation.
+- Preserve Backend historical telemetry.
+- Protect credentials and configuration secrets.
+- Support controlled rollback after failed upgrades.
+- Avoid unsafe or repeated resets of power electronics.
+
+## 3. Recovery Scope
+
+The plan covers:
+
+- Edge service failure.
+- Edge gateway restart or replacement.
+- WAN interruption.
+- Backend service interruption.
+- Database or storage failure.
+- Configuration corruption or invalid updates.
+- Software or firmware upgrade failure.
+- Credential loss or replacement.
+- Field-device communication failure.
+
+## 4. Backup Categories
+
+### 4.1 Edge Configuration Backup
+
+For each site, preserve:
+
+- Configuration snapshot.
+- Configuration version.
+- Component and Channel mappings.
+- Bridge and protocol settings.
+- Controller and Scheduler priority.
+- Hardware limit configuration.
+- Schedule and Time-of-Use settings.
+- Export timestamp.
+
+### 4.2 Edge Telemetry Buffer
+
+Preserve:
+
+- Timestamped telemetry records.
+- Component and Channel identifiers.
+- Quality and communication state.
+- Replay sequence state.
+- Acknowledgement state.
+
+### 4.3 Backend Data Backup
+
+Preserve:
+
+- Time-series telemetry.
+- Site metadata.
+- Edge registration and status metadata.
+- Channel and Component metadata.
+- Configuration history.
+- Alarm and audit records.
+- Credential references where applicable.
+
+### 4.4 Software and Firmware Backup
+
+Preserve:
+
+- Current OpenEMS Edge package or image.
+- Current OpenEMS Backend package or configuration.
+- Current OpenEMS UI package or configuration.
+- Gateway operating-system state.
+- Approved field-device firmware versions.
+- Upgrade packages and checksums.
+- Compatibility and release notes.
+
+## 5. Backup Frequency
+
+| Asset | Backup Trigger |
+|---|---|
+| Edge configuration | Before and after approved configuration change. |
+| Edge telemetry buffer | Continuous persistent local storage. |
+| Backend metadata | According to deployment backup policy. |
+| Backend time-series data | According to deployment retention and backup policy. |
+| Software packages | Before every approved upgrade. |
+| Credential configuration | Before credential changes or revocation. |
+| Commissioning evidence | At acceptance and after major site changes. |
+
+Exact backup intervals and retention durations shall be defined during implementation.
+
+## 6. Configuration Snapshot Procedure
+
+Before export:
+
+1. Freeze approved configuration changes.
+2. Identify target site and Edge.
+3. Record configuration version.
+4. Verify active hardware limits.
+5. Export the configuration snapshot.
+6. Exclude protected secrets where possible.
+7. Store the snapshot in an approved location.
+8. Record the export timestamp and responsible user.
+
+Before restore:
+
+1. Verify site and Edge identity.
+2. Compare snapshot with current asset inventory.
+3. Validate protocol and Channel mappings.
+4. Validate hardware limits.
+5. Restore in an inactive or controlled state.
+6. Test telemetry and control before returning to automatic operation.
+
+## 7. Edge Recovery
+
+### 7.1 Edge Service Restart
+
+Before restart:
+
+- Record current control state.
+- Export configuration if available.
+- Record active faults and timestamps.
+- Confirm hardware limits and physical safety state.
+- Obtain required engineering approval.
+
+After restart:
+
+1. Verify Edge process startup.
+2. Verify configuration activation.
+3. Verify device communication.
+4. Verify Channel quality.
+5. Verify Scheduler and Controller state.
+6. Verify local hardware limits.
+7. Verify WAN and Backend connection.
+8. Resume automatic operation only after validation.
+
+### 7.2 Edge Gateway Restart
+
+After gateway restart:
+
+- Verify operating-system startup.
+- Verify Edge service startup.
+- Verify local storage and telemetry buffer.
+- Verify network and field-interface availability.
+- Verify NTP time synchronization.
+- Verify all required assets.
+- Verify local control behavior.
+
+### 7.3 Edge Gateway Replacement
+
+For hardware replacement:
+
+1. Record the failed gateway and replacement asset.
+2. Preserve the old gateway configuration and logs.
+3. Prepare the replacement gateway.
+4. Install approved software and firmware.
+5. Restore the approved configuration snapshot.
+6. Reapply protected credentials securely.
+7. Revalidate network and field interfaces.
+8. Repeat telemetry and offline failover tests.
+9. Sign off before automatic control resumes.
+
+## 8. Local Telemetry Recovery
+
+When Edge telemetry storage is available:
+
+1. Retain existing buffered records.
+2. Continue local collection.
+3. Continue local control.
+4. Preserve original timestamps.
+5. Reconnect to Backend.
+6. Replay records in chronological order.
+7. Receive acknowledgement.
+8. Remove acknowledged records.
+9. Reconcile historical data in UI.
+
+If buffer data is lost:
+
+- Preserve the confirmed outage period.
+- Mark historical gaps accurately.
+- Continue live telemetry.
+- Document the data-loss condition.
+
+## 9. WAN Recovery
+
+On WAN recovery:
+
+- Reconnect Edge identity securely.
+- Resume buffered replay.
+- Resume live telemetry.
+- Update site online state.
+- Preserve locally applied configuration.
+- Review for duplicated or missing records.
+
+WAN recovery shall not automatically reset or reissue control commands that could disrupt local equipment.
+
+## 10. Backend Recovery
+
+### 10.1 Backend Service Restart
+
+After restart:
+
+1. Verify service startup.
+2. Verify time-series storage availability.
+3. Verify Edge connection acceptance.
+4. Verify UI API availability.
+5. Verify recent telemetry ingestion.
+6. Verify alarm evaluation.
+7. Review replay acknowledgements.
+
+### 10.2 Backend Database or Storage Recovery
+
+For database or storage recovery:
+
+1. Stop or isolate unsafe ingestion behavior if required.
+2. Restore approved database backup.
+3. Verify site and Edge metadata.
+4. Verify historical telemetry integrity.
+5. Reconnect Edge instances.
+6. Replay buffered telemetry where applicable.
+7. Monitor duplicate or missing records.
+8. Document recovery completion.
+
+### 10.3 Backend Rebuild
+
+For full reconstruction:
+
+1. Restore application and configuration packages.
+2. Restore database and metadata backups.
+3. Restore UI configuration.
+4. Restore registered Edge identities securely.
+5. Reconnect or approve Edges.
+6. Resume telemetry ingestion.
+7. Verify live and historical data.
+
+## 11. UI Recovery
+
+UI recovery shall:
+
+- Restore approved UI package and configuration.
+- Verify access to Backend.
+- Verify site selection and live data.
+- Verify historical data and alarms.
+- Verify authentication and authorization.
+- Confirm UI does not present stale values as live.
+
+## 12. Credential Recovery
+
+Credential recovery shall:
+
+- Identify the affected system or identity.
+- Disable compromised credentials.
+- Issue replacement credentials through a controlled process.
+- Reconfigure the affected component securely.
+- Remove exposed credentials from logs or exports.
+- Record credential revocation and replacement.
+- Test authentication and authorization.
+
+Credential changes shall not be distributed through ordinary email or incident logs.
+
+## 13. Configuration Update Failure
+
+When configuration activation fails:
+
+1. Preserve the previous known-good configuration.
+2. Prevent automatic activation of the invalid configuration.
+3. Record validation or activation error.
+4. Restore the previous approved snapshot if needed.
+5. Revalidate Channels, Controllers, and hardware boundaries.
+6. Resume automatic operation only after controlled verification.
+
+## 14. Software Upgrade Process
+
+### 14.1 Pre-Upgrade
+
+Before upgrading Edge, Backend, or UI:
+
+- Review release notes.
+- Export configuration snapshots.
+- Record current software versions.
+- Verify backup availability.
+- Identify affected sites and dependencies.
+- Schedule an approved maintenance window.
+- Prepare a rollback package.
+- Define acceptance tests.
+
+### 14.2 Upgrade Execution
+
+During upgrade:
+
+1. Notify affected operators.
+2. Record control and communication state.
+3. Stop configuration changes.
+4. Install the approved package.
+5. Verify service startup.
+6. Verify configuration and mappings.
+7. Run selected test cases.
+8. Verify local control and WAN recovery.
+9. Record upgrade completion.
+
+### 14.3 Rollback
+
+Rollback shall occur when:
+
+- Configuration validation fails.
+- Local control becomes unstable.
+- Hardware boundary behavior cannot be verified.
+- Telemetry or communication degrades critically.
+- Authentication or Edge identity fails.
+
+Rollback shall restore:
+
+- Previous software package.
+- Known-good configuration.
+- Previous credentials or registered identity.
+- Previous data and storage state where applicable.
+
+## 15. Field-Device Firmware Upgrade
+
+Field-device firmware changes shall:
+
+- Be performed only under manufacturer and site approval.
+- Preserve device configuration and limits.
+- Record the current firmware and target firmware.
+- Verify protocol compatibility.
+- Verify Channel mappings.
+- Verify writable setpoints.
+- Repeat sign, scaling, control, communication, and offline tests.
+
+Automatic EnerOS control shall remain disabled or limited until the device behavior is verified.
+
+## 16. Disaster Recovery
+
+A full recovery shall include:
+
+- Edge gateway restoration or replacement.
+- Edge configuration restoration.
+- Backend restoration.
+- Backend metadata and telemetry restoration.
+- UI restoration.
+- Credential restoration.
+- Edge re-registration.
+- Telemetry replay.
+- Control and alarm verification.
+
+Priority shall be:
+
+1. Safety and local control.
+2. Edge configuration and communication.
+3. Critical telemetry buffering.
+4. Backend recovery.
+5. UI recovery.
+6. Historical reconciliation.
+
+## 17. Recovery Validation
+
+After recovery, verify:
+
+- Correct site and asset identity.
+- Correct telemetry signs and units.
+- Correct hardware limits.
+- Correct Controller and Scheduler state.
+- Correct online/offline state.
+- Correct historical data reconciliation.
+- Correct alarm state.
+- Correct credential and access state.
+
+## 18. Upgrade and Recovery Evidence
+
+Record:
+
+- Change or incident ID.
+- Site and Edge ID.
+- Software and firmware versions.
+- Backup or snapshot reference.
+- Execution time.
+- Responsible approver.
+- Test results.
+- Rollback result.
+- Final configuration version.
+
+## 19. Recovery Test Schedule
+
+Recovery tests shall be performed:
+
+- Before initial site acceptance.
+- After major software upgrades.
+- After Edge hardware replacement.
+- After Backend or storage migration.
+- After significant security configuration changes.
+- At a practical maintenance interval defined for deployed systems.
+
+## 20. Open Recovery Decisions
+
+The following shall be established during implementation:
+
+- Backup location and retention period.
+- Backup frequency for each system layer.
+- Backend database backup technology.
+- Local buffer capacity and retention.
+- Edge gateway replacement process.
+- Credential recovery authority.
+- Upgrade approval authority.
+- Maximum acceptable recovery time.
+
+## 21. Recovery Summary
+
+EnerOS recovery shall preserve local control first, restore validated configuration and communication second, and restore Backend and UI services with reconciled historical data after connectivity returns.
+
+All upgrades and recoveries shall use approved backups, controlled testing, rollback capability, and documented evidence.
