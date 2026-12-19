@@ -19,8 +19,8 @@ The documents in `docs/` are organized in their recommended reading and delivery
 9. [EnerOS Security and Access Control Plan](https://app.notion.com/p/09-Security-and-Access-Control-Plan-43b81a5589b3814b9110f8345fc801ee?source=copy_link)
 10. [EnerOS API and Interface Specification](https://app.notion.com/p/10-API-and-Interface-Specification-43b81a5589b381eca034cc49bb841cf3?source=copy_link)
 11. [EnerOS Deployment and Commissioning Plan](https://app.notion.com/p/11-Deployment-and-Commissioning-Plan-43b81a5589b381b9846ed16ce28de9bd?source=copy_link)
-12. [EnerOS Operations and Maintenance Manual](docs/operations-and-maintenance-manual.md)
-13. [EnerOS Backup, Recovery, and Upgrade Plan](docs/backup-recovery-and-upgrade-plan.md)
+12. [EnerOS Operations and Maintenance Manual](https://app.notion.com/p/12-Operations-and-Maintenance-Manual-43b81a5589b38187919cfd450549e3b6?source=copy_link)
+13. [EnerOS Backup, Recovery, and Upgrade Plan](https://app.notion.com/p/13-Backup-Recovery-and-Upgrade-Plan-43b81a5589b3816a9faef496227db15c?source=copy_link)
 14. [EnerOS Release and MVP Readiness Plan](docs/release-and-mvp-readiness-plan.md)
 15. [EnerOS Requirements Traceability Matrix](docs/requirements-traceability-matrix.md)
 
