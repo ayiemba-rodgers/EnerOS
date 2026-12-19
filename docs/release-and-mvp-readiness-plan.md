@@ -1,0 +1,440 @@
+# EnerOS Release and MVP Readiness Plan
+
+## 1. Introduction
+
+### 1.1 Purpose
+
+This document defines the EnerOS MVP release scope, readiness gates, acceptance evidence, risk review, deployment criteria, and release decision process.
+
+### 1.2 Related Documents
+
+- [EnerOS Problem Statement](problem-statement.md)
+- [EnerOS Product Concept](eneros-product-concept.md)
+- [EnerOS Software Requirements Specification](eneros-software-requirements-specification.md)
+- [EnerOS System Architecture Document](eneros-system-architecture-document.md)
+- [EnerOS Detailed Design Document](eneros-detailed-design-document.md)
+- [EnerOS Test and Acceptance Plan](eneros-test-and-acceptance-plan.md)
+- [EnerOS Hardware and Protocol Integration Plan](eneros-hardware-and-protocol-integration-plan.md)
+- [EnerOS Deployment and Commissioning Plan](eneros-deployment-and-commissioning-plan.md)
+- [EnerOS Operations and Maintenance Manual](eneros-operations-and-maintenance-manual.md)
+- [EnerOS Backup, Recovery, and Upgrade Plan](eneros-backup-recovery-and-upgrade-plan.md)
+
+## 2. MVP Release Objective
+
+The EnerOS MVP shall establish dependable hybrid-site control and operational visibility for a defined pilot deployment.
+
+The release shall prove:
+
+- Supported field devices can be integrated.
+- Telemetry is normalized and visible.
+- Basic control modes operate locally.
+- Critical control continues during WAN loss.
+- Historical telemetry buffers and replays after reconnection.
+- Backend supports multiple pilot sites.
+- UI exposes live status, history, and alarms.
+- Commissioning and incident procedures are repeatable.
+- Configuration and recovery evidence is complete.
+
+## 3. MVP Scope
+
+### 3.1 Included
+
+- OpenEMS-based EnerOS Edge, Backend, and UI.
+- Solar PV, battery storage, grid/load meters, and backup generators.
+- Modbus TCP, Modbus RTU, SunSpec, CAN, and applicable vendor APIs for core assets.
+- Standardized Channels and device abstraction.
+- Basic self-consumption mode.
+- Peak-demand or grid-limit mode.
+- Basic backup coordination mode.
+- Time-of-Use scheduling.
+- Local Edge control and Scheduler priority.
+- WAN failover and local telemetry buffering.
+- Backend multi-site telemetry aggregation.
+- UI live power flow and historical monitoring.
+- Basic communication and threshold alarms.
+- Commissioning and handover workflow.
+- Configuration export and known-good backup.
+
+### 3.2 Excluded
+
+- Electrolyser-specific automation.
+- Complex EV depot scheduling.
+- Broad smart-appliance automation.
+- AI or machine-learning forecasting.
+- Weather-driven optimization.
+- Dynamic tariff arbitrage or market participation.
+- Billing and ERP integration.
+- Bespoke unsupported legacy hardware drivers.
+- Complex enterprise multi-tenancy.
+- Extensive white-labeling.
+
+## 4. Release Stages
+
+### 4.1 Release 1: Core Component Readiness
+
+The first stage verifies:
+
+- Edge installation and startup.
+- Bridge and Device Components.
+- Channel normalization.
+- Core Controller execution.
+- Scheduler priority.
+- Local logging.
+
+### 4.2 Release 2: Integrated System Readiness
+
+The second stage verifies:
+
+- Edge-to-Backend telemetry.
+- Backend time-series storage.
+- UI live and historical views.
+- Remote configuration delivery.
+- Alarm visibility.
+- Offline buffering and replay.
+
+### 4.3 Release 3: Pilot-Site Readiness
+
+The third stage verifies:
+
+- Physical asset compatibility.
+- Meter polarity and scaling.
+- Safe operating modes.
+- WAN outage behavior.
+- Commissioning checklist.
+- Handover and operational evidence.
+
+### 4.4 Release 4: MVP Acceptance
+
+The final stage requires:
+
+- Approved pilot hardware.
+- Passed acceptance tests.
+- Resolved critical and high defects.
+- Configuration backup.
+- Operational ownership.
+- Escalation responsibility.
+- Signed acceptance record.
+
+## 5. Readiness Gates
+
+### Gate 0: Scope and Requirements Readiness
+
+Required:
+
+- Problem Statement approved.
+- Product Concept approved.
+- SRS approved.
+- MVP scope and exclusions confirmed.
+- Open implementation decisions recorded.
+
+Exit evidence:
+
+- Signed requirements baseline.
+- Requirement identifiers assigned.
+- Scope-change log established.
+
+### Gate 1: Architecture and Design Readiness
+
+Required:
+
+- Architecture document approved.
+- Detailed design approved.
+- Interface and data contracts identified.
+- Security boundaries reviewed.
+- Component and Channel design complete enough for implementation.
+
+Exit evidence:
+
+- Design review record.
+- Open-risk register.
+- Implementation work breakdown.
+
+### Gate 2: Hardware Compatibility Readiness
+
+Required:
+
+- Core asset models identified.
+- Firmware compatibility recorded.
+- Protocol profiles available.
+- Required Channels and setpoints mapped.
+- Communication and control tests planned.
+
+Exit evidence:
+
+- Compatibility matrix.
+- Hardware integration test records.
+- Supported or restricted status for each asset.
+
+### Gate 3: Implementation Readiness
+
+Required:
+
+- Edge runtime implemented.
+- Backend aggregation implemented.
+- UI MVP views implemented.
+- Core Controllers implemented.
+- Configuration export available.
+- Logging available.
+
+Exit evidence:
+
+- Build and version record.
+- Unit and integration test evidence.
+- Known-defect list.
+
+### Gate 4: System Test Readiness
+
+Required:
+
+- Test environment available.
+- Test data and fixtures available.
+- Supported devices or simulators available.
+- Backend and UI deployments available.
+- WAN disruption test method available.
+
+Exit evidence:
+
+- Test execution record.
+- Defect report.
+- Test result summary.
+
+### Gate 5: Pilot Commissioning Readiness
+
+Required:
+
+- Pilot site information complete.
+- Single-line diagram and asset inventory approved.
+- Hardware limits documented.
+- Network and communication readiness confirmed.
+- Responsible engineering approvers assigned.
+
+Exit evidence:
+
+- Commissioning checklist.
+- Pre-deployment sign-off.
+- Safety go/no-go approval.
+
+### Gate 6: Offline and Recovery Readiness
+
+Required:
+
+- WAN loss test passed.
+- Local control remained active.
+- Telemetry buffering passed.
+- Replay passed.
+- Edge and configuration recovery procedures passed.
+
+Exit evidence:
+
+- Offline test report.
+- Replay and reconciliation evidence.
+- Recovery and rollback record.
+
+### Gate 7: Operational Readiness
+
+Required:
+
+- Operators trained.
+- Alarm notification route verified.
+- Escalation responsibility established.
+- Incident runbooks available.
+- Configuration backup available.
+
+Exit evidence:
+
+- Handover record.
+- Training record.
+- Operational owner sign-off.
+
+### Gate 8: MVP Acceptance
+
+Required:
+
+- All applicable SRS requirements tested.
+- Critical and high defects resolved or accepted.
+- Pilot acceptance criteria passed.
+- Configuration snapshot exported.
+- Remaining risks explicitly accepted.
+
+Exit evidence:
+
+- Acceptance record.
+- Defect disposition.
+- Release approval.
+
+## 6. Release Criteria
+
+The EnerOS MVP shall not be released when:
+
+- Local critical control depends on WAN connectivity.
+- Conflicting Controllers can issue incompatible setpoints.
+- Hardware limits are not enforced or verified.
+- Telemetry sign or scaling is unresolved.
+- Offline buffering or replay fails.
+- Secure identity and authorization are unresolved.
+- Supported field assets cannot communicate reliably.
+- Backend or UI cannot present accurate site state.
+- Configuration cannot be exported or restored.
+- A responsible operator or engineer is not assigned.
+
+## 7. Release Acceptance Criteria
+
+Release acceptance shall require:
+
+- Supported assets report accurate telemetry.
+- Grid and battery signs match physical behavior.
+- Core operating modes execute against configured limits.
+- Scheduler priority prevents conflicting writes.
+- Edge control continues during WAN loss.
+- Telemetry backfills after reconnection.
+- Multiple pilot sites are visible in Backend and UI.
+- Communication and threshold alarms are visible.
+- A pilot site can be commissioned using the defined process.
+- Configuration can be exported and restored.
+- Security and authorization tests pass.
+- Commissioning and operational evidence are complete.
+
+## 8. Defect Acceptance Rules
+
+| Severity | Release Requirement |
+|---|---|
+| Critical | Must be resolved; no acceptance. |
+| High | Must be resolved or approved by authorized release authority with documented risk. |
+| Medium | Can remain open only with documented workaround and owner. |
+| Low | May be deferred under normal change control. |
+
+## 9. Release Risk Review
+
+The release authority shall review:
+
+- Hardware compatibility.
+- Safety and protection limits.
+- WAN reliability.
+- Buffer capacity.
+- Controller priority.
+- Data accuracy.
+- Credential and access control.
+- Backup and rollback readiness.
+- Operator support availability.
+- Scope pressure and deferred features.
+
+## 10. Deployment Rollout
+
+### 10.1 Initial Pilot
+
+The initial rollout shall use:
+
+- A controlled pilot site or sites.
+- Approved core hardware.
+- Complete commissioning evidence.
+- Active engineering support.
+- Controlled configuration changes.
+- Continuous monitoring during the initial operating period.
+
+### 10.2 Pilot Observation Period
+
+During the initial period:
+
+- Review communication reliability.
+- Review Controller behavior.
+- Review offline events.
+- Review alarm volume and quality.
+- Review telemetry accuracy.
+- Review configuration stability.
+- Record improvements and defects.
+
+### 10.3 Multi-Site Expansion
+
+Expansion shall begin only when:
+
+- Pilot stability is demonstrated.
+- Configuration templates are repeatable.
+- Supported hardware profiles are complete.
+- Operational responsibilities are established.
+- Backend and UI support the target site count.
+- Recovery and backup procedures are usable.
+
+## 11. Release Evidence Package
+
+The MVP release package shall include:
+
+- Release scope and version.
+- Requirements baseline.
+- Architecture and design documents.
+- Test and acceptance record.
+- Compatibility matrix.
+- Commissioning checklist evidence.
+- Offline and recovery test evidence.
+- Configuration snapshots.
+- Known-defect list.
+- Open-risk register.
+- Operations handover record.
+- Release approval.
+
+## 12. Post-Release Activities
+
+After release:
+
+- Monitor pilot site behavior.
+- Review incidents and alarms.
+- Review performance and reliability.
+- Review data quality and gaps.
+- Collect operator feedback.
+- Update the compatibility matrix.
+- Improve configuration templates.
+- Schedule defect and enhancement releases.
+- Prepare the multi-site scaling gate.
+
+## 13. MVP to Phase 2 Decision
+
+Transition to Phase 2 shall require:
+
+- Stable pilot-site operation.
+- Repeatable commissioning.
+- Reliable local control.
+- Effective telemetry replay.
+- Usable multi-site monitoring.
+- Basic tariff and demand-management capabilities.
+- Operational ownership and escalation.
+- Accepted implementation risks.
+
+## 14. Open Release Decisions
+
+The following decisions shall be completed for release:
+
+- Exact pilot hardware.
+- Pilot site count.
+- Release version and build numbering.
+- Release approval authority.
+- Numerical acceptance thresholds.
+- Support owner and escalation route.
+- Initial observation period.
+- Multi-site entry criteria.
+- Known limitation acceptance.
+
+## 15. Release Checklist
+
+- [ ] MVP scope and exclusions approved.
+- [ ] SRS requirements approved.
+- [ ] Architecture and detailed design approved.
+- [ ] Core hardware compatibility verified.
+- [ ] Unit and integration tests passed.
+- [ ] System tests passed.
+- [ ] Safety and hardware-limit tests passed.
+- [ ] Offline control and replay tests passed.
+- [ ] Backend multi-site test passed.
+- [ ] UI live and historical tests passed.
+- [ ] Security tests passed.
+- [ ] Site commissioning completed.
+- [ ] Configuration snapshot stored.
+- [ ] Recovery test completed.
+- [ ] Operators handed over.
+- [ ] Critical and high defects resolved.
+- [ ] Open risks accepted.
+- [ ] Release approval recorded.
+
+## 16. Release Summary
+
+EnerOS MVP release shall proceed only after requirements, design, integration, system testing, pilot commissioning, offline resilience, security, operations, backup, and recovery readiness are demonstrated.
+
+The release decision shall protect local site safety and operational continuity while recording evidence and accepted limitations for the initial pilot deployment.
