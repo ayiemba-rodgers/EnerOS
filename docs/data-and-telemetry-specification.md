@@ -8,11 +8,11 @@ This document defines EnerOS telemetry concepts, Channel conventions, data quali
 
 ### 1.2 Related Documents
 
-- [EnerOS Software Requirements Specification](eneros-software-requirements-specification.md)
-- [EnerOS System Architecture Document](eneros-system-architecture-document.md)
-- [EnerOS Detailed Design Document](eneros-detailed-design-document.md)
-- [EnerOS Hardware and Protocol Integration Plan](eneros-hardware-and-protocol-integration-plan.md)
-- [EnerOS Test and Acceptance Plan](eneros-test-and-acceptance-plan.md)
+- [EnerOS Software Requirements Specification](software-requirements-specification.md)
+- [EnerOS System Architecture Document](system-architecture-document.md)
+- [EnerOS Detailed Design Document](detailed-design-document.md)
+- [EnerOS Hardware and Protocol Integration Plan](hardware-and-protocol-integration-plan.md)
+- [EnerOS Test and Acceptance Plan](test-and-acceptance-plan.md)
 
 ## 2. Data Scope
 

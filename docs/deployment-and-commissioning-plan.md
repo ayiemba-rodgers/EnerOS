@@ -10,13 +10,13 @@ It combines the system architecture, hardware integration, data, security, and t
 
 ### 1.2 Related Documents
 
-- [EnerOS Software Requirements Specification](eneros-software-requirements-specification.md)
-- [EnerOS System Architecture Document](eneros-system-architecture-document.md)
-- [EnerOS Hardware and Protocol Integration Plan](eneros-hardware-and-protocol-integration-plan.md)
-- [EnerOS Data and Telemetry Specification](eneros-data-and-telemetry-specification.md)
-- [EnerOS Security and Access Control Plan](eneros-security-and-access-control-plan.md)
-- [EnerOS Test and Acceptance Plan](eneros-test-and-acceptance-plan.md)
-- [EnerOS API and Interface Specification](eneros-api-and-interface-specification.md)
+- [EnerOS Software Requirements Specification](software-requirements-specification.md)
+- [EnerOS System Architecture Document](system-architecture-document.md)
+- [EnerOS Hardware and Protocol Integration Plan](hardware-and-protocol-integration-plan.md)
+- [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md)
+- [EnerOS Security and Access Control Plan](security-and-access-control-plan.md)
+- [EnerOS Test and Acceptance Plan](test-and-acceptance-plan.md)
+- [EnerOS API and Interface Specification](api-and-interface-specification.md)
 
 ## 2. Deployment Objectives
 

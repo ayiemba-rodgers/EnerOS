@@ -10,10 +10,10 @@ It covers supported asset classes, protocol profiles, device mapping, validation
 
 ### 1.2 Related Documents
 
-- [EnerOS Software Requirements Specification](eneros-software-requirements-specification.md)
-- [EnerOS System Architecture Document](eneros-system-architecture-document.md)
-- [EnerOS Detailed Design Document](eneros-detailed-design-document.md)
-- [EnerOS Test and Acceptance Plan](eneros-test-and-acceptance-plan.md)
+- [EnerOS Software Requirements Specification](software-requirements-specification.md)
+- [EnerOS System Architecture Document](system-architecture-document.md)
+- [EnerOS Detailed Design Document](detailed-design-document.md)
+- [EnerOS Test and Acceptance Plan](test-and-acceptance-plan.md)
 
 ## 2. Integration Objectives
 

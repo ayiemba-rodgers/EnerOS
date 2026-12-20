@@ -10,9 +10,9 @@ It defines component responsibilities, channel conventions, control behavior, te
 
 ### 1.2 Related Documents
 
-- [EnerOS Software Requirements Specification](eneros-software-requirements-specification.md)
-- [EnerOS System Architecture Document](eneros-system-architecture-document.md)
-- [EnerOS Product Concept](eneros-product-concept.md)
+- [EnerOS Software Requirements Specification](software-requirements-specification.md)
+- [EnerOS System Architecture Document](system-architecture-document.md)
+- [EnerOS Product Concept](product-concept.md)
 - [EnerOS Problem Statement](problem-statement.md)
 
 ### 1.3 Design Scope

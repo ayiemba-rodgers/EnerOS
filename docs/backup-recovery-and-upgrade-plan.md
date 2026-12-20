@@ -8,11 +8,11 @@ This document defines how EnerOS protects configuration and telemetry, recovers 
 
 ### 1.2 Related Documents
 
-- [EnerOS Deployment and Commissioning Plan](eneros-deployment-and-commissioning-plan.md)
-- [EnerOS Operations and Maintenance Manual](eneros-operations-and-maintenance-manual.md)
-- [EnerOS Data and Telemetry Specification](eneros-data-and-telemetry-specification.md)
-- [EnerOS Security and Access Control Plan](eneros-security-and-access-control-plan.md)
-- [EnerOS Test and Acceptance Plan](eneros-test-and-acceptance-plan.md)
+- [EnerOS Deployment and Commissioning Plan](deployment-and-commissioning-plan.md)
+- [EnerOS Operations and Maintenance Manual](operations-and-maintenance-manual.md)
+- [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md)
+- [EnerOS Security and Access Control Plan](security-and-access-control-plan.md)
+- [EnerOS Test and Acceptance Plan](test-and-acceptance-plan.md)
 
 ## 2. Recovery Objectives
 

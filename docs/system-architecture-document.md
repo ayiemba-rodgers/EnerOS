@@ -19,8 +19,8 @@ The architecture supports solar PV, battery storage, grid and load meters, and b
 ### 1.3 Related Documents
 
 - [EnerOS Problem Statement](problem-statement.md)
-- [EnerOS Product Concept](eneros-product-concept.md)
-- [EnerOS Software Requirements Specification](eneros-software-requirements-specification.md)
+- [EnerOS Product Concept](product-concept.md)
+- [EnerOS Software Requirements Specification](software-requirements-specification.md)
 
 ## 2. Architectural Goals
 

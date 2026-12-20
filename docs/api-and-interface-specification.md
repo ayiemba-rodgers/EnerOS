@@ -10,12 +10,12 @@ It specifies required operations, message concepts, states, error handling, and 
 
 ### 1.2 Related Documents
 
-- [EnerOS Software Requirements Specification](eneros-software-requirements-specification.md)
-- [EnerOS System Architecture Document](eneros-system-architecture-document.md)
-- [EnerOS Detailed Design Document](eneros-detailed-design-document.md)
-- [EnerOS Data and Telemetry Specification](eneros-data-and-telemetry-specification.md)
-- [EnerOS Security and Access Control Plan](eneros-security-and-access-control-plan.md)
-- [EnerOS Test and Acceptance Plan](eneros-test-and-acceptance-plan.md)
+- [EnerOS Software Requirements Specification](software-requirements-specification.md)
+- [EnerOS System Architecture Document](system-architecture-document.md)
+- [EnerOS Detailed Design Document](detailed-design-document.md)
+- [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md)
+- [EnerOS Security and Access Control Plan](security-and-access-control-plan.md)
+- [EnerOS Test and Acceptance Plan](test-and-acceptance-plan.md)
 
 ## 2. Interface Scope
 

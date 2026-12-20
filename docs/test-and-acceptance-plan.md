@@ -11,10 +11,10 @@ It translates the EnerOS Software Requirements Specification into testable valid
 ### 1.2 Related Documents
 
 - [EnerOS Problem Statement](problem-statement.md)
-- [EnerOS Product Concept](eneros-product-concept.md)
-- [EnerOS Software Requirements Specification](eneros-software-requirements-specification.md)
-- [EnerOS System Architecture Document](eneros-system-architecture-document.md)
-- [EnerOS Detailed Design Document](eneros-detailed-design-document.md)
+- [EnerOS Product Concept](product-concept.md)
+- [EnerOS Software Requirements Specification](software-requirements-specification.md)
+- [EnerOS System Architecture Document](system-architecture-document.md)
+- [EnerOS Detailed Design Document](detailed-design-document.md)
 
 ## 2. Test Objectives
 

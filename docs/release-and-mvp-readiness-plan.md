@@ -9,15 +9,15 @@ This document defines the EnerOS MVP release scope, readiness gates, acceptance 
 ### 1.2 Related Documents
 
 - [EnerOS Problem Statement](problem-statement.md)
-- [EnerOS Product Concept](eneros-product-concept.md)
-- [EnerOS Software Requirements Specification](eneros-software-requirements-specification.md)
-- [EnerOS System Architecture Document](eneros-system-architecture-document.md)
-- [EnerOS Detailed Design Document](eneros-detailed-design-document.md)
-- [EnerOS Test and Acceptance Plan](eneros-test-and-acceptance-plan.md)
-- [EnerOS Hardware and Protocol Integration Plan](eneros-hardware-and-protocol-integration-plan.md)
-- [EnerOS Deployment and Commissioning Plan](eneros-deployment-and-commissioning-plan.md)
-- [EnerOS Operations and Maintenance Manual](eneros-operations-and-maintenance-manual.md)
-- [EnerOS Backup, Recovery, and Upgrade Plan](eneros-backup-recovery-and-upgrade-plan.md)
+- [EnerOS Product Concept](product-concept.md)
+- [EnerOS Software Requirements Specification](software-requirements-specification.md)
+- [EnerOS System Architecture Document](system-architecture-document.md)
+- [EnerOS Detailed Design Document](detailed-design-document.md)
+- [EnerOS Test and Acceptance Plan](test-and-acceptance-plan.md)
+- [EnerOS Hardware and Protocol Integration Plan](hardware-and-protocol-integration-plan.md)
+- [EnerOS Deployment and Commissioning Plan](deployment-and-commissioning-plan.md)
+- [EnerOS Operations and Maintenance Manual](operations-and-maintenance-manual.md)
+- [EnerOS Backup, Recovery, and Upgrade Plan](backup-recovery-and-upgrade-plan.md)
 
 ## 2. MVP Release Objective
 

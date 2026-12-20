@@ -10,12 +10,12 @@ It applies to EnerOS Edge, EnerOS Backend, EnerOS UI, field-device communication
 
 ### 1.2 Related Documents
 
-- [EnerOS Software Requirements Specification](eneros-software-requirements-specification.md)
-- [EnerOS System Architecture Document](eneros-system-architecture-document.md)
-- [EnerOS Detailed Design Document](eneros-detailed-design-document.md)
-- [EnerOS Hardware and Protocol Integration Plan](eneros-hardware-and-protocol-integration-plan.md)
-- [EnerOS Data and Telemetry Specification](eneros-data-and-telemetry-specification.md)
-- [EnerOS Test and Acceptance Plan](eneros-test-and-acceptance-plan.md)
+- [EnerOS Software Requirements Specification](software-requirements-specification.md)
+- [EnerOS System Architecture Document](system-architecture-document.md)
+- [EnerOS Detailed Design Document](detailed-design-document.md)
+- [EnerOS Hardware and Protocol Integration Plan](hardware-and-protocol-integration-plan.md)
+- [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md)
+- [EnerOS Test and Acceptance Plan](test-and-acceptance-plan.md)
 
 ## 2. Security Objectives
 

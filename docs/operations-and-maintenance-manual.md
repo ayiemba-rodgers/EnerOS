@@ -8,11 +8,11 @@ This manual defines routine operation, monitoring, troubleshooting, maintenance,
 
 ### 1.2 Related Documents
 
-- [EnerOS Deployment and Commissioning Plan](eneros-deployment-and-commissioning-plan.md)
-- [EnerOS Hardware and Protocol Integration Plan](eneros-hardware-and-protocol-integration-plan.md)
-- [EnerOS Test and Acceptance Plan](eneros-test-and-acceptance-plan.md)
-- [EnerOS Security and Access Control Plan](eneros-security-and-access-control-plan.md)
-- [EnerOS API and Interface Specification](eneros-api-and-interface-specification.md)
+- [EnerOS Deployment and Commissioning Plan](deployment-and-commissioning-plan.md)
+- [EnerOS Hardware and Protocol Integration Plan](hardware-and-protocol-integration-plan.md)
+- [EnerOS Test and Acceptance Plan](test-and-acceptance-plan.md)
+- [EnerOS Security and Access Control Plan](security-and-access-control-plan.md)
+- [EnerOS API and Interface Specification](api-and-interface-specification.md)
 
 ## 2. Operational Responsibilities
 
