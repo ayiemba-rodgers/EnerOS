@@ -10,7 +10,7 @@ It provides a common basis for product planning, implementation, testing, deploy
 
 ### 1.2 Scope
 
-EnerOS is a modular energy-management platform built on OpenEMS. It is composed of three principal software layers:
+EnerOS is a modular energy operating system built on OpenEMS. It is the common layer between field energy equipment and the control applications that run on it. It is composed of three principal software layers:
 
 - **EnerOS Edge:** Performs local telemetry collection and real-time control.
 - **EnerOS Backend:** Aggregates data, supports remote configuration, and provides fleet-level monitoring.
@@ -22,6 +22,7 @@ The MVP targets commercial, industrial, and mini-grid sites using solar PV, batt
 
 - [EnerOS Problem Statement](problem-statement.md)
 - [EnerOS Product Concept](product-concept.md)
+- [EnerOS Knowledge Base](../EnerOS%20Knowledge%20Base%2043881a5589b380cfa99cf8bd283f0476.md)
 
 ### 1.4 Definitions
 
@@ -32,23 +33,41 @@ The MVP targets commercial, industrial, and mini-grid sites using solar PV, batt
 - **Edge:** The on-site EnerOS software runtime.
 - **Backend:** The centralized server or cloud software used to aggregate sites and telemetry.
 - **Scheduler:** The Edge component that determines controller execution and priority.
+- **Effective setpoint:** The single value finally written to a controlled channel after Scheduler priority and hardware limits are applied.
+- **Device profile:** A configuration that maps a supported device's protocol, registers, scaling, and limits to standardized Channels.
+- **Operating layer:** The common layer of Channels, Scheduler, hardware limits, and local storage that sits between field equipment and Controllers.
 - **WAN:** Wide-area network connectivity between an Edge and the Backend.
 - **MVP:** The first release that establishes core hybrid-site control and monitoring.
 
 ## 2. Product Overview
 
-EnerOS shall address fragmented, vendor-specific energy management by standardizing field-device integration and coordinating energy assets through a local-first architecture.
+EnerOS shall address fragmented, vendor-specific energy management by providing a common operating layer between field energy equipment and the control applications that run on it, standardizing field-device integration and coordinating energy assets through a local-first architecture.
 
 EnerOS shall:
 
 - Integrate distributed energy resources through supported communication protocols.
 - Normalize vendor-specific readings into reusable channels.
+- Schedule Controllers by priority and resolve conflicting requests into one effective setpoint per controlled channel.
+- Enforce hardware limits before any field-device write.
 - Execute critical control locally at the site.
 - Continue operation during WAN disconnection.
 - Buffer and synchronize telemetry during network interruptions.
 - Aggregate multiple sites in a centralized Backend.
 - Present live and historical data in a web and mobile UI.
-- Support basic self-consumption, peak limiting, backup coordination, and time-of-use operation.
+- Support basic self-consumption, peak limiting, backup coordination, and time-of-use operation as Controllers on the operating layer.
+
+### 2.1 Operating-System Services and Requirements
+
+The table maps each operating-system service to the requirements that provide it. It adds no new requirements.
+
+| Operating system service | EnerOS equivalent | Requirements |
+|---|---|---|
+| Device drivers and hardware abstraction | Bridges, device profiles, and standardized Channels | FR-01 to FR-16, NFR-04 |
+| Process scheduler | Scheduler that ranks Controllers and resolves conflicts into one effective setpoint | FR-23 to FR-26, FR-28, NFR-02, NFR-15 |
+| Memory and resource protection | Hardware limits enforced before field writes; stale or invalid data never treated as live | FR-19, FR-20, FR-27, FR-29, NFR-10, NFR-14 |
+| Persistent storage and recovery | Local storage of configuration, schedules, and telemetry; offline operation and replay | FR-38 to FR-44, FR-63, NFR-03, NFR-07 |
+| System interfaces | Backend, UI, and configuration interfaces; secure and authorized remote changes | FR-45 to FR-60, NFR-11, NFR-12 |
+| Applications | Controllers for self-consumption, peak limiting, backup coordination, and time-of-use scheduling | FR-30 to FR-37, NFR-06 |
 
 ## 3. Users and Roles
 
@@ -123,7 +142,7 @@ EnerOS UI / Backend
 | FR-23 | EnerOS Edge shall execute configured Controllers locally. | Local execution test. |
 | FR-24 | EnerOS Edge shall use a Scheduler to determine Controller execution order and priority. | Priority-order test. |
 | FR-25 | Safety and grid-limit Controllers shall have priority over lower-priority optimization Controllers. | Simulate conflicting requests. |
-| FR-26 | EnerOS shall prevent conflicting control values from being written to the same field-device setpoint where supported by the Scheduler and Controller configuration. | Conflict test. |
+| FR-26 | EnerOS shall resolve conflicting Controller requests so that each controlled field-device setpoint receives exactly one effective setpoint per control cycle, with no conflicting writes. | Conflict test with simultaneous requests: verify one effective setpoint per channel per cycle and no conflicting writes. |
 | FR-27 | EnerOS Edge shall enforce configured hardware limits while translating setpoints into field-device commands. | Boundary test. |
 | FR-28 | EnerOS Edge shall report active, automatic, manual, or off state for each applicable Controller. | State observation test. |
 | FR-29 | EnerOS Edge shall not repeatedly reset power electronics after a hardware safety trip or persistent service crash. | Fault escalation test. |
@@ -233,6 +252,8 @@ Where a numerical target is not yet available in the knowledge base, the require
 
 ### 7.2 Out of Scope
 
+The following are applications that can run on the operating layer once core reliability, interoperability, and local control are proven:
+
 - Deep specialized-load automation, including electrolysers.
 - Complex EV depot charging orchestration.
 - Broad smart-appliance automation.
@@ -284,6 +305,7 @@ Exact telemetry schema, units, storage format, and retention rules shall be defi
 - Edge control shall remain effective during WAN disconnection.
 - Telemetry sign and scaling shall be validated during commissioning.
 - Final hardware limits and safety settings shall be recorded for each site.
+- EnerOS deployments shall respect the grid-connection and electrical safety requirements that apply to each site.
 
 ## 11. Assumptions and Dependencies
 
@@ -295,6 +317,7 @@ Exact telemetry schema, units, storage format, and retention rules shall be defi
 - Field hardware provides sufficient limits and control interfaces for safe automation.
 - Tariff and operating parameters are supplied and validated per site.
 - Commissioning personnel verify physical wiring, telemetry, control behavior, and offline failover.
+- Grid-connection and electrical safety requirements applicable to each deployment are identified before commissioning.
 
 ## 12. User Workflows
 
@@ -338,12 +361,14 @@ The EnerOS MVP shall be considered acceptable when:
 - Telemetry signs and units match validated physical measurements.
 - Core operating modes execute against configured site parameters.
 - Safety and grid-limit behavior cannot be overridden by lower-priority optimization control.
+- Each controlled channel receives exactly one effective setpoint per control cycle, with no conflicting writes, in the conflict test cases.
 - Edge control continues during WAN disconnection.
 - Buffered telemetry synchronizes after reconnection.
 - Multiple sites appear and report independently in the Backend and UI.
 - Communication and threshold alarms can be triggered and routed for verification.
 - A site can be commissioned using the defined checklist.
 - The final Edge configuration can be exported and handed over.
+- The outcome measures defined in the Problem Statement (commissioning effort, device onboarding effort, grid import, peak demand, diesel use, and outage endurance) are measured against the recorded pilot baseline, once their targets are confirmed.
 - All MVP functional requirements are traced to implementation and test evidence.
 
 ## 14. Traceability
@@ -373,11 +398,13 @@ The following detailed decisions shall be resolved during architecture and detai
 - Controller-specific priority and fallback behavior.
 - Numeric battery, inverter, generator, and grid operating boundaries.
 - Numerical acceptance thresholds for pilot performance.
+- Pilot site type, baseline data, and targets for the Problem Statement outcome measures.
+- Grid-connection and electrical safety requirements for each deployment.
 
 These decisions are implementation details, not blockers to defining the MVP requirements.
 
 ## 16. Requirements Summary
 
-The EnerOS MVP shall provide a local-first, modular energy-management platform that connects supported field devices to a centralized monitoring system while preserving real-time site control during connectivity loss.
+The EnerOS MVP shall provide a local-first, modular energy operating system that connects supported field devices to a centralized monitoring system while preserving real-time site control during connectivity loss.
 
-It shall provide standardized telemetry, basic energy-management control, multi-site monitoring, offline buffering, commissioning support, and modular extensibility. Advanced forecasting, specialized automation, billing, market participation, and enterprise governance are deferred beyond the MVP.
+It shall provide standardized telemetry, controller scheduling with one effective setpoint per controlled channel, hardware-limit enforcement, basic energy-management control, multi-site monitoring, offline buffering, commissioning support, and modular extensibility. Advanced forecasting, specialized automation, billing, market participation, and enterprise governance are deferred beyond the MVP.

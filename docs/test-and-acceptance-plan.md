@@ -1,40 +1,41 @@
 # EnerOS Test and Acceptance Plan
-
+ 
 ## 1. Introduction
-
+ 
 ### 1.1 Purpose
-
-This document defines the strategy, levels, environments, procedures, evidence, and acceptance criteria used to verify the EnerOS MVP.
-
+ 
+This document defines the strategy, levels, environments, procedures, evidence, and acceptance criteria used to verify the EnerOS MVP, the first release of the EnerOS modular energy operating system.
+ 
 It translates the EnerOS Software Requirements Specification into testable validation activities. It covers software behavior, field-device integration, local control, offline resilience, monitoring, commissioning, and operational recovery.
-
+ 
 ### 1.2 Related Documents
-
+ 
 - [EnerOS Problem Statement](problem-statement.md)
 - [EnerOS Product Concept](product-concept.md)
 - [EnerOS Software Requirements Specification](software-requirements-specification.md)
 - [EnerOS System Architecture Document](system-architecture-document.md)
 - [EnerOS Detailed Design Document](detailed-design-document.md)
-
+ 
 ## 2. Test Objectives
-
+ 
 EnerOS testing shall establish that:
-
+ 
 - Supported field devices exchange telemetry and setpoints correctly.
 - Telemetry signs, units, scaling, and states are correct.
 - Edge control continues during WAN loss.
 - Controllers respect hardware boundaries and priority rules.
 - Conflicting Controllers do not issue incompatible commands.
+- Each controlled channel receives exactly one effective setpoint per control cycle, with no conflicting writes.
 - Buffered telemetry is replayed after reconnection.
 - Backend and UI provide accurate live and historical data.
 - Basic alarms and communication states are visible.
 - A site can be commissioned using a repeatable process.
 - MVP implementations can be traced to requirements.
-
+ 
 ## 3. Test Scope
-
+ 
 ### 3.1 In Scope
-
+ 
 - EnerOS Edge device integration.
 - Modbus, SunSpec, CAN, and applicable vendor API profiles.
 - Channel normalization and quality states.
@@ -47,9 +48,9 @@ EnerOS testing shall establish that:
 - UI live, historical, alarm, and control views.
 - Configuration export and restore.
 - Commissioning and operational troubleshooting.
-
+ 
 ### 3.2 Out of Scope for Initial MVP Testing
-
+ 
 - Electrolyser-specific automation.
 - Complex EV depot scheduling.
 - Broad smart-appliance automation.
@@ -58,15 +59,15 @@ EnerOS testing shall establish that:
 - Billing and ERP integrations.
 - Bespoke unsupported hardware drivers.
 - Complex enterprise multi-tenancy and white-labeling.
-
+ 
 ## 4. Test Levels
-
+ 
 ### 4.1 Unit Testing
-
+ 
 Unit testing shall verify individual Components, scaling functions, Channel mappings, Controller decisions, and Scheduler conflict resolution.
-
+ 
 Examples include:
-
+ 
 - Sign and unit conversion.
 - Battery state-of-charge reserve handling.
 - Grid-limit request calculation.
@@ -74,13 +75,13 @@ Examples include:
 - Controller priority selection.
 - Stale telemetry fallback.
 - Buffer record ordering.
-
+ 
 ### 4.2 Component and Integration Testing
-
+ 
 Integration testing shall verify interactions among Bridges, Device Components, Channels, Controllers, the Scheduler, local storage, and transport services.
-
+ 
 Examples include:
-
+ 
 - Device polling through a Bridge.
 - Register-to-Channel mapping.
 - Channel-to-setpoint mapping.
@@ -88,66 +89,66 @@ Examples include:
 - Scheduler precedence across multiple Controllers.
 - Backend telemetry ingestion.
 - UI retrieval of live and historical telemetry.
-
+ 
 ### 4.3 System Testing
-
+ 
 System testing shall verify the complete Edge, Backend, and UI flow under normal and abnormal conditions.
-
+ 
 Examples include:
-
+ 
 - Field device to UI telemetry flow.
 - UI configuration request to Edge setpoint flow.
 - WAN loss and offline control.
 - Offline buffering and reconnection.
 - Site communication and threshold alarms.
 - Multi-site monitoring.
-
+ 
 ### 4.4 Pilot-Site Acceptance Testing
-
+ 
 Pilot-site acceptance testing shall verify the complete deployed system against the actual site single-line diagram, asset inventory, communications, operating parameters, and safety conditions.
-
+ 
 This testing shall include physical equipment observations, not only simulated or software-only checks.
-
+ 
 ## 5. Test Environments
-
+ 
 ### 5.1 Unit and Development Environment
-
+ 
 The development environment shall provide:
-
+ 
 - OpenEMS components and dependencies.
 - Unit-test execution.
 - Mock or simulated device values.
 - Test configuration snapshots.
 - Local logs and diagnostics.
-
+ 
 ### 5.2 Integration Environment
-
+ 
 The integration environment shall provide:
-
+ 
 - Selected supported Edge hardware.
 - A controlled field-bus or device simulator.
 - Inverters, batteries, meters, and generator controllers where available.
 - EnerOS Backend and UI instances.
 - Test WAN disconnection controls.
 - Configuration and alarm test paths.
-
+ 
 ### 5.3 Pilot-Site Environment
-
+ 
 The pilot environment shall represent the deployed commercial, industrial, or mini-grid site.
-
+ 
 It shall contain:
-
+ 
 - Approved field devices.
 - Verified electrical and network wiring.
 - Recorded site operating limits.
 - A commissioned EnerOS Edge gateway.
 - Backend and UI connectivity.
 - Safe authorization and escalation procedures.
-
+ 
 ## 6. Test Data and Fixtures
-
+ 
 Test data shall cover:
-
+ 
 - Normal solar, grid, load, battery, and generator states.
 - Low and high battery state of charge.
 - Grid import and export directions.
@@ -160,11 +161,11 @@ Test data shall cover:
 - Grid-loss and backup conditions.
 - Concurrent Controller requests.
 - Offline buffer and replay scenarios.
-
+ 
 ## 7. Functional Test Areas
-
+ 
 ### 7.1 Field-Device Integration
-
+ 
 | Test ID | Test | Expected Result | Related Requirements |
 |---|---|---|---|
 | TC-FDI-01 | Poll a supported inverter | Telemetry reaches standardized Channels without communication failure. | FR-01, FR-11, FR-17 |
@@ -176,9 +177,11 @@ Test data shall cover:
 | TC-FDI-07 | Test SunSpec communication | Supported SunSpec data maps to Channels. | FR-06 |
 | TC-FDI-08 | Test CAN communication | CAN telemetry and commands operate on supported hardware. | FR-07 |
 | TC-FDI-09 | Disconnect a field device | Communication state changes and stale Channels are identified. | FR-09, FR-19 |
-
-### 7.2 Channel and Sign Validation
-
+| TC-FDI-10 | Test an applicable vendor API integration | Vendor API data maps to Channels and supported commands are accepted by the device. | FR-08 |
+| TC-FDI-11 | Configure a field protocol and register mapping in an Edge component | The configured mapping is applied and the resulting Channel values match the source device values. | FR-10 |
+ 
+### 7.2 Channel, Sign, and Telemetry Collection Validation
+ 
 | Test ID | Test | Expected Result | Related Requirements |
 |---|---|---|---|
 | TC-CH-01 | Validate grid import/export signs | Import is positive and export is negative. | FR-12 |
@@ -187,20 +190,23 @@ Test data shall cover:
 | TC-CH-04 | Introduce an invalid or stale value | Channel quality becomes invalid or stale. | FR-19, FR-20 |
 | TC-CH-05 | Write an allowed setpoint | Value reaches the target device Channel. | FR-15 |
 | TC-CH-06 | Replace vendor mapping | Controller behavior continues unchanged. | FR-16 |
-
+| TC-CH-07 | Measure the polling interval for control-critical data on target hardware | Control-critical telemetry is collected at approximately one-second intervals where supported by the hardware. | FR-18 |
+| TC-CH-08 | Check Edge clock synchronization and simulate an NTP outage | The Edge system clock synchronizes with NTP and recovers after the outage. | FR-21, NFR-08 |
+| TC-CH-09 | Review Edge logs after device communication and control events | Device communication and control events are recorded in the system logs. | FR-22, NFR-13 |
+ 
 ### 7.3 Local Control
-
+ 
 | Test ID | Test | Expected Result | Related Requirements |
 |---|---|---|---|
 | TC-CTRL-01 | Run local Controller cycle | Edge executes control without WAN. | FR-23, NFR-01 |
-| TC-CTRL-02 | Run two conflicting Controllers | Scheduler applies only the effective priority setpoint. | FR-24 to FR-26 |
+| TC-CTRL-02 | Run two conflicting Controllers with simultaneous requests | Scheduler applies exactly one effective priority setpoint per controlled channel per control cycle, with no conflicting writes. | FR-24 to FR-26 |
 | TC-CTRL-03 | Apply a hardware limit | A command outside the limit is not written. | FR-27 |
 | TC-CTRL-04 | Set Controller to automatic | Controller reports automatic and runs. | FR-28 |
 | TC-CTRL-05 | Set Controller to off or manual | Controller does not issue automatic writes. | FR-28 |
 | TC-CTRL-06 | Produce an asset safety fault | Relevant control stops or limits and an incident state is visible. | FR-29, NFR-14 |
-
+ 
 ### 7.4 Operating Modes
-
+ 
 | Test ID | Test | Expected Result | Related Requirements |
 |---|---|---|---|
 | TC-MODE-01 | Excess PV with low grid demand | Self-consumption behavior charges battery or follows configured mode. | FR-30, FR-31 |
@@ -210,9 +216,9 @@ Test data shall cover:
 | TC-MODE-05 | Generator start condition occurs | Generator rule executes only within configured limits. | FR-34 |
 | TC-MODE-06 | ToU period changes | Active schedule switches at the configured period. | FR-35, FR-37 |
 | TC-MODE-07 | ToU schedule is reconfigured | New schedule applies locally after validation. | FR-36, FR-37 |
-
+ 
 ### 7.5 Offline Operation and Replay
-
+ 
 | Test ID | Test | Expected Result | Related Requirements |
 |---|---|---|---|
 | TC-OFF-01 | Disconnect WAN from a running site | Local control and telemetry polling continue. | FR-38, FR-39 |
@@ -222,9 +228,10 @@ Test data shall cover:
 | TC-OFF-05 | View historical gap after replay | Historical charts show complete reconciled data. | FR-42 |
 | TC-OFF-06 | Apply local schedule while offline | Schedule operates using stored configuration. | FR-43 |
 | TC-OFF-07 | Reconnect and receive remote configuration | Edge acknowledges and applies valid authorized changes. | FR-50 |
-
+| TC-OFF-08 | Fill the local buffer toward its configured storage threshold while WAN is offline | The operator is alerted when local buffering approaches or reaches the storage constraint, where configured. | FR-44 |
+ 
 ### 7.6 Backend and UI
-
+ 
 | Test ID | Test | Expected Result | Related Requirements |
 |---|---|---|---|
 | TC-BACK-01 | Connect multiple Edge instances | Backend distinguishes and displays each site. | FR-45 |
@@ -233,15 +240,19 @@ Test data shall cover:
 | TC-BACK-04 | Disconnect an Edge | Backend and UI mark site offline. | FR-48 |
 | TC-BACK-05 | Trigger threshold alert | Backend and UI show the configured alert. | FR-49, FR-57 |
 | TC-BACK-06 | Send remote schedule update | Target Edge applies the update and acknowledges it. | FR-50 |
+| TC-BACK-07 | Request live and historical data from the UI through the Backend | Backend serves current and historical values to the UI end to end. | FR-51 |
 | TC-UI-01 | Open live power-flow view | Solar, grid, battery, load, and generator values match site state. | FR-54 |
 | TC-UI-02 | Open historical chart | Selected Channel and period display correctly. | FR-56 |
 | TC-UI-03 | Trigger communication alarm | Alarm state is visible and actionable. | FR-55, FR-57 |
 | TC-UI-04 | Submit authorized setpoint | Setpoint reaches Edge and returns state. | FR-58 |
 | TC-UI-05 | Submit unauthorized setpoint | Change is rejected or not exposed. | NFR-12 |
 | TC-UI-06 | View site while WAN is down | UI identifies offline state without showing stale data as live. | FR-48, FR-60 |
-
+| TC-UI-07 | Open live site data in a supported web browser | Live site data is accessible and current in the browser. | FR-52, NFR-16 |
+| TC-UI-08 | Open live and historical data on a mobile device | Live and historical data are accessible and usable on a mobile viewport. | FR-53, NFR-16 |
+| TC-UI-09 | View and manage Time-of-Use schedules as an authorized user | Configured schedules are displayed and an authorized change is applied; an unauthorized user cannot change them. | FR-59, NFR-12 |
+ 
 ### 7.7 Commissioning and Handover
-
+ 
 | Test ID | Test | Expected Result | Related Requirements |
 |---|---|---|---|
 | TC-COMM-01 | Load a site configuration template | Device and protocol Components activate correctly. | FR-61 |
@@ -250,9 +261,23 @@ Test data shall cover:
 | TC-COMM-04 | Restore Edge configuration | Edge recovers mapped configuration and known operating state. | FR-63 |
 | TC-COMM-05 | Validate meter signs | UI direction matches physical flow. | FR-65 |
 | TC-COMM-06 | Complete commissioning checklist | All commissioning checks have evidence and sign-off. | FR-66 |
-
+| TC-COMM-07 | Compare live telemetry against physical meter and equipment values | Live telemetry matches configured physical meter and equipment values within the commissioning tolerance. | FR-64 |
+ 
+### 7.8 Operating-System Service Coverage
+ 
+The table maps each operating-system service to the test cases that verify it. It adds no new test cases.
+ 
+| Operating system service | Test cases |
+|---|---|
+| Device drivers and hardware abstraction | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-06, TC-NFR-04 |
+| Process scheduler | TC-CTRL-01, TC-CTRL-02, TC-NFR-02, TC-NFR-15 |
+| Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-NFR-10, TC-NFR-14 |
+| Persistent storage and recovery | TC-OFF-01 to TC-OFF-08, TC-COMM-03, TC-COMM-04, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-NFR-11, TC-NFR-12 |
+| Applications | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
+ 
 ## 8. Non-Functional Test Areas
-
+ 
 | Test ID | Test | Expected Result | Related Requirements |
 |---|---|---|---|
 | TC-NFR-01 | Disconnect WAN during control cycle | Critical control continues locally. | NFR-01 |
@@ -269,17 +294,17 @@ Test data shall cover:
 | TC-NFR-12 | Test unauthorized access | Unauthorized configuration and commands are rejected. | NFR-12 |
 | TC-NFR-13 | Review logs after a fault | Logs identify site, Channel, timestamp, and failure context. | NFR-13 |
 | TC-NFR-14 | Attempt command beyond hardware limit | Command is rejected or limited locally. | NFR-14 |
-| TC-NFR-15 | Run conflicting Controllers over repeated cycles | No oscillation or incompatible setpoint writes occur. | NFR-15 |
+| TC-NFR-15 | Run conflicting Controllers over repeated cycles | No oscillation occurs, and each controlled channel receives one effective setpoint per cycle with no incompatible setpoint writes. | NFR-15 |
 | TC-NFR-16 | Open UI on browser and mobile viewports | Views remain usable and information is readable. | NFR-16 |
 | TC-NFR-17 | Trigger communication and threshold alarms | Alerts reach the defined test route or configured alert view. | NFR-17 |
 | TC-NFR-18 | Complete incident escalation | Logs include site ID and timestamp. | NFR-18 |
-
+ 
 ## 9. Safety Test Procedure
-
+ 
 Safety tests shall be performed only after hardware limits and physical operating rules are documented for the test site.
-
+ 
 The test procedure shall:
-
+ 
 1. Isolate or simulate the controlled asset where possible.
 2. Verify backup power and normal recovery procedures.
 3. Record hardware-rated limits and operational boundaries.
@@ -289,93 +314,94 @@ The test procedure shall:
 7. Restore the system to a known safe state.
 8. Capture logs and timestamps.
 9. Sign off with the responsible commissioning engineer.
-
+ 
 EnerOS shall never be used to repeatedly force-reset power electronics after a safety trip or persistent fault.
-
+ 
 ## 10. Incident and Recovery Tests
-
+ 
 ### 10.1 Device Communication Loss
-
+ 
 Test steps:
-
+ 
 1. Disconnect or isolate a field device.
 2. Confirm communication failure state.
 3. Verify physical or network troubleshooting indicators.
 4. Restore the communication path.
 5. Verify Channel recovery and stale-state clearing.
-
+ 
 ### 10.2 Telemetry Mismatch
-
+ 
 Test steps:
-
+ 
 1. Introduce a known sign or scaling mismatch.
 2. Verify the mismatch against the physical meter.
 3. Correct CT orientation or register mapping.
 4. Verify corrected Channel values in UI.
-
+ 
 ### 10.3 Offline Site
-
+ 
 Test steps:
-
+ 
 1. Disconnect WAN while local equipment remains active.
 2. Verify local control and telemetry.
 3. Generate enough buffered telemetry for replay verification.
 4. Reconnect WAN.
 5. Verify gap backfill and site return to online state.
-
+ 
 ### 10.4 Conflicting Controllers
-
+ 
 Test steps:
-
+ 
 1. Activate two Controllers requesting incompatible setpoints.
 2. Verify Scheduler priority.
 3. Verify effective setpoint in logs or UI.
-4. Verify no conflicting field write occurs.
-
+4. Verify exactly one effective setpoint per controlled channel per control cycle and no conflicting field write.
+ 
 ## 11. Acceptance Criteria
-
+ 
 EnerOS MVP acceptance shall require:
-
+ 
 - All applicable SRS functional requirements have passed test cases.
 - All critical security and safety requirements have passed targeted testing.
 - Supported core assets report accurate telemetry to the UI.
 - Telemetry sign and scaling match validated physical measurements.
 - Core operating modes execute against configured site parameters.
-- Scheduler priority prevents conflicting field writes.
+- Each controlled channel receives exactly one effective setpoint per control cycle, with no conflicting writes, in the conflict test cases.
 - Hardware-boundary conditions are enforced.
 - Edge control continues during WAN interruption.
 - Persistent telemetry buffering and replay work after reconnection.
 - Multiple Edge instances report independently to Backend.
 - Basic communication and threshold alarms are visible.
 - Commissioning, configuration export, handover, and troubleshooting evidence are complete.
+- The outcome measures defined in the Problem Statement are measured against the recorded pilot baseline, once their targets are confirmed.
 - Critical failures are logged with site, Channel, or timestamp context.
 - Remaining open items are documented and accepted as non-blocking where applicable.
-
+ 
 ## 12. Requirements Traceability
-
+ 
 Each requirement shall be linked to:
-
+ 
 - One or more test case IDs.
 - A test environment.
 - An implementation or configuration element.
 - Test evidence.
 - A pass, fail, or blocked status.
-
+ 
 A requirement may be accepted only after test evidence is reviewed and approved.
-
+ 
 ## 13. Defect Severity
-
+ 
 | Severity | Description | Acceptance Impact |
 |---|---|---|
 | Critical | Can cause unsafe control, hardware damage, loss of critical control, or data loss. | Blocks acceptance. |
 | High | Prevents core MVP operation or a major user workflow. | Blocks acceptance until resolved. |
 | Medium | Degrades monitoring or operation but has a practical workaround. | Requires documented disposition. |
 | Low | Minor presentation or usability issue. | May be deferred under approval. |
-
+ 
 ## 14. Test Evidence
-
+ 
 Test evidence shall include:
-
+ 
 - Test case identifier.
 - Execution date and environment.
 - Configuration and software version.
@@ -385,29 +411,29 @@ Test evidence shall include:
 - Telemetry and setpoint records.
 - Defect references.
 - Tester and reviewer sign-off.
-
+ 
 ## 15. Entry and Exit Criteria
-
+ 
 ### 15.1 Entry Criteria
-
+ 
 - SRS and architecture documents are available.
 - Test hardware and supported devices are available.
 - Test configuration is controlled.
 - Backend and UI deployments are reachable.
 - Commissioning and safety responsibilities are assigned.
-
+ 
 ### 15.2 Exit Criteria
-
+ 
 - All critical and high defects are resolved or explicitly accepted.
 - Pilot-site acceptance checks are complete.
 - Requirements are traced to passed tests.
 - Offline and replay tests are complete.
 - Hardware and operational sign-off is complete.
-
+ 
 ## 16. Open Test Decisions
-
+ 
 The following values shall be established during implementation or pilot preparation:
-
+ 
 - Exact core hardware test matrix.
 - Poll and timeout profiles.
 - Simulated or physical pilot conditions.
@@ -416,5 +442,6 @@ The following values shall be established during implementation or pilot prepara
 - Exact alarm conditions and notification routes.
 - Pilot KPI thresholds.
 - Test and production environment separation.
-
+ 
 These decisions shall not prevent initial test implementation, scenario definition, or simulator-based verification.
+ 

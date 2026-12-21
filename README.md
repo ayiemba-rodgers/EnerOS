@@ -1,13 +1,13 @@
 # The Energy Operating System
-
-EnerOS is a modular, local-first energy-management platform built on OpenEMS. It integrates field devices, executes real-time site control, buffers telemetry during network outages, and provides centralized monitoring across multiple facilities.
-
+ 
+EnerOS is a modular, local-first energy operating system built on OpenEMS. It is the common layer between field equipment and the control applications that run on it: it integrates field devices, schedules real-time site control, protects hardware limits, buffers telemetry during network outages, and provides centralized monitoring across multiple facilities.
+ 
 This repository contains the EnerOS knowledge base and the software/system documentation required for the MVP planning and implementation phases.
-
+ 
 ## Documentation
-
+ 
 The documents in `docs/` are organized in their recommended reading and delivery order.
-
+ 
 1. [EnerOS Problem Statement](docs/problem-statement.md)
 2. [EnerOS Product Concept](docs/product-concept.md)
 3. [EnerOS Software Requirements Specification](docs/software-requirements-specification.md)
@@ -23,11 +23,11 @@ The documents in `docs/` are organized in their recommended reading and delivery
 13. [EnerOS Backup, Recovery, and Upgrade Plan](docs/backup-recovery-and-upgrade-plan.md)
 14. [EnerOS Release and MVP Readiness Plan](docs/release-and-mvp-readiness-plan.md)
 15. [EnerOS Requirements Traceability Matrix](docs/requirements-traceability-matrix.md)
-
+ 
 ## MVP Summary
-
+ 
 The EnerOS MVP targets commercial, industrial, and mini-grid sites using:
-
+ 
 - Solar PV
 - Battery energy storage
 - Grid and load meters
@@ -35,24 +35,38 @@ The EnerOS MVP targets commercial, industrial, and mini-grid sites using:
 - Local-first Edge control
 - Central Backend aggregation
 - Web and mobile operator interfaces
-
+ 
 Core MVP capabilities include self-consumption, peak-demand limiting, basic backup coordination, Time-of-Use scheduling, offline telemetry buffering, centralized monitoring, and repeatable commissioning.
-
+ 
 ## Core Architecture
-
+ 
 ```text
 Field Devices
   -> EnerOS Edge
   -> EnerOS Backend
   -> EnerOS UI
 ```
-
+ 
 EnerOS Edge executes critical control locally. EnerOS Backend aggregates multi-site telemetry and relays authorized configuration. EnerOS UI presents live and historical status and operator workflows.
-
+ 
+## Operating-System Services
+ 
+EnerOS provides the services of an operating system for energy sites. The mapping below mirrors SRS Section 2.1 and adds no new requirements.
+ 
+| Operating system service | EnerOS equivalent |
+|---|---|
+| Device drivers and hardware abstraction | Bridges, Device Components, and standardized Channels |
+| Process scheduler | Scheduler priority, with one effective setpoint per controlled Channel per control cycle |
+| Memory and resource protection | Hardware-limit enforcement, and stale or invalid data never treated as live |
+| Persistent storage and recovery | Local telemetry buffer, replay, and configuration snapshots |
+| System interfaces | Backend, UI, and authorized remote control |
+| Applications | Controllers, such as self-consumption, peak limiting, backup coordination, and Time-of-Use |
+ 
 ## Documentation Status
-
-The documentation set is complete for the MVP planning stage. Exact hardware models, protocol mappings, numerical thresholds, performance targets, and implementation technology choices remain to be resolved during project implementation and pilot deployment.
-
+ 
+The documentation set is complete for the MVP planning stage. All 15 documents are aligned to the energy operating system framing of the Problem Statement, and every functional and non-functional requirement traces to at least one test case in the Test and Acceptance Plan. Exact hardware models, protocol mappings, numerical thresholds, performance targets, and implementation technology choices remain to be resolved during project implementation and pilot deployment.
+ 
 ## Scope Boundary
-
-The MVP does not initially include specialized electrolyser or EV-depot automation, forecasting and machine-learning optimization, billing or ERP integration, market participation, bespoke legacy hardware drivers, or complex enterprise multi-tenancy.
+ 
+The MVP does not initially include specialized electrolyser or EV-depot automation, forecasting and machine-learning optimization, billing or ERP integration, market participation, bespoke legacy hardware drivers, or complex enterprise multi-tenancy. These are later applications that can run on the operating layer.
+ 

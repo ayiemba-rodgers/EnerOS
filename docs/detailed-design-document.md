@@ -1,24 +1,24 @@
 # EnerOS Detailed Design Document
-
+ 
 ## 1. Introduction
-
+ 
 ### 1.1 Purpose
-
-This document translates the EnerOS architecture and software requirements into implementation design specifications for the MVP.
-
+ 
+This document translates the EnerOS architecture and software requirements into implementation design specifications for the MVP of the EnerOS modular energy operating system.
+ 
 It defines component responsibilities, channel conventions, control behavior, telemetry processing, local buffering, backend interfaces, UI workflows, and implementation constraints.
-
+ 
 ### 1.2 Related Documents
-
+ 
 - [EnerOS Software Requirements Specification](software-requirements-specification.md)
 - [EnerOS System Architecture Document](system-architecture-document.md)
 - [EnerOS Product Concept](product-concept.md)
 - [EnerOS Problem Statement](problem-statement.md)
-
+ 
 ### 1.3 Design Scope
-
+ 
 The design covers:
-
+ 
 - OpenEMS Edge configuration and runtime behavior.
 - OpenEMS Backend aggregation and transport behavior.
 - OpenEMS UI monitoring and configuration workflows.
@@ -26,27 +26,41 @@ The design covers:
 - Controllers, scheduling, and fallback behavior.
 - Offline buffering and reconnection behavior.
 - Logging and commissioning data.
-
+ 
 Numerical hardware limits, vendor mappings, poll intervals, and final UI technology choices remain deployment or implementation configuration decisions.
-
+ 
 ## 2. Design Principles
-
+ 
 - Keep control loops independent of WAN connectivity.
 - Separate protocol and register handling from controller logic.
 - Use standardized Channels for both telemetry and setpoints.
 - Let the Scheduler resolve Controller priority.
+- Give each controlled Channel exactly one effective setpoint per control cycle, with no conflicting writes.
 - Apply hardware boundaries inside Edge before field writes.
 - Represent stale or invalid telemetry explicitly.
 - Persist configuration and required historical data locally.
 - Keep the UI and Backend outside direct field control authority.
 - Prefer reusable Component configurations over site-specific code.
-
+ 
+### 2.1 Operating-System Services and Design Areas
+ 
+The table maps each operating-system service to the design areas that implement it. It adds no new design requirements.
+ 
+| Operating system service | EnerOS design area | Section |
+|---|---|---|
+| Device drivers and hardware abstraction | Bridge Components, Device Components, and standardized Channels | 4, 5 |
+| Process scheduler | Scheduler priority order and conflict resolution into one effective setpoint | 3.2, 8 |
+| Memory and resource protection | Hardware limit enforcement before field writes; Channel quality states for stale or invalid data | 3.2, 4.3, 9.3 |
+| Persistent storage and recovery | Configuration snapshot, persistent telemetry buffer, replay, and Edge service recovery | 6.4, 10, 14.5 |
+| System interfaces | Backend services, UI workflows, and security and authorization boundaries | 11, 12, 13 |
+| Applications | Self-consumption, peak-limit, backup coordination, and Time-of-Use Controllers | 7 |
+ 
 ## 3. EnerOS Edge Design
-
+ 
 ### 3.1 Edge Process Structure
-
+ 
 EnerOS Edge shall be composed of independently configurable OpenEMS Components:
-
+ 
 ```text
 Bridge Component
   -> Device Component
@@ -55,22 +69,22 @@ Bridge Component
   -> Controller Components
   -> Device Setpoints
   -> Bridge Writes
-
+ 
 Local Storage
   -> Configuration State
   -> Telemetry Buffer
   -> Diagnostics
-
+ 
 Transport Client
   -> Backend Connection
   -> Telemetry Replay
   -> Remote Configuration
 ```
-
+ 
 ### 3.2 Edge Control Cycle
-
+ 
 Each control cycle shall perform the following ordered operations:
-
+ 
 1. Read configured Bridge and Device values.
 2. Apply scaling, sign, unit, and quality handling.
 3. Update standardized Channels.
@@ -78,28 +92,28 @@ Each control cycle shall perform the following ordered operations:
 5. Evaluate active safety and hardware conditions.
 6. Execute the Scheduler.
 7. Execute Controllers in priority order.
-8. Resolve any requested setpoint conflicts.
+8. Resolve any requested setpoint conflicts into one effective setpoint per controlled Channel.
 9. Apply configured hardware limits.
 10. Write valid setpoints through Device Components.
 11. Publish local state and diagnostics.
 12. Queue telemetry for Backend delivery.
-
+ 
 ### 3.3 Cycle State
-
+ 
 Each cycle shall expose a state sufficient for local diagnosis:
-
+ 
 - `RUNNING`: Cycle completed normally.
 - `DEGRADED`: One or more devices or Channels are unavailable.
 - `SAFE_LIMITED`: Control is limited by configured boundaries or fallback behavior.
 - `FAULT`: A persistent hardware or service fault requires escalation.
 - `OFF`: Controller or operating mode is disabled.
-
+ 
 Exact controller state names may use available OpenEMS state values, but EnerOS shall expose equivalent meaning to operators.
-
+ 
 ## 4. Channel Design
-
+ 
 ### 4.1 Channel Categories
-
+ 
 | Category | Representative Channels |
 |---|---|
 | Grid | `GridActivePower`, `GridCurrent`, `GridVoltage`, `GridFrequency`, `GridMode` |
@@ -110,11 +124,11 @@ Exact controller state names may use available OpenEMS state values, but EnerOS 
 | Meter | `MeterActivePower`, `MeterExportPower`, `MeterImportPower`, `MeterEnergy` |
 | Controller | `ControllerState`, `ControllerMode`, `ActiveSetpoint`, `LimitState` |
 | Communication | `CommunicationFailed`, `LastUpdate`, `DataQuality` |
-
+ 
 ### 4.2 Channel Record
-
+ 
 A Channel update shall contain:
-
+ 
 - Channel identifier.
 - Component identifier.
 - Timestamp.
@@ -122,35 +136,35 @@ A Channel update shall contain:
 - Unit, where applicable.
 - Data-quality state.
 - Source status.
-
+ 
 ### 4.3 Channel Quality States
-
+ 
 Channels shall support the following quality states:
-
+ 
 - `VALID`: Value was read and validated.
 - `STALE`: Value is older than the configured update threshold.
 - `INVALID`: Value could not be scaled or validated.
 - `COMMUNICATION_FAILED`: Source communication is unavailable.
 - `UNAVAILABLE`: Channel is not configured or supported by the asset.
-
+ 
 ### 4.4 Sign Convention
-
+ 
 EnerOS shall apply one sign convention consistently:
-
+ 
 - Grid import: positive.
 - Grid export: negative.
 - Battery discharge: positive.
 - Battery charge: negative.
 - Load consumption: positive.
-
+ 
 Physical meter orientation and CT mapping shall be validated during commissioning.
-
+ 
 ## 5. Device Component Design
-
+ 
 ### 5.1 Device Component Interface
-
+ 
 Every supported physical asset shall implement a Device Component with:
-
+ 
 - Stable component ID.
 - Readable telemetry Channels.
 - Writable setpoint Channels where supported.
@@ -158,36 +172,36 @@ Every supported physical asset shall implement a Device Component with:
 - Manufacturer model and firmware metadata, where available.
 - Asset-specific scaling and mapping configuration.
 - Hardware limit references.
-
+ 
 ### 5.2 Bridge Component Interface
-
+ 
 Each Bridge Component shall provide:
-
+ 
 - Protocol configuration.
 - Connection state.
 - Read timeout and cycle behavior.
 - Bus or network address.
 - Error state.
 - Register or API mapping support.
-
+ 
 ### 5.3 Supported Bridge Profiles
-
+ 
 The MVP design shall support bridge profiles for:
-
+ 
 - Modbus TCP.
 - Modbus RTU.
 - SunSpec.
 - CAN.
 - Applicable vendor APIs.
-
+ 
 Unsupported protocols shall be rejected or deferred; a custom implementation shall not be introduced until a compatibility profile is defined.
-
+ 
 ## 6. Configuration Model
-
+ 
 ### 6.1 Configuration Scope
-
+ 
 Configuration shall be organized into:
-
+ 
 - System configuration.
 - Site configuration.
 - Device configuration.
@@ -196,11 +210,11 @@ Configuration shall be organized into:
 - Scheduler configuration.
 - Time-of-Use and schedule configuration.
 - Hardware limit configuration.
-
+ 
 ### 6.2 Configuration Record
-
+ 
 A complete site configuration shall include:
-
+ 
 - Site identifier.
 - Edge identifier.
 - Asset inventory.
@@ -213,37 +227,37 @@ A complete site configuration shall include:
 - Backup rules.
 - Time-of-Use periods.
 - Export and handover metadata.
-
+ 
 ### 6.3 Configuration Validation
-
+ 
 Before activation, configuration shall validate:
-
+ 
 - Required Channels exist.
 - Bridge and component identifiers are unique.
 - Controller dependencies are available.
 - Writability is supported for required setpoints.
 - Hardware limits are present for controlled assets.
 - No duplicate component writes are configured.
-
+ 
 Invalid configuration shall remain inactive and shall be logged.
-
+ 
 ### 6.4 Configuration Snapshot
-
+ 
 The final Edge configuration shall be exportable as a configuration snapshot for:
-
+ 
 - Backup.
 - Recovery.
 - Handover.
 - Replication to a similar site.
-
+ 
 Snapshot export shall exclude or securely protect credentials.
-
+ 
 ## 7. Controller Design
-
+ 
 ### 7.1 Controller Base Behavior
-
-Every Controller shall expose:
-
+ 
+Every Controller is an application on the operating layer and shall expose:
+ 
 - Controller ID.
 - Active, automatic, manual, or off state.
 - Priority level.
@@ -251,105 +265,107 @@ Every Controller shall expose:
 - Requested output setpoints.
 - Limit state.
 - Reason or diagnostic status.
-
+ 
 Every Controller shall calculate only requested setpoints. It shall not directly bypass the Scheduler or hardware boundary mechanism.
-
+ 
 ### 7.2 Self-Consumption Controller
-
+ 
 The self-consumption Controller shall:
-
+ 
 1. Read solar generation, load, grid power, battery state, and configured limits.
 2. Determine the desired battery charge or discharge behavior.
 3. Consider current battery state and configured reserve limits.
 4. Request a battery setpoint or operating mode.
 5. Return a state and reason for the chosen behavior.
-
+ 
 Example behaviors shall include:
-
+ 
 - Charge from excess solar.
 - Discharge to supply local load.
 - Remain idle when limits or state prevent action.
-
+ 
 Exact charge and discharge targets remain site-configured.
-
+ 
 ### 7.3 Peak-Limit or Grid-Limit Controller
-
+ 
 The peak-limit Controller shall:
-
+ 
 1. Read grid power and configured grid limits.
 2. Determine whether the site exceeds an import or export boundary.
 3. Request battery or load setpoint adjustments.
 4. Respect battery, inverter, and generator limits.
 5. Return active or inactive limit state.
-
+ 
 The controller shall not override higher-priority safety or hardware protection Controllers.
-
+ 
 ### 7.4 Backup Coordination Controller
-
+ 
 The backup Controller shall:
-
+ 
 1. Detect configured grid or operating mode state.
 2. Determine whether backup operation is active.
 3. Coordinate configured battery, solar, and generator behavior.
 4. Apply configured generator start or stop conditions.
 5. Apply battery reserve and grid-limit constraints.
 6. Return the active backup state and reason.
-
+ 
 The Controller shall stop or modify dispatch when required asset telemetry or hardware boundaries indicate unsafe operation.
-
+ 
 ### 7.5 Time-of-Use Controller
-
+ 
 The Time-of-Use Controller shall:
-
+ 
 1. Read the current configured schedule period.
 2. Determine the required operating mode or target.
 3. Request the applicable battery, charge, discharge, or grid-limit behavior.
 4. Apply schedule configuration locally.
 5. Return the active schedule period and state.
-
+ 
 Schedule changes shall be configurable per site.
-
+ 
 ## 8. Scheduler Design
-
+ 
 ### 8.1 Scheduler Behavior
-
+ 
 The Scheduler shall:
-
+ 
 - Maintain a deterministic priority order.
 - Execute active Controllers in configured order.
 - Accept setpoint requests and conflict information.
-- Resolve the effective setpoint for each writable Channel.
+- Resolve exactly one effective setpoint for each writable Channel per control cycle, with no conflicting writes.
 - Expose the selected Controller and effective value.
 - Reject or limit unsafe writes.
-
+ 
 ### 8.2 Conflict Resolution
-
+ 
 For each controlled setpoint:
-
+ 
 1. Collect requests from active Controllers.
 2. Ignore requests from disabled or faulted Controllers.
 3. Select the highest-priority valid request.
 4. Apply configured hardware limits.
-5. Write the effective value.
+5. Write the single effective value.
 6. Record lower-priority requests that were overridden.
-
+ 
+If no valid request can be resolved, the Scheduler shall fail safely and shall not write a conflicting or undefined value.
+ 
 ### 8.3 Priority Categories
-
+ 
 A conceptual priority order is:
-
+ 
 1. Asset protection and communication fallback.
 2. Hardware limits.
 3. Grid-limit control.
 4. Backup coordination.
 5. Time-of-Use schedule.
 6. Self-consumption optimization.
-
+ 
 A site-specific priority configuration shall remain explicit rather than hidden in implementation code.
-
+ 
 ## 9. Telemetry Processing Design
-
+ 
 ### 9.1 Telemetry Read Path
-
+ 
 ```text
 Native Register or API
   -> Bridge Decode
@@ -360,75 +376,75 @@ Native Register or API
   -> Local Consumers
   -> Transport Queue
 ```
-
+ 
 ### 9.2 Telemetry Validation
-
+ 
 Before publishing a telemetry value, EnerOS shall validate:
-
+ 
 - Communication success.
 - Numeric or supported value type.
 - Configured scale and unit.
 - Device-supported range where available.
 - Timestamp validity.
 - Channel quality state.
-
+ 
 ### 9.3 Stale Telemetry
-
+ 
 When a telemetry update is stale:
-
+ 
 - Channel quality shall become `STALE` or `COMMUNICATION_FAILED`.
 - The UI shall receive the relevant communication state.
 - Controllers shall use fallback behavior or fail safely when required telemetry is unavailable.
 - The system shall not assume stale values represent current conditions.
-
+ 
 ## 10. Offline Buffer Design
-
+ 
 ### 10.1 Local Buffer Requirements
-
+ 
 The Edge shall maintain a persistent local telemetry buffer containing:
-
+ 
 - Timestamped telemetry records.
 - Component and Channel identifiers.
 - Data-quality state.
 - Replay state.
-
+ 
 ### 10.2 Buffer Behavior
-
+ 
 When WAN is unavailable:
-
+ 
 1. Continue local control cycles.
 2. Continue local telemetry collection.
 3. Add telemetry records to persistent storage.
 4. Mark site connectivity unavailable in the UI where known.
 5. Continue normal Edge operation without waiting for Backend responses.
-
+ 
 ### 10.3 Replay Behavior
-
+ 
 When WAN returns:
-
+ 
 1. Reconnect to Backend.
 2. Send buffered records in chronological order.
 3. Receive successful storage acknowledgement.
 4. Remove acknowledged records from the buffer.
 5. Resume normal live telemetry delivery.
-
+ 
 Replay shall not change local control configuration or issue repeated field commands.
-
+ 
 ### 10.4 Storage Constraint Behavior
-
+ 
 When local buffer storage reaches a configured warning or limit:
-
+ 
 - The Edge shall record a storage warning.
 - The warning shall be available for later operator review.
 - Local control shall not depend on Backend storage availability.
 - Buffer and retention behavior shall be reviewed during detailed deployment planning.
-
+ 
 ## 11. Backend Design
-
+ 
 ### 11.1 Backend Modules
-
+ 
 The Backend shall contain modular services for:
-
+ 
 - Edge connection management.
 - Telemetry ingestion.
 - Time-series storage.
@@ -438,9 +454,9 @@ The Backend shall contain modular services for:
 - Configuration delivery.
 - UI API access.
 - Audit and diagnostic records.
-
+ 
 ### 11.2 Edge Connection Lifecycle
-
+ 
 ```text
 Edge connects
   -> Connection authenticated
@@ -452,45 +468,45 @@ Edge connects
   -> Buffered telemetry replayed
   -> Live telemetry resumes
 ```
-
+ 
 ### 11.3 Telemetry Ingestion
-
+ 
 The ingestion service shall:
-
+ 
 - Accept Edge telemetry records.
 - Validate identifiers and timestamps.
 - Store supported time-series values.
 - Update the current Channel state.
 - Trigger configured alerts.
 - Return acknowledgement for buffered replay.
-
+ 
 ### 11.4 Configuration Delivery
-
+ 
 The configuration service shall:
-
+ 
 - Store configuration for the target site.
 - Deliver authorized updates to the target Edge.
 - Receive acknowledgement or application state.
 - Preserve an audit history for configuration changes.
-
+ 
 ### 11.5 Alert Evaluation
-
+ 
 The alert service shall evaluate:
-
+ 
 - Communication failure.
 - Threshold breach.
 - Site offline state.
 - Controller fault or conflict state.
 - Local buffer warning where available.
-
+ 
 Notifications and recipient routing shall be configurable during implementation.
-
+ 
 ## 12. UI Design
-
+ 
 ### 12.1 MVP Views
-
+ 
 The UI shall provide:
-
+ 
 - Fleet or site overview.
 - Live power-flow view.
 - Equipment status view.
@@ -499,48 +515,48 @@ The UI shall provide:
 - Alarm view.
 - Operating mode and schedule view.
 - Configuration or commissioning view for authorized users.
-
+ 
 ### 12.2 Live Power-Flow View
-
+ 
 The power-flow view shall display:
-
+ 
 - Grid import or export.
 - PV production.
 - Battery charge or discharge.
 - Load consumption.
 - Generator state, where available.
 - Data-quality and communication state.
-
+ 
 ### 12.3 Historical View
-
+ 
 The historical view shall allow selection of:
-
+ 
 - Site.
 - Component.
 - Channel.
 - Time period.
-
+ 
 Historical records shall indicate communication gaps or unavailable telemetry rather than presenting missing values as measured values.
-
+ 
 ### 12.4 Control View
-
+ 
 Before submitting a configuration or setpoint change, the UI shall:
-
+ 
 - Identify the target site and Edge.
 - Identify the target Component and Channel.
 - Show the effective operating state.
 - Confirm authorization.
 - Submit the request to Backend.
 - Wait for Edge acknowledgement or application state.
-
+ 
 The UI shall not directly write field registers.
-
+ 
 ## 13. Security and Authorization Design
-
+ 
 The implementation shall apply security controls according to the capabilities of the selected OpenEMS deployment.
-
+ 
 Minimum design boundaries are:
-
+ 
 - UI users are authenticated before access.
 - Only authorized roles may change operating modes or setpoints.
 - Edge-to-Backend connections use secure transport.
@@ -548,59 +564,59 @@ Minimum design boundaries are:
 - Backend is the remote control intermediary.
 - Edge validates requested commands against local configuration and hardware limits.
 - Configuration and control actions are logged where supported.
-
+ 
 ## 14. Error Handling and Recovery
-
+ 
 ### 14.1 Communication Timeout
-
+ 
 When a field-device timeout occurs:
-
+ 
 - Mark relevant Channels stale or failed.
 - Record the communication event.
 - Evaluate Controller fallback behavior.
 - Avoid unsafe writes based on stale values.
 - Reconnect or retry according to configured protocol behavior.
-
+ 
 ### 14.2 Telemetry Sign or Scaling Error
-
+ 
 When telemetry disagrees with physical measurements:
-
+ 
 - Mark commissioning verification as incomplete.
 - Check CT orientation and register mapping.
 - Correct scaling or word order.
 - Revalidate telemetry before enabling dispatch.
-
+ 
 ### 14.3 Conflicting Controllers
-
+ 
 When Controllers request conflicting values:
-
+ 
 - Apply the Scheduler priority.
 - Record the conflict.
 - Show the effective setpoint and overriding Controller.
-- Avoid writing a combined or undefined value.
-
+- Write only the single effective setpoint; avoid writing a combined or undefined value.
+ 
 ### 14.4 Backend Unavailable
-
+ 
 When Backend is unavailable:
-
+ 
 - Continue Edge control.
 - Continue buffering telemetry.
 - Preserve local schedules and configuration.
 - Reconnect when WAN returns.
-
+ 
 ### 14.5 Edge Service Failure
-
+ 
 When the Edge service fails:
-
+ 
 - Recover according to the gateway startup process.
 - Restore configuration and local state.
 - Resume control only after communication and Channel validation.
 - Escalate persistent crashes without repeatedly resetting power electronics.
-
+ 
 ## 15. Commissioning and Handover Design
-
+ 
 A deployment shall store the following commissioning evidence:
-
+ 
 - Asset inventory.
 - Device models and firmware.
 - Communication settings.
@@ -611,13 +627,13 @@ A deployment shall store the following commissioning evidence:
 - Backend and UI verification.
 - Exported configuration snapshot.
 - Operator handover record.
-
+ 
 ## 16. Logging and Diagnostics
-
+ 
 ### 16.1 Edge Logs
-
+ 
 Edge logs shall capture:
-
+ 
 - Device communication failures.
 - Channel quality changes.
 - Controller state transitions.
@@ -626,57 +642,57 @@ Edge logs shall capture:
 - Hardware boundary events.
 - WAN connection state.
 - Replay and buffer events.
-
+ 
 ### 16.2 Backend Logs
-
+ 
 Backend logs shall capture:
-
+ 
 - Edge connection state.
 - Telemetry ingestion failures.
 - Configuration deliveries.
 - Alarm evaluations.
 - Authentication and authorization events.
-
+ 
 ## 17. Deployment Constraints
-
+ 
 The Edge gateway shall:
-
+ 
 - Run a supported OpenEMS Edge runtime.
 - Have sufficient power and local storage.
 - Have supported field-network or serial interfaces.
 - Have outbound WAN access.
 - Use accurate system time.
-
+ 
 The Backend shall:
-
+ 
 - Run supported OpenEMS Backend components.
 - Have persistent time-series storage.
 - Accept multiple decentralized Edge connections.
 - Serve the EnerOS UI.
-
+ 
 The UI shall:
-
+ 
 - Use the OpenEMS UI as a foundation.
 - Provide mobile-friendly or responsive views.
 - Present EnerOS-specific labels and workflows.
-
+ 
 ## 18. Testability Design
-
+ 
 The implementation shall expose testable states for:
-
+ 
 - Communication success and failure.
 - Telemetry scaling and sign conversion.
 - Controller enablement and state.
 - Scheduler priority.
-- Setpoint conflict resolution.
+- Setpoint conflict resolution, including one effective setpoint per controlled Channel per control cycle.
 - Hardware limit enforcement.
 - WAN interruption and reconnection.
 - Local buffer replay.
 - Backend and UI visibility.
 - Configuration export and restore.
-
+ 
 ## 19. Traceability
-
+ 
 | Detailed Design Area | SRS Requirements |
 |---|---|
 | Edge runtime and control cycle | FR-17 to FR-29 |
@@ -687,11 +703,12 @@ The implementation shall expose testable states for:
 | UI workflows | FR-52 to FR-60 |
 | Commissioning | FR-61 to FR-67 |
 | Resilience and safety | NFR-01 to NFR-18 |
-
+| Operating-system services (Section 2.1) | SRS Section 2.1 |
+ 
 ## 20. Open Implementation Decisions
-
+ 
 The following decisions remain implementation choices:
-
+ 
 - Exact core hardware compatibility list.
 - Vendor-specific register mappings.
 - Poll interval and timeout tuning.
@@ -704,13 +721,14 @@ The following decisions remain implementation choices:
 - Authentication and role model.
 - Alarm notification mechanism.
 - Numerical MVP performance targets.
-
+ 
 These values shall be defined from deployment observations and the selected OpenEMS implementation.
-
+ 
 ## 21. Detailed Design Summary
-
-EnerOS shall implement its MVP as modular OpenEMS Components organized around standardized Channels and deterministic Scheduler behavior.
-
+ 
+EnerOS shall implement its MVP as a modular energy operating system of OpenEMS Components organized around standardized Channels and deterministic Scheduler behavior, with one effective setpoint per controlled Channel per control cycle.
+ 
 Edge Components shall collect and normalize telemetry, execute control locally, enforce hardware boundaries, persist buffered telemetry, and replay it after reconnection. Backend services shall aggregate data and relay authorized configuration. The UI shall present live and historical state and initiate approved control workflows.
-
+ 
 The design preserves local-first safety and vendor-neutral integration while leaving exact numerical thresholds and vendor mappings to deployment configuration.
+ 
