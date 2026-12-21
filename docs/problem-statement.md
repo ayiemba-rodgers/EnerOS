@@ -2,108 +2,122 @@
 
 ## 1. Context
 
-Commercial and industrial facilities increasingly combine multiple distributed energy resources, including solar photovoltaic (PV) generation, battery energy storage systems (BESS), backup generators, smart meters, electric vehicle chargers, and flexible loads such as heat pumps or industrial equipment.
-
-This adoption is accompanied by rising electricity tariffs, peak-demand charges, unreliable grid supply, and more complex tariff structures. African facilities also face load shedding, drought-related supply constraints, and high diesel backup costs.
+Commercial, industrial, and mini-grid sites now combine solar PV, battery energy storage systems (BESS), backup generators, meters, and flexible loads. Each asset arrives from a different vendor with its own interface, controls, and terminology. Rising tariffs, peak-demand charges, unreliable grid supply, load shedding, and high diesel costs make coordinating these assets a requirement rather than an option.
 
 ## 2. Current Problem
 
-These energy assets are commonly supplied and managed by separate vendors, each using proprietary interfaces, monitoring tools, control functions, and terminology. As a result, facilities operate a fragmented set of systems that cannot be coordinated as one energy system.
+Each asset is managed through its own vendor tools. Nothing sits between the equipment and the decisions made about it. Without a common layer:
 
-Operators cannot easily:
+- Every control rule depends on vendor-specific registers, units, and sign conventions, so equipment cannot be addressed in one common form.
+- Several controllers can command the same inverter or battery with no arbitration.
+- Hardware limits are enforced by each vendor in isolation, not at the site level before a command is written.
+- Critical control and data collection are not guaranteed to continue when internet connectivity is lost.
+- Control logic and configuration cannot be reused across sites and equipment brands, so every site is engineered from scratch.
+- Faults that cross vendor boundaries are slow to diagnose, and commissioning depends on disconnected vendor tools.
 
-- View generation, storage, grid, load, and backup activity in one place.
-- Coordinate assets against tariffs, demand limits, local consumption, or outage conditions.
-- Apply the same control logic consistently across different sites and equipment brands.
-- Continue critical local operation when internet connectivity is unavailable.
-- Diagnose equipment, communication, or configuration problems quickly.
-- Commission and maintain systems without relying on disconnected vendor-specific tools.
+Control must cross system boundaries. For example, excess solar may require battery charging or load activation, a grid outage may require generator and storage coordination, and peak-tariff periods may require limited battery discharge.
 
-Control must also cross system boundaries. For example, excess solar power may require battery charging or load activation, grid outages may require generator and storage coordination, and peak tariff periods may require limited battery discharge or reduced charging.
+## 3. Why an Operating System
 
-## 3. Impact of the Problem
+A computer coordinates diverse hardware and applications through an operating layer, so each application does not have to manage hardware directly. A site needs the same layer between its energy equipment and the control strategies that run on it.
 
-Fragmented energy management creates operational, financial, and technical consequences:
+| Operating system service | Energy equivalent in EnerOS |
+| --- | --- |
+| Device drivers and hardware abstraction | Standard channels for readings and setpoints; device and protocol profiles keep vendor detail out of control logic |
+| Process scheduler | A scheduler that ranks controllers by priority, resolves conflicts, and produces one effective setpoint per controlled channel |
+| Memory and resource protection | Hardware limits enforced before any field write; stale or invalid data is never treated as a live value |
+| Persistent storage and recovery | Local storage of configuration, schedules, and telemetry; continued operation and later replay during network loss |
+| System interfaces | Standard interfaces for the UI, the Backend, and future components; remote commands are validated at the site |
+| Applications | Controllers such as self-consumption, peak limiting, backup coordination, and time-of-use scheduling, added as modular components on the same layer |
 
-- **Higher energy costs:** Facilities miss opportunities to reduce import, peak-demand charges, and fuel use.
-- **Underused assets:** Solar generation and batteries operate independently rather than as a coordinated system.
-- **Reduced reliability:** Assets may respond incorrectly or not respond during outages and abnormal grid conditions.
-- **Increased operational workload:** Operators and engineers must use multiple portals and perform manual coordination.
-- **Slower commissioning and troubleshooting:** Hardware differences and proprietary interfaces increase integration time and fault-resolution effort.
-- **Vendor lock-in:** Facility-specific configurations become difficult to reuse, replace, or scale.
-- **Unsafe or conflicting control:** Separate controllers may compete for the same inverter or battery setpoints.
+EnerOS is this layer. It builds on the OpenEMS Edge, Backend, and UI rather than replacing the engine. Existing approaches, namely vendor portals, per-site custom PLC or SCADA integration, and monitoring-only dashboards, each address part of the problem: they control one vendor's equipment, they do not transfer between sites, or they cannot control. EnerOS provides one reusable layer for all of it.
 
-## 4. Affected Stakeholders
+## 4. Impact of the Problem
 
-- **Facility and energy managers** need reliable operations, lower energy costs, and clear performance information.
-- **System installers and commissioning engineers** need repeatable configuration, hardware abstraction, and efficient diagnostics.
-- **Site and fleet operators** need live status, historical information, alarms, remote support, and continuous local operation.
-- **Facility owners and leadership teams** need scalable, auditable, and non-proprietary energy infrastructure.
+| Impact | Consequence |
+| --- | --- |
+| **Unsafe or conflicting control** | Separate controllers may compete for the same inverter or battery setpoints. |
+| **Reduced reliability** | Assets may respond incorrectly or not respond during outages and abnormal grid conditions. |
+| **Vendor lock-in and repeated engineering** | Site-specific configurations are difficult to reuse, replace, or scale. |
+| **Slow commissioning and troubleshooting** | Hardware differences and proprietary interfaces increase integration time and fault-resolution effort. |
+| **Higher energy costs and underused assets** | Solar, storage, and generation operate independently, so savings on import, peak demand, and fuel are missed. |
 
-## 5. Desired Outcome
+## 5. Affected Stakeholders
 
-Facilities require a common energy-management platform that can:
+- **Facility and energy managers** need reliable operations and clear performance information.
+- **Installers and commissioning engineers** need repeatable configuration, hardware abstraction, and efficient diagnostics.
+- **Site and fleet operators** need live status, history, alarms, remote support, and continuous local operation.
+- **Owners and leadership teams** need scalable, auditable, and non-proprietary energy infrastructure.
 
-- Integrate distributed energy resources through standardized device abstractions and communication protocols.
-- Monitor and control generation, storage, grid, load, backup, and tariff conditions.
-- Execute critical control locally on site, without depending on cloud connectivity.
-- Buffer and synchronize telemetry during network outages.
-- Present live and historical information through a unified interface.
-- Support consistent configuration and reusable control logic across sites.
-- Coordinate asset behavior safely, with clear priority and hardware limits.
-- Reduce commissioning time and operational complexity across different vendors.
+## 6. Desired Outcome
 
-## 6. MVP Outcome
+Facilities require a common energy operating layer that:
 
-The EnerOS minimum viable product should provide dependable hybrid-site control and operational visibility for a defined set of core assets.
+- Abstracts devices and protocols behind standard channels and device profiles.
+- Executes critical control locally on site, without depending on cloud connectivity.
+- Schedules controllers by priority and resolves conflicting requests into one effective setpoint.
+- Enforces manufacturer hardware limits before any command is written, and respects the grid-connection and electrical safety requirements that apply to each deployment.
+- Persists configuration, schedules, and telemetry locally, and synchronizes after network outages.
+- Exposes standard interfaces for live and historical monitoring, and for authorized remote changes.
+- Supports reusable configuration, so a supported site can be set up from a template.
+- Allows new devices and controllers to be added as modules without rewriting the core.
+
+## 7. MVP Outcome
+
+The EnerOS minimum viable product should provide dependable hybrid-site control and operational visibility for a defined set of core assets at pilot sites.
+
+**Pilot site profile (to be confirmed):**
+
+| Item | Value |
+| --- | --- |
+| Site type | [commercial, industrial, or mini-grid] |
+| Core assets | Solar PV, battery storage, grid and load metering, backup generator |
+| Number of pilot sites and Edge units | [to be confirmed] |
+| Baseline data to be recorded | Grid import, peak demand, diesel use, and commissioning effort |
 
 The MVP is expected to support:
 
-- Solar PV, battery storage, grid/load metering, and backup generation.
 - Local telemetry collection from supported field devices and protocols.
 - Standardized internal channels for telemetry and control setpoints.
-- Basic operating modes, including self-consumption, peak-demand limiting, and simple hybrid backup coordination.
-- Time-of-use schedules and simple operational rules.
+- Basic operating modes: self-consumption, peak-demand limiting, simple backup coordination, and time-of-use schedules.
 - Local Edge control with one-second control cycles where required.
 - Secure telemetry forwarding and persistent buffering during connectivity loss.
 - Central monitoring of live and historical data across multiple sites.
-- Operator views for power flows, device status, alarms, and historical diagnostics.
+- Operator views for power flows, device status, alarms, and diagnostics.
 - Repeatable site configuration and commissioning workflows.
 
-## 7. MVP Success Measures
+## 8. MVP Success Measures
 
-The following outcomes should be used to judge whether the MVP addresses the problem:
+**Capability checks**
 
-- A deployed site can collect telemetry and execute local control continuously during WAN disconnection.
+- A deployed site collects telemetry and executes local control continuously during WAN disconnection.
 - Telemetry gaps are buffered locally and reconciled after connectivity returns.
-- An operator can view site energy flows and operational status without navigating separate vendor portals.
-- Core devices can be integrated using standardized configuration and control abstractions.
+- Core devices are integrated through configuration and device profiles, with no changes to controller logic.
 - Self-consumption, peak limiting, and backup coordination operate within configured hardware boundaries.
-- Multiple sites can report to a common backend and be monitored through a common UI.
-- Commissioning and fault diagnosis follow repeatable documented procedures.
-- Adding or changing a supported device does not require rewriting the core control strategy.
+- Multiple sites report to a common backend and are monitored through a common UI.
+
+**Outcome measures (targets to be confirmed in requirements)**
+
+- Each controlled channel receives exactly one effective setpoint per control cycle, with no conflicting writes, in the conflict test cases.
+- Commissioning effort for a supported site is reduced by [X]% against the first-pilot baseline.
+- Adding a supported device requires configuration only, and takes less than [N] engineer-hours.
+- Grid import, peak demand, and diesel use are measured against the recorded pilot baseline, with targets of [to be confirmed].
+- Control continues without interruption during a WAN outage of at least [T] hours, and the share of telemetry recovered after reconnection is [to be confirmed].
 
 Specific numerical targets, such as telemetry latency, buffer duration, availability, and reconciliation tolerances, must be defined during requirements analysis.
 
-## 8. Explicit Constraints
+## 9. Scope Boundaries
 
-The MVP should be constrained to capabilities necessary for dependable pilot-site operation.
+The MVP is limited to the operating layer and the capabilities needed for dependable pilot-site operation. It does not initially include:
 
-It does not initially require:
+- Forecasting or machine-learning optimization.
+- Tariff arbitrage, market participation, billing, accounting, ERP, or utility-market integrations.
+- Specialized load automation, such as electrolysers, complex EV depot orchestration, or broad smart-appliance control.
+- Drivers for obscure or uncommon legacy equipment outside the core hardware set.
+- Enterprise multi-tenancy, complex role hierarchies, or white-labeling.
 
-- Deep automation of specialized loads such as electrolysers.
-- Complex EV depot charging orchestration or broad smart-appliance automation.
-- Machine-learning forecasting or weather-driven optimization.
-- Predictive load or generation forecasting.
-- Automated tariff arbitrage or wholesale/ancillary-market participation.
-- Billing, accounting, ERP, or utility-market integrations.
-- Bespoke hardware drivers for obscure or uncommon legacy equipment outside the core hardware set.
-- Enterprise multi-tenancy, complex role hierarchies, or extensive white-labeling.
+These later features are applications that can run on the operating layer once core reliability, interoperability, and local control are proven.
 
-These constraints prevent the MVP from becoming a general-purpose energy ecosystem before core reliability, interoperability, and local control are proven.
+## 10. Problem Statement Summary
 
-## 9. Problem Statement Summary
-
-Modern facilities cannot effectively coordinate heterogeneous energy assets with existing fragmented, vendor-specific tools. This leads to higher operating costs, avoidable downtime, poor visibility, difficult commissioning, limited scalability, and unsafe or inefficient control behavior.
-
-EnerOS should address this problem with a local-first, modular energy-management platform that standardizes device integration, executes critical control at the site, provides fleet-level monitoring, and enables reusable operating strategies across multiple deployments.
+Modern facilities cannot coordinate heterogeneous energy assets because no common layer sits between the equipment and the control strategies that run on it. EnerOS is that layer: a local-first, modular energy operating system that abstracts devices, schedules and arbitrates controllers, enforces hardware limits, keeps operating and storing data through outages, and provides fleet-level monitoring, so that control strategies are reusable across sites and vendors.
