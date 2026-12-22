@@ -168,7 +168,7 @@ EnerOS UI / Backend
 | FR-39 | EnerOS Edge shall continue polling and publishing local telemetry during WAN disconnection. | Offline polling test. |
 | FR-40 | EnerOS Edge shall preserve live and historical telemetry locally while the WAN is unavailable. When the local buffer is full, EnerOS Edge shall delete the oldest records first and continue recording new telemetry. | Offline buffering and buffer overflow tests. |
 | FR-41 | EnerOS Edge shall resume telemetry synchronization after WAN reconnection. | Reconnection test. |
-| FR-42 | EnerOS Edge shall backfill synchronized historical data in the Backend and UI after reconnection. | Historical-chart reconciliation test. |
+| FR-42 | EnerOS Edge shall backfill synchronized historical data in the Backend and UI after reconnection. It shall keep each buffered record until the Backend confirms that the record is stored, except when the overflow rule in FR-40 applies. | Historical-chart reconciliation and storage confirmation tests. |
 | FR-43 | EnerOS Edge shall continue using locally stored configuration and schedules during WAN loss. | Offline configuration test. |
 | FR-44 | EnerOS shall alert the operator if local buffering approaches or reaches a storage constraint, and shall record the time range of any telemetry lost to buffer overflow. | Storage threshold and buffer overflow tests. |
 

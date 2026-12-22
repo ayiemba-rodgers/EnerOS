@@ -208,7 +208,7 @@ When Edge telemetry storage is available:
 4. Preserve original timestamps.
 5. Reconnect to Backend.
 6. Replay records in chronological order.
-7. Receive acknowledgement.
+7. Receive acknowledgement that the Backend has stored the records.
 8. Remove acknowledged records.
 9. Reconcile historical data in UI.
  
@@ -469,7 +469,7 @@ The table links each recovery procedure to the test cases in the [EnerOS Test an
 | Configuration snapshot export | 6 | TC-COMM-03 |
 | Configuration restore | 6, 7.3 | TC-COMM-04, TC-COMM-08 |
 | Edge service and gateway restart | 7.1, 7.2 | TC-NFR-07 |
-| Local telemetry recovery and replay | 8 | TC-OFF-02 to TC-OFF-05, TC-NFR-03, TC-NFR-09 |
+| Local telemetry recovery and replay | 8 | TC-OFF-02 to TC-OFF-05, TC-OFF-10, TC-OFF-11, TC-NFR-03, TC-NFR-09 |
 | WAN recovery | 9 | TC-OFF-03, TC-OFF-04, TC-CMD-03, TC-CMD-04, TC-CMD-06, TC-CMD-08 |
 | UI recovery and stale-value check | 11 | TC-NFR-10, TC-UI-06 |
 | Edge gateway replacement | 7.3 | TC-COMM-08 |
