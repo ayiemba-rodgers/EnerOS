@@ -222,7 +222,7 @@ Test data shall cover:
 | Test ID | Test | Expected Result | Related Requirements |
 |---|---|---|---|
 | TC-OFF-01 | Disconnect WAN from a running site | Local control and telemetry polling continue. | FR-38, FR-39 |
-| TC-OFF-02 | Generate telemetry while WAN is offline | Records remain in persistent local storage. | FR-40 |
+| TC-OFF-02 | Generate telemetry while WAN is offline | Every Channel with Backend history has records in persistent local storage at its configured buffer interval (default 5 minutes), with quality state. | FR-40 |
 | TC-OFF-03 | Reconnect WAN | Edge reconnects and resumes synchronization. | FR-41 |
 | TC-OFF-04 | Replay buffered telemetry | Backend receives chronological buffered records. | FR-41, FR-42 |
 | TC-OFF-05 | View historical gap after replay | Historical charts show complete reconciled data. | FR-42 |
@@ -230,6 +230,8 @@ Test data shall cover:
 | TC-OFF-07 | Reconnect and receive remote configuration | Edge acknowledges and applies valid authorized changes. | FR-50 |
 | TC-OFF-08 | Fill the local buffer past its warning and alarm thresholds while WAN is offline | A storage warning is recorded at the warning threshold (default 80%), and a high-severity alarm is raised at the alarm threshold (default 95%). | FR-44 |
 | TC-OFF-09 | Record alarms and events, fill the local buffer beyond its capacity while WAN is offline, then reconnect WAN | The oldest records are deleted first, new telemetry is still recorded, and local control continues without interruption. The lost time range is logged, reported to the Backend after reconnection, and shown as a gap in historical charts. All recorded alarms and events are preserved with their original timestamps and reach the Backend after reconnection. | FR-38, FR-39, FR-40, FR-44 |
+| TC-OFF-10 | Interrupt the WAN during replay so that a storage acknowledgement is lost, then reconnect | The Edge keeps the unacknowledged records and sends them again. The Backend stores each record once and acknowledges it. Historical charts show no missing or duplicate values. | FR-41, FR-42 |
+| TC-OFF-11 | Stop the Backend time-series database while the Edge stays connected, then restore it | The Backend does not acknowledge records it has not stored. The Edge keeps them and replays them after the database recovers, leaving no gap in historical charts. | FR-42 |
  
 ### 7.6 Backend and UI
  
@@ -274,7 +276,7 @@ The table maps each operating-system service to the test cases that verify it. I
 | Device drivers and hardware abstraction | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-06, TC-NFR-04 |
 | Process scheduler | TC-CTRL-01, TC-CTRL-02, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-NFR-10, TC-NFR-14 |
-| Persistent storage and recovery | TC-OFF-01 to TC-OFF-09, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| Persistent storage and recovery | TC-OFF-01 to TC-OFF-11, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
 | System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-CMD-01 to TC-CMD-08, TC-NFR-11, TC-NFR-12 |
 | Applications | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  

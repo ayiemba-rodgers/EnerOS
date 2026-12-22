@@ -582,7 +582,7 @@ The table links each commissioning area to the test cases in the [EnerOS Test an
 | Telemetry sign, scaling, and units | 10 | TC-CH-01 to TC-CH-03, TC-COMM-05, TC-COMM-07 |
 | Controller, Scheduler, and safety boundaries | 11.1, 11.3, 11.4 | TC-CTRL-01 to TC-CTRL-06, TC-NFR-14, TC-NFR-15 |
 | Operating modes and Time-of-Use schedules | 11.2 | TC-MODE-01 to TC-MODE-07 |
-| Offline failover | 12 | TC-OFF-01 to TC-OFF-07, TC-NFR-01, TC-NFR-03 |
+| Offline failover | 12 | TC-OFF-01 to TC-OFF-11, TC-NFR-01, TC-NFR-03 |
 | Backend and UI verification | 13.1, 13.2 | TC-BACK-01 to TC-BACK-07, TC-UI-01, TC-UI-02, TC-UI-06 |
 | Alarm test | 13.3 | TC-UI-03, TC-BACK-05, TC-NFR-17 |
 | Security commissioning | 14 | TC-UI-05, TC-NFR-11, TC-NFR-12, TC-NFR-13 |

@@ -422,7 +422,15 @@ The Edge shall maintain a persistent local telemetry buffer containing:
 - Timestamped telemetry records.
 - Component and Channel identifiers.
 - Data-quality state.
+- Buffer interval.
+- Sequence identifier.
 - Replay state.
+ 
+The buffer shall be a separate EnerOS module on the Edge, with a matching EnerOS module on the Backend. Neither shall change OpenEMS code. The OpenEMS resend function shall not be used to recover history, and shall not create a second copy of a stored record.
+ 
+The buffer shall cover every Channel whose history the Backend stores. By default it shall record one value per Channel every 5 minutes. A shorter interval shall be configurable per Channel. The [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md) defines how each value is formed.
+ 
+The Edge shall buffer records while the WAN is available as well as during an outage, so telemetry collected before an outage is detected is not lost.
  
 ### 10.2 Buffer Behavior
  
@@ -440,9 +448,11 @@ When WAN returns:
  
 1. Reconnect to Backend.
 2. Send buffered records in chronological order.
-3. Receive successful storage acknowledgement.
+3. Receive acknowledgement that the Backend has stored the records.
 4. Remove acknowledged records from the buffer.
 5. Resume normal live telemetry delivery.
+ 
+A successful send shall not count as an acknowledgement. The Edge shall keep unacknowledged records and send them again.
  
 Replay shall not change local control configuration or issue repeated field commands.
  
@@ -488,6 +498,7 @@ The Backend shall contain modular services for:
  
 - Edge connection management.
 - Telemetry ingestion.
+- Telemetry replay and storage acknowledgement.
 - Time-series storage.
 - Site and asset metadata.
 - Channel and component state.
@@ -519,7 +530,8 @@ The ingestion service shall:
 - Store supported time-series values.
 - Update the current Channel state.
 - Trigger configured alerts.
-- Return acknowledgement for buffered replay.
+- Acknowledge a buffered record only after the time-series database confirms it is stored.
+- Store a buffered record once if the Edge sends it again, and acknowledge it again.
  
 ### 11.4 Configuration Delivery
  
@@ -765,7 +777,7 @@ The implementation shall expose testable states for:
 - Hardware limit enforcement.
 - WAN interruption and reconnection.
 - Remote command expiry and setpoint end time.
-- Local buffer replay.
+- Local buffer replay and storage acknowledgement.
 - Backend and UI visibility.
 - Configuration export and restore.
  
@@ -798,6 +810,7 @@ The following decisions remain implementation choices:
 - Clock tolerance for checking command expiry.
 - Exact scheduler priority for each pilot profile.
 - Local buffer storage size and retention.
+- Channels that need a buffer interval shorter than 5 minutes.
 - Alarm and event store size, retention, and behavior at capacity.
 - Time-series database technology.
 - Backend framework and deployment model.

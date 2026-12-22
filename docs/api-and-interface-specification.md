@@ -175,9 +175,18 @@ Buffered telemetry operations shall:
  
 - Send records in chronological order.
 - Preserve original timestamps.
-- Include replay or sequence metadata.
-- Return accepted record or sequence acknowledgement.
-- Preserve unacknowledged records locally.
+- Include the buffer interval and sequence identifier.
+- Return an acknowledgement for each record or sequence only after the Backend has stored it.
+- Preserve unacknowledged records locally and send them again.
+- Store a record that is sent again only once, and acknowledge it again.
+ 
+If the buffer overflow rule deleted unacknowledged records, the Edge shall report each lost time range after reconnection. The report shall contain:
+ 
+- Site ID and Edge ID.
+- Start and end measurement timestamps of the deleted records.
+- Reason for the loss.
+ 
+The Edge shall keep the report until the Backend acknowledges it. The Backend shall store it, so historical charts show the range as a gap.
  
 ### 6.4 Configuration Operation
  
@@ -590,11 +599,12 @@ The table links each interface test to the corresponding test cases in the [Ener
 | Reconnect with an unknown command result | Edge reports the original result and the command is not run again. | TC-CMD-04 |
 | Reach setpoint end timestamp | Edge returns the Channel to local control. | TC-CMD-01, TC-CMD-06, TC-CMD-07 |
 | Deliver outdated configuration update | Edge rejects the update with a reason. | TC-CMD-08 |
-| Push buffered telemetry | Backend acknowledges replayed records. | TC-OFF-04 |
+| Push buffered telemetry | Backend acknowledges replayed records after storing them. | TC-OFF-04, TC-OFF-10, TC-OFF-11 |
+| Report a lost time range | Backend stores the range and historical charts show a gap. | TC-OFF-09 |
 | Disconnect WAN | UI shows offline state and Edge continues locally. | TC-OFF-01, TC-BACK-04, TC-UI-06 |
 | Export a configuration that holds secrets | Snapshot names the secrets without values, or the export is blocked. | TC-COMM-03 |
 | Submit invalid configuration | Edge rejects with validation reason. | No dedicated test case yet |
-| Replay duplicate telemetry | No unintended duplicate historical record is created. | No test case yet; depends on the duplicate replay reconciliation decision |
+| Replay duplicate telemetry | No unintended duplicate historical record is created. | TC-OFF-10 for records sent again; other cases depend on the duplicate replay reconciliation decision |
 | Trigger communication alarm | Alarm response contains site, timestamp, and diagnostic context. | TC-UI-03 |
  
 ## 19. Traceability

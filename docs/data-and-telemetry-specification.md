@@ -290,20 +290,37 @@ Each buffered record shall contain:
 - Component and Channel identifiers.
 - Measurement timestamp.
 - Collection timestamp.
+- Buffer interval.
 - Value.
 - Unit.
 - Quality state.
 - Sequence identifier.
+ 
+The buffer shall cover every Channel whose history the Backend stores. By default it shall hold one record per Channel every 5 minutes. A shorter interval shall be configurable per Channel.
+ 
+Each record shall summarize one interval:
+ 
+| Channel type | Value recorded |
+|---|---|
+| Measured value, such as power or voltage | Average of the valid readings. |
+| Energy counter | Last valid reading. |
+| State | State held for the longest time. |
+ 
+- The measurement timestamp shall be the start of the interval.
+- Invalid and stale readings shall not count toward the value.
+- An interval with no valid reading shall be recorded with its quality state and no value.
  
 ### 13.2 Buffer Behavior
  
 When WAN is unavailable:
  
 - Continue local polling and control.
-- Queue valid telemetry records locally.
+- Record telemetry locally at the buffer interval in Section 13.1.
 - Preserve quality and timestamp information.
 - Continue using persistent storage for data recovery.
 - Mark the site offline centrally when the Backend observes disconnection.
+ 
+The Edge shall also buffer records while the WAN is available, until they are acknowledged. This protects telemetry collected before an outage is detected.
  
 ### 13.3 Buffer Limits
  
@@ -311,7 +328,7 @@ Buffer capacity and retention duration shall be implementation decisions based o
  
 - Edge storage capacity.
 - Telemetry channel count.
-- Poll frequency.
+- Buffer interval of each Channel.
 - Expected network outage duration.
 - Storage warning policy.
  
@@ -347,7 +364,9 @@ Replayed records shall be sent in chronological order and shall preserve their o
  
 ### 14.2 Replay Acknowledgement
  
-Backend shall acknowledge successful storage of buffered records. Edge shall remove acknowledged records from the replay queue and retain unacknowledged records.
+Backend shall acknowledge a buffered record only after its time-series database confirms the record is stored. Edge shall remove acknowledged records from the replay queue and retain unacknowledged records.
+ 
+A successful send shall not count as an acknowledgement. If an acknowledgement is lost, Edge shall send the record again. Backend shall recognize it by its identifiers, measurement timestamp and sequence identifier, store it only once, and acknowledge it again.
  
 ### 14.3 Reconciliation
  
@@ -523,9 +542,10 @@ The table links each telemetry test to the corresponding test cases in the EnerO
 | Buffer thresholds | The warning and the high-severity alarm are raised at the configured thresholds. | TC-OFF-08 |
 | Buffer overflow | Oldest records are deleted first, and the lost time range is logged, reported, and shown as a gap. Alarms and events are preserved. | TC-OFF-09 |
 | Replay | Backend stores historical values without changing source timestamps. | TC-OFF-04, TC-NFR-09 |
+| Storage acknowledgement | Edge keeps each record until Backend confirms storage, and a record sent again is stored once. | TC-OFF-10, TC-OFF-11 |
 | Historical gap | UI indicates missing or unavailable data. | TC-OFF-05 |
 | Live stale value | UI does not present stale values as current. | TC-NFR-10, TC-UI-06 |
-| Duplicate replay | Existing records are reconciled without unexpected duplication. | No test case yet; depends on the duplicate replay reconciliation decision. |
+| Duplicate replay | Existing records are reconciled without unexpected duplication. | TC-OFF-10 for records sent again; other cases depend on the duplicate replay reconciliation decision. |
 | Configuration restore | Channel and source mappings recover correctly. | TC-COMM-04 |
  
 ## 24. Traceability
@@ -552,7 +572,8 @@ The following data decisions shall be completed during implementation:
 - Alarm and event store capacity, retention, and behavior at capacity.
 - Backend time-series storage technology.
 - Backend historical retention period.
-- Aggregation and downsampling rules.
+- Backend aggregation and downsampling rules.
+- Quality state of a buffer interval that has both valid and invalid readings.
 - Duplicate replay reconciliation strategy.
 - Timezone display behavior.
 - Per-site sampling and storage configuration.
