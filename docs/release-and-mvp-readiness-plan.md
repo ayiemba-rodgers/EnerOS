@@ -128,6 +128,19 @@ The final stage requires:
 - Escalation responsibility.
 - Signed acceptance record.
  
+### 4.5 Stages and Gates
+ 
+A stage is a period of work. A gate is the check that approves moving on. A stage is complete when all of its gates are passed.
+ 
+| Stage | Gates |
+|---|---|
+| Release 1: Core Component Readiness | Gate 0, Gate 1, Gate 2 |
+| Release 2: Integrated System Readiness | Gate 3, Gate 4 |
+| Release 3: Pilot-Site Readiness | Gate 5, Gate 6, Gate 7 |
+| Release 4: MVP Acceptance | Gate 8 |
+ 
+Release 2 verifies offline buffering and replay in the integrated system. Gate 6 confirms offline operation and recovery before pilot-site readiness is complete.
+ 
 ## 5. Readiness Gates
  
 ### Gate 0: Scope and Requirements Readiness
