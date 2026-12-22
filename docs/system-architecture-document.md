@@ -334,6 +334,8 @@ UI
   -> Physical Asset
 ```
  
+Setpoint and operating mode commands follow the same path, but the Edge checks their expiry before they reach the Scheduler. Section 12.6 defines how they behave during a WAN outage.
+ 
 ### 11.3 Offline Telemetry Flow
  
 ```text
@@ -356,7 +358,8 @@ When WAN connectivity is lost:
 - Edge shall continue collecting telemetry.
 - Edge shall store telemetry locally.
 - UI and Backend shall mark the site unavailable.
-- Remote configuration shall remain unavailable until connectivity returns.
+- Remote configuration shall remain unavailable until connectivity returns. Updates submitted during the outage shall wait in the Backend.
+- Remote commands shall be refused, as defined in Section 12.6.
  
 ### 12.2 WAN Recovery
  
@@ -394,6 +397,18 @@ When an asset reports a safety trip or persistent fault:
 - The UI shall receive fault context where available.
 - EnerOS shall not repeatedly force-reset power electronics.
 - Incident procedures shall escalate through the documented runbook.
+ 
+### 12.6 Remote Commands During an Outage
+ 
+A remote command is a setpoint or operating mode change sent through the Backend.
+ 
+- Every command shall carry an expiry time.
+- The Backend shall refuse commands for a site known to be offline. It shall not queue them.
+- Commands shall never be resent automatically after reconnection.
+- Edge shall reject any command that has expired or whose expiry it cannot check.
+- Every remote setpoint shall carry an end time, which Edge enforces locally even without the WAN.
+ 
+Configuration and schedule updates may wait in the Backend. Edge shall validate them after reconnection and reject updates based on an outdated configuration version.
  
 ## 13. Security Architecture
  
@@ -505,6 +520,7 @@ Detailed capacity targets shall be derived from pilot deployment observations.
 | Field protocol variability | Use bridge and device Components behind standardized Channels. |
 | Conflicting controller commands | Use the Scheduler, priority order, one effective setpoint per controlled channel, and hardware boundary checks. |
 | WAN loss | Keep control, schedules, and telemetry buffering local to Edge. |
+| Remote commands delayed by an outage | Give every command an expiry time and every remote setpoint an end time, with no queueing or automatic resending. |
 | Incorrect telemetry mapping | Validate sign, units, scaling, and physical meter values during commissioning. |
 | Stale telemetry | Mark communication and Channel state invalid and prevent unsafe dispatch. |
 | Security exposure | Use a Backend-mediated control path and secure Edge transport. |
@@ -535,6 +551,7 @@ Specific programming languages, frameworks, databases, message transports, and g
 | Backend aggregation | FR-45 to FR-51 |
 | UI monitoring and control | FR-52 to FR-60 |
 | Commissioning | FR-61 to FR-67 |
+| Remote commands | FR-68, FR-69 |
 | Resilience and local-first behavior | NFR-01 to NFR-18 |
 | Operating-system services (Section 4.1) | SRS Section 2.1 |
  

@@ -430,9 +430,9 @@ Transition to Phase 2 shall require:
 |---|---|
 | Gate 0: scope and requirements baseline | Full SRS |
 | Gate 2: hardware compatibility | FR-01 to FR-16 |
-| Gates 3 and 4: implementation and system test | FR-01 to FR-67, NFR-01 to NFR-18 |
+| Gates 3 and 4: implementation and system test | FR-01 to FR-69, NFR-01 to NFR-18 |
 | Gate 5: pilot commissioning | FR-61 to FR-67 |
-| Gate 6: offline and recovery | FR-38 to FR-44, FR-63, NFR-03, NFR-07, NFR-09 |
+| Gate 6: offline and recovery | FR-38 to FR-44, FR-63, FR-68, FR-69, NFR-03, NFR-07, NFR-09 |
 | Gate 7: operational readiness | FR-55 to FR-57, FR-66, FR-67, NFR-17, NFR-18 |
 | Gate 8: MVP acceptance | All applicable SRS requirements |
 | One effective setpoint per controlled Channel per control cycle | FR-26 |
@@ -447,7 +447,7 @@ The table links each readiness gate to the test cases in the [EnerOS Test and Ac
 | Gate 2: hardware compatibility | TC-FDI-01 to TC-FDI-11, TC-CH-06, TC-NFR-04 |
 | Gates 3 and 4: implementation and system test | Test cases of the full Test and Acceptance Plan, TC-FDI-01 to TC-NFR-18 |
 | Gate 5: pilot commissioning | TC-COMM-01, TC-COMM-02, TC-COMM-05, TC-COMM-06, TC-COMM-07 |
-| Gate 6: offline and recovery | TC-OFF-01 to TC-OFF-07, TC-COMM-04, TC-NFR-01, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| Gate 6: offline and recovery | TC-OFF-01 to TC-OFF-07, TC-CMD-01 to TC-CMD-08, TC-COMM-04, TC-NFR-01, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
 | Gate 7: operational readiness | TC-UI-03, TC-NFR-17, TC-NFR-18, TC-COMM-06 |
 | Gate 8: MVP acceptance | All applicable test cases of the Test and Acceptance Plan |
  
