@@ -114,7 +114,7 @@ An unexpected value shall be compared with physical site readings before it is u
 | Severity | Description | Initial Action |
 |---|---|---|
 | Critical | Safety hazard, hardware trip, loss of critical control, or persistent dispatch failure. | Stop affected control work and escalate immediately. |
-| High | Device or site unavailable, offline control failure, or core monitoring loss. | Investigate promptly and isolate fault cause. |
+| High | Device or site unavailable, offline control failure, core monitoring loss, or local buffer at its alarm threshold (default 95%). | Investigate promptly and isolate fault cause. |
 | Medium | Degraded telemetry or one noncritical asset unavailable. | Monitor and schedule corrective work. |
 | Low | Minor UI or reporting issue with no operational effect. | Log and resolve during normal maintenance. |
  
@@ -184,7 +184,7 @@ An unexpected value shall be compared with physical site readings before it is u
 4. Check APN, SIM, DNS, and WAN routing.
 5. Check Edge clock and NTP synchronization.
 6. Verify Backend endpoint reachability.
-7. Review local buffer and replay state.
+7. Review local buffer and replay state. At the alarm threshold (default 95%), prioritize restoring WAN, because a full buffer deletes its oldest records first.
 8. Restore WAN and verify buffered replay.
  
 Do not restart or reset power electronics merely because Backend is offline if local Edge operation remains healthy.
@@ -315,7 +315,7 @@ After restart:
 - Review communication reliability.
 - Review repeated alarm patterns.
 - Review telemetry gaps.
-- Review local storage and buffer state.
+- Review local storage and buffer state against the warning (default 80%) and alarm (default 95%) thresholds, and review any logged buffer overflow.
 - Review recent configuration changes.
  
 ### 8.3 Monthly
@@ -455,7 +455,7 @@ The table links each operations procedure to the test cases in the [EnerOS Test 
 | Edge service failure and restart | 6.7, 7.1 | TC-NFR-07 |
 | Restore a configuration | 7.2 | TC-COMM-04 |
 | Recover from WAN outage | 7.3 | TC-OFF-03 to TC-OFF-05, TC-NFR-09 |
-| Buffer and storage review | 8.2, 8.3 | TC-OFF-08 |
+| Buffer and storage review | 8.2, 8.3 | TC-OFF-08, TC-OFF-09 |
 | Logs and incident escalation | 11, 12 | TC-CH-09, TC-NFR-13, TC-NFR-18 |
  
 ## 16. Open Operational Decisions

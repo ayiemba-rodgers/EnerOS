@@ -432,12 +432,27 @@ Replay shall not change local control configuration or issue repeated field comm
  
 ### 10.4 Storage Constraint Behavior
  
-When local buffer storage reaches a configured warning or limit:
+Buffer thresholds shall be configurable per site, with these defaults:
  
-- The Edge shall record a storage warning.
-- The warning shall be available for later operator review.
-- Local control shall not depend on Backend storage availability.
-- Buffer and retention behavior shall be reviewed during detailed deployment planning.
+| Buffer use | Edge response |
+|---|---|
+| 80% of configured capacity | Record a storage warning. |
+| 95% of configured capacity | Raise a high-severity alarm. |
+| 100% of configured capacity | Apply the overflow rule. |
+ 
+Warnings and alarms shall be available for later operator review.
+ 
+Overflow rule:
+ 
+1. Delete the oldest acknowledged records still held in the buffer.
+2. If more space is needed, delete the oldest unacknowledged records.
+3. Continue recording new telemetry.
+4. Log the time range of any unacknowledged records deleted.
+5. Report that time range to the Backend after reconnection, so historical charts show it as a gap.
+ 
+Local control shall not stop, slow, or wait because of buffer state, and shall not depend on Backend storage availability.
+ 
+Buffer capacity and retention duration shall be set during detailed deployment planning.
  
 ## 11. Backend Design
  

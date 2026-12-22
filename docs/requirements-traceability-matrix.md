@@ -32,7 +32,7 @@ The table maps each operating-system service to the requirement areas and Test a
 | Device drivers and hardware abstraction | Field protocol integration, Channel abstraction, and polling and telemetry quality | FR-01 to FR-22, NFR-04 | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-09, TC-NFR-04 |
 | Process scheduler | Local polling and control, including one effective setpoint per controlled Channel per control cycle | FR-23 to FR-29, NFR-02, NFR-15 | TC-CTRL-01 to TC-CTRL-06, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | Hardware-limit enforcement and stale or invalid data handling | FR-19, FR-20, FR-27, FR-29, NFR-10, NFR-14 | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-NFR-10, TC-NFR-14 |
-| Persistent storage and recovery | Offline behavior, replay, and configuration export and restore | FR-38 to FR-44, FR-63, NFR-03, NFR-07, NFR-09 | TC-OFF-01 to TC-OFF-08, TC-COMM-03, TC-COMM-04, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| Persistent storage and recovery | Offline behavior, replay, and configuration export and restore | FR-38 to FR-44, FR-63, NFR-03, NFR-07, NFR-09 | TC-OFF-01 to TC-OFF-09, TC-COMM-03, TC-COMM-04, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
 | System interfaces | Backend aggregation, UI operations, security, and authorization | FR-45 to FR-60, NFR-11, NFR-12, NFR-16 | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-NFR-11, TC-NFR-12, TC-NFR-16 |
 | Applications | Operating-mode Controllers and Time-of-Use scheduling | FR-30 to FR-37, NFR-06 | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
@@ -91,13 +91,13 @@ The traceability rules in this document protect one effective setpoint per contr
 | FR-35 | SRS | Time-of-Use Controller | TC-MODE-06 | Planned |
 | FR-36 | SRS | Site-specific schedule configuration | TC-MODE-07 | Planned |
 | FR-37 | SRS | Local schedule activation | TC-MODE-06, TC-MODE-07 | Planned |
-| FR-38 | SRS | Local control independence | TC-OFF-01, TC-NFR-01 | Planned |
-| FR-39 | SRS | Offline telemetry polling | TC-OFF-01 | Planned |
-| FR-40 | SRS | Persistent Edge telemetry buffer | TC-OFF-02 | Planned |
+| FR-38 | SRS | Local control independence | TC-OFF-01, TC-OFF-09, TC-NFR-01 | Planned |
+| FR-39 | SRS | Offline telemetry polling | TC-OFF-01, TC-OFF-09 | Planned |
+| FR-40 | SRS | Persistent Edge telemetry buffer and overflow rule | TC-OFF-02, TC-OFF-09 | Planned |
 | FR-41 | SRS | WAN reconnect and replay | TC-OFF-03, TC-OFF-04 | Planned |
 | FR-42 | SRS | Historical reconciliation | TC-OFF-04, TC-OFF-05 | Planned |
 | FR-43 | SRS | Local configuration and schedules | TC-OFF-06 | Planned |
-| FR-44 | SRS | Buffer storage warning | TC-OFF-08 | Planned |
+| FR-44 | SRS | Buffer storage warning and overflow record | TC-OFF-08, TC-OFF-09 | Planned |
 | FR-45 | SRS | Backend multi-Edge connection | TC-BACK-01 | Planned |
 | FR-46 | SRS | Backend telemetry ingestion | TC-BACK-02 | Planned |
 | FR-47 | SRS | Backend time-series storage | TC-BACK-03 | Planned |
@@ -157,7 +157,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | Peak limiting | SRS | Grid-limit Controller | TC-MODE-03 | Planned |
 | Backup coordination | SRS | Backup Controller | TC-MODE-04, TC-MODE-05 | Planned |
 | Time-of-Use schedule | SRS | Schedule/ToU Controller | TC-MODE-06, TC-MODE-07 | Planned |
-| Offline buffering | SRS | Edge persistent buffer | TC-OFF-01 to TC-OFF-08 | Planned |
+| Offline buffering | SRS | Edge persistent buffer | TC-OFF-01 to TC-OFF-09 | Planned |
 | Commissioning workflow | SRS | Deployment and commissioning plan | TC-COMM-01 to TC-COMM-07 | Planned |
 | Electrolyser automation | Product Concept | Deferred | Not required for MVP | Deferred |
 | Complex EV depot scheduling | Product Concept | Deferred | Not required for MVP | Deferred |

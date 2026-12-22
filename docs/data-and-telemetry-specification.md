@@ -317,6 +317,20 @@ Buffer capacity and retention duration shall be implementation decisions based o
  
 The implementation shall expose buffer state to local diagnostics and, where connectivity permits, the Backend.
  
+### 13.4 Buffer Overflow
+ 
+The Edge shall record a storage warning at 80% of configured buffer capacity and raise a high-severity alarm at 95%. Both values are defaults and shall be configurable per site.
+ 
+When the buffer is full:
+ 
+- Delete the oldest records first: acknowledged records still held in the buffer, then unacknowledged records.
+- Continue recording new telemetry.
+- Continue local polling and control without interruption.
+- Log the start and end measurement timestamps of any unacknowledged records deleted.
+- Report the lost time range to the Backend after reconnection.
+ 
+Historical charts shall show the lost time range as a gap.
+ 
 ## 14. Replay and Synchronization
  
 ### 14.1 Replay Order
@@ -344,7 +358,7 @@ If replay fails:
 - Retry according to transport behavior.
 - Continue local control.
 - Record replay failure state.
-- Avoid deleting unacknowledged records.
+- Avoid deleting unacknowledged records, except under the buffer overflow rule in Section 13.4.
  
 ## 15. Backend Storage
  
@@ -498,6 +512,8 @@ The table links each telemetry test to the corresponding test cases in the EnerO
 | Invalid source value | Channel becomes invalid or unavailable. | TC-CH-04 |
 | Communication loss | Channel becomes stale or communication failed. | TC-FDI-09, TC-CH-04 |
 | Offline buffering | Records remain stored with original timestamps. | TC-OFF-02 |
+| Buffer thresholds | The warning and the high-severity alarm are raised at the configured thresholds. | TC-OFF-08 |
+| Buffer overflow | Oldest records are deleted first, and the lost time range is logged, reported, and shown as a gap. | TC-OFF-09 |
 | Replay | Backend stores historical values without changing source timestamps. | TC-OFF-04, TC-NFR-09 |
 | Historical gap | UI indicates missing or unavailable data. | TC-OFF-05 |
 | Live stale value | UI does not present stale values as current. | TC-NFR-10, TC-UI-06 |
