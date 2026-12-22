@@ -228,7 +228,8 @@ Test data shall cover:
 | TC-OFF-05 | View historical gap after replay | Historical charts show complete reconciled data. | FR-42 |
 | TC-OFF-06 | Apply local schedule while offline | Schedule operates using stored configuration. | FR-43 |
 | TC-OFF-07 | Reconnect and receive remote configuration | Edge acknowledges and applies valid authorized changes. | FR-50 |
-| TC-OFF-08 | Fill the local buffer toward its configured storage threshold while WAN is offline | The operator is alerted when local buffering approaches or reaches the storage constraint, where configured. | FR-44 |
+| TC-OFF-08 | Fill the local buffer past its warning and alarm thresholds while WAN is offline | A storage warning is recorded at the warning threshold (default 80%), and a high-severity alarm is raised at the alarm threshold (default 95%). | FR-44 |
+| TC-OFF-09 | Fill the local buffer beyond its capacity while WAN is offline, then reconnect WAN | The oldest records are deleted first, new telemetry is still recorded, and local control continues without interruption. The lost time range is logged, reported to the Backend after reconnection, and shown as a gap in historical charts. | FR-38, FR-39, FR-40, FR-44 |
  
 ### 7.6 Backend and UI
  
@@ -272,7 +273,7 @@ The table maps each operating-system service to the test cases that verify it. I
 | Device drivers and hardware abstraction | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-06, TC-NFR-04 |
 | Process scheduler | TC-CTRL-01, TC-CTRL-02, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-NFR-10, TC-NFR-14 |
-| Persistent storage and recovery | TC-OFF-01 to TC-OFF-08, TC-COMM-03, TC-COMM-04, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| Persistent storage and recovery | TC-OFF-01 to TC-OFF-09, TC-COMM-03, TC-COMM-04, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
 | System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-NFR-11, TC-NFR-12 |
 | Applications | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
