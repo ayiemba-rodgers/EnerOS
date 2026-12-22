@@ -403,9 +403,12 @@ A configuration snapshot shall:
  
 - Use a stable version identifier.
 - Include applied site configuration.
-- Exclude credentials or protected secrets where possible.
+- Never contain secrets, even encrypted.
+- List the secrets the site needs by component and field name, without values.
 - Record export timestamp.
-- Support controlled restore.
+- Support controlled restore, in which a component stays inactive until its secrets are entered.
+ 
+An export that would reveal a secret shall be blocked and shall return the name of the field, not its value. Configuration reads shall never return a secret value.
  
 ## 10. Alarm and Event Interface
  
@@ -589,6 +592,7 @@ The table links each interface test to the corresponding test cases in the [Ener
 | Deliver outdated configuration update | Edge rejects the update with a reason. | TC-CMD-08 |
 | Push buffered telemetry | Backend acknowledges replayed records. | TC-OFF-04 |
 | Disconnect WAN | UI shows offline state and Edge continues locally. | TC-OFF-01, TC-BACK-04, TC-UI-06 |
+| Export a configuration that holds secrets | Snapshot names the secrets without values, or the export is blocked. | TC-COMM-03 |
 | Submit invalid configuration | Edge rejects with validation reason. | No dedicated test case yet |
 | Replay duplicate telemetry | No unintended duplicate historical record is created. | No test case yet; depends on the duplicate replay reconciliation decision |
 | Trigger communication alarm | Alarm response contains site, timestamp, and diagnostic context. | TC-UI-03 |

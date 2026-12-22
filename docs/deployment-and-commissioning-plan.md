@@ -184,6 +184,7 @@ Before shipment or on-site work:
 - Verify OpenEMS Edge components and dependencies.
 - Prepare the site configuration template.
 - Prepare hardware profile mappings.
+- Verify that the Edge image and configuration template contain no site secrets.
 - Verify configuration export and restore.
 - Apply required security credentials.
 - Record software and firmware versions.
@@ -457,7 +458,9 @@ Verify:
 - Edge uses registered identity.
 - Secure transport is active.
 - Credentials are protected.
-- Configuration export excludes protected secrets.
+- Configuration export contains no secrets and names the secrets the site needs.
+- Site secrets are stored in the approved vault.
+- The Platform Administrator and backup approver are named.
 - Audit events are recorded where supported.
  
 ## 15. Configuration Export and Backup
@@ -468,7 +471,7 @@ At the end of commissioning:
 2. Export the active Edge configuration snapshot.
 3. Record configuration version and timestamp.
 4. Store the snapshot in the approved location.
-5. Protect credentials and secrets.
+5. Confirm that the snapshot contains no secrets and that the vault holds the current recovery copy of each secret it names, except the Edge identity key.
 6. Record software and firmware versions.
 7. Record test evidence and sign-off.
  
@@ -484,6 +487,7 @@ Handover shall include:
 - Escalation contacts.
 - Incident runbook.
 - Configuration backup location.
+- Vault location and the named approvers for secret recovery, without any secret values.
 - Known site limitations.
  
 The facility manager or operator shall confirm that they understand:
@@ -582,7 +586,7 @@ The table links each commissioning area to the test cases in the [EnerOS Test an
 | Backend and UI verification | 13.1, 13.2 | TC-BACK-01 to TC-BACK-07, TC-UI-01, TC-UI-02, TC-UI-06 |
 | Alarm test | 13.3 | TC-UI-03, TC-BACK-05, TC-NFR-17 |
 | Security commissioning | 14 | TC-UI-05, TC-NFR-11, TC-NFR-12, TC-NFR-13 |
-| Configuration export and backup | 15 | TC-COMM-03, TC-COMM-04 |
+| Configuration export, backup, and secret recovery | 15 | TC-COMM-03, TC-COMM-04, TC-COMM-08 |
 | Handover, acceptance, and evidence | 16, 17, 18 | TC-COMM-06, TC-NFR-18 |
  
 ## 22. Open Deployment Decisions

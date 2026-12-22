@@ -69,6 +69,7 @@ For each site, preserve:
 - Controller and Scheduler priority.
 - Hardware limit configuration.
 - Schedule and Time-of-Use settings.
+- Names of the secrets the site needs, without values.
 - Export timestamp.
  
 ### 4.2 Edge Telemetry Buffer
@@ -105,6 +106,12 @@ Preserve:
 - Upgrade packages and checksums.
 - Compatibility and release notes.
  
+Stored gateway images shall contain no site secrets.
+ 
+### 4.5 Secret Recovery Copy
+ 
+Preserve the current site secrets in the approved vault outside EnerOS, as defined in Section 16.3 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md). The Edge identity key is not copied, because it is replaced instead of recovered.
+ 
 ## 5. Backup Frequency
  
 | Asset | Backup Trigger |
@@ -114,7 +121,7 @@ Preserve:
 | Backend metadata | According to deployment backup policy. |
 | Backend time-series data | According to deployment retention and backup policy. |
 | Software packages | Before every approved upgrade. |
-| Credential configuration | Before credential changes or revocation. |
+| Secret recovery copy | Whenever a secret is created, changed, or revoked. |
 | Commissioning evidence | At acceptance and after major site changes. |
  
 Exact backup intervals and retention durations shall be defined during implementation.
@@ -128,7 +135,7 @@ Before export:
 3. Record configuration version.
 4. Verify active hardware limits.
 5. Export the configuration snapshot.
-6. Exclude protected secrets where possible.
+6. Confirm that the snapshot contains no secrets and names the secrets the site needs.
 7. Store the snapshot in an approved location.
 8. Record the export timestamp and responsible user.
  
@@ -139,7 +146,8 @@ Before restore:
 3. Validate protocol and Channel mappings.
 4. Validate hardware limits.
 5. Restore in an inactive or controlled state.
-6. Test telemetry and control before returning to automatic operation.
+6. Enter the secrets named in the snapshot, following Section 12. Components that need them stay inactive until then.
+7. Test telemetry and control before returning to automatic operation.
  
 ## 7. Edge Recovery
  
@@ -185,7 +193,7 @@ For hardware replacement:
 3. Prepare the replacement gateway.
 4. Install approved software and firmware.
 5. Restore the approved configuration snapshot.
-6. Reapply protected credentials securely.
+6. Issue a new Edge identity key, revoke the old one, and enter the other secrets, following Section 12.
 7. Revalidate network and field interfaces.
 8. Repeat telemetry and offline failover tests.
 9. Sign off before automatic control resumes.
@@ -292,6 +300,16 @@ Credential recovery shall:
 - Record credential revocation and replacement.
 - Test authentication and authorization.
  
+To recover the secrets of a site:
+ 
+1. Request the release, naming the site, the reason, and the secrets needed.
+2. Obtain approval from the Platform Administrator, or from the named backup approver when the Platform Administrator is unavailable.
+3. If the gateway was replaced, issue a new Edge identity key and revoke the old one.
+4. Reissue any secret that may have been exposed. Take the others from the vault.
+5. Have the Commissioning Engineer enter the secrets on site.
+6. Update the vault with any reissued secret.
+7. Record the approval, release, and entry without secret values.
+ 
 Credential changes shall not be distributed through ordinary email or incident logs.
  
 ## 13. Configuration Update Failure
@@ -348,7 +366,7 @@ Rollback shall restore:
  
 - Previous software package.
 - Known-good configuration.
-- Previous credentials or registered identity.
+- Previous registered identity and credentials, unless revoked. A revoked credential shall be replaced and never restored.
 - Previous data and storage state where applicable.
  
 ## 15. Field-Device Firmware Upgrade
@@ -449,14 +467,14 @@ The table links each recovery procedure to the test cases in the [EnerOS Test an
 | Recovery procedure | Section | Test Plan Cases |
 |---|---|---|
 | Configuration snapshot export | 6 | TC-COMM-03 |
-| Configuration restore | 6, 7.3 | TC-COMM-04 |
+| Configuration restore | 6, 7.3 | TC-COMM-04, TC-COMM-08 |
 | Edge service and gateway restart | 7.1, 7.2 | TC-NFR-07 |
 | Local telemetry recovery and replay | 8 | TC-OFF-02 to TC-OFF-05, TC-NFR-03, TC-NFR-09 |
 | WAN recovery | 9 | TC-OFF-03, TC-OFF-04, TC-CMD-03, TC-CMD-04, TC-CMD-06, TC-CMD-08 |
 | UI recovery and stale-value check | 11 | TC-NFR-10, TC-UI-06 |
-| Edge gateway replacement | 7.3 | No dedicated test case yet |
+| Edge gateway replacement | 7.3 | TC-COMM-08 |
 | Backend restart, database recovery, and rebuild | 10 | No dedicated test case yet |
-| Credential recovery and replacement | 12 | No dedicated test case yet |
+| Credential recovery and replacement | 12 | TC-COMM-08 |
 | Configuration update failure | 13 | No dedicated test case yet |
 | Software upgrade and rollback | 14 | No dedicated test case yet |
 | Field-device firmware upgrade | 15 | No dedicated test case yet |
@@ -471,7 +489,7 @@ The following shall be established during implementation:
 - Backend database backup technology.
 - Local buffer capacity and retention.
 - Edge gateway replacement process.
-- Credential recovery authority.
+- Names of the Platform Administrator and backup approver for each deployment.
 - Upgrade approval authority.
 - Maximum acceptable recovery time.
  
