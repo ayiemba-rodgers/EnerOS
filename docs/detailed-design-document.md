@@ -513,6 +513,9 @@ The configuration service shall:
 - Deliver authorized updates to the target Edge.
 - Receive acknowledgement or application state.
 - Preserve an audit history for configuration changes.
+- Hold updates for an offline site and deliver them after reconnection.
+ 
+Each update shall identify the configuration version it is based on. If that version is no longer active at the Edge, the Edge shall reject the update.
  
 ### 11.5 Alert Evaluation
  
@@ -525,6 +528,35 @@ The alert service shall evaluate:
 - Local buffer warning where available.
  
 Notifications and recipient routing shall be configurable during implementation.
+ 
+### 11.6 Remote Command Handling
+ 
+A remote command is a setpoint or operating mode change. Unlike configuration and schedule updates, it is only valid for a short time.
+ 
+Every command shall carry an expiry time. The default is 60 seconds after the request, configurable per site. Every setpoint shall also carry an end time.
+ 
+Before sending a command, the Backend shall:
+ 
+1. Refuse the command if the site is known to be offline, and tell the operator.
+2. Refuse a setpoint that has no end time.
+3. Send the command once. It shall not queue the command or resend it automatically, including after a Backend restart.
+ 
+Before passing a command to the Scheduler, the Edge shall:
+ 
+1. Reject the command if its expiry time has passed.
+2. Reject the command if the Edge clock is not synchronized, because its expiry cannot be checked.
+3. Reject a setpoint whose end time is missing or has passed.
+4. Apply the validation in Section 13.
+ 
+While a remote setpoint is active, the Edge shall:
+ 
+- Count its remaining time locally, so that WAN loss or a clock change does not extend it.
+- End it at its end time and return the Channel to local schedules and Controllers.
+- Not restore it after an Edge restart if its end time has passed or cannot be checked.
+ 
+Hardware limits and higher-priority safety Controllers shall apply throughout.
+ 
+If the connection is lost before the Edge replies, the result is unknown. The Edge shall record each command result as a control event (Section 10.5) and report it after reconnection, without running the command again. If the Edge has no record of the command, the Backend shall mark it expired.
  
 ## 12. UI Design
  
@@ -572,7 +604,9 @@ Before submitting a configuration or setpoint change, the UI shall:
 - Show the effective operating state.
 - Confirm authorization.
 - Submit the request to Backend.
-- Wait for Edge acknowledgement or application state.
+- Require an end time for a setpoint.
+- Wait for Edge acknowledgement or application state until the command expires.
+- Show an unknown result as unknown, never as applied or failed.
  
 The UI shall not directly write field registers.
  
@@ -664,6 +698,7 @@ Edge logs shall capture:
 - Controller state transitions.
 - Scheduler decisions.
 - Setpoint writes.
+- Remote command results, including expired commands and ended setpoints.
 - Hardware boundary events.
 - WAN connection state.
 - Replay and buffer events.
@@ -712,6 +747,7 @@ The implementation shall expose testable states for:
 - Setpoint conflict resolution, including one effective setpoint per controlled Channel per control cycle.
 - Hardware limit enforcement.
 - WAN interruption and reconnection.
+- Remote command expiry and setpoint end time.
 - Local buffer replay.
 - Backend and UI visibility.
 - Configuration export and restore.
@@ -727,6 +763,7 @@ The implementation shall expose testable states for:
 | Backend ingestion and configuration | FR-45 to FR-51 |
 | UI workflows | FR-52 to FR-60 |
 | Commissioning | FR-61 to FR-67 |
+| Remote command handling | FR-68, FR-69 |
 | Resilience and safety | NFR-01 to NFR-18 |
 | Operating-system services (Section 2.1) | SRS Section 2.1 |
  
@@ -739,6 +776,9 @@ The following decisions remain implementation choices:
 - Poll interval and timeout tuning.
 - Controller numerical thresholds and hysteresis.
 - Battery reserve and generator operating parameters.
+- Default and maximum duration of remote setpoints.
+- Whether remote operating mode changes also need an end time.
+- Clock tolerance for checking command expiry.
 - Exact scheduler priority for each pilot profile.
 - Local buffer storage size and retention.
 - Alarm and event store size, retention, and behavior at capacity.

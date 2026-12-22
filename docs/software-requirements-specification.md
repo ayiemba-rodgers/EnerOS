@@ -66,7 +66,7 @@ The table maps each operating-system service to the requirements that provide it
 | Process scheduler | Scheduler that ranks Controllers and resolves conflicts into one effective setpoint | FR-23 to FR-26, FR-28, NFR-02, NFR-15 |
 | Memory and resource protection | Hardware limits enforced before field writes; stale or invalid data never treated as live | FR-19, FR-20, FR-27, FR-29, NFR-10, NFR-14 |
 | Persistent storage and recovery | Local storage of configuration, schedules, and telemetry; offline operation and replay | FR-38 to FR-44, FR-63, NFR-03, NFR-07 |
-| System interfaces | Backend, UI, and configuration interfaces; secure and authorized remote changes | FR-45 to FR-60, NFR-11, NFR-12 |
+| System interfaces | Backend, UI, and configuration interfaces; secure and authorized remote changes; expiry of remote commands | FR-45 to FR-60, FR-68, FR-69, NFR-11, NFR-12 |
 | Applications | Controllers for self-consumption, peak limiting, backup coordination, and time-of-use scheduling | FR-30 to FR-37, NFR-06 |
 
 ## 3. Users and Roles
@@ -209,6 +209,15 @@ EnerOS UI / Backend
 | FR-65 | EnerOS shall support verification of meter sign conventions and communication polarity. | Telemetry polarity test. |
 | FR-66 | EnerOS shall support a commissioning checklist covering device, network, control, offline, and handover checks. | Checklist review and pilot use. |
 | FR-67 | EnerOS shall allow configuration credentials to be stored securely during handover. | Credential review. |
+
+### 5.10 Remote Commands
+
+A remote command is a setpoint or operating mode change sent to EnerOS Edge through the Backend. Configuration and schedule updates are covered by FR-50.
+
+| ID | Requirement | Verification |
+|---|---|---|
+| FR-68 | Every remote command shall carry an expiry time, 60 seconds after the request by default and configurable per site. EnerOS shall not queue commands for an offline site or resend them automatically, and EnerOS Edge shall reject any command that has expired or whose expiry it cannot check. | Expired, offline, and reconnection command tests. |
+| FR-69 | Every remote setpoint shall carry an end time. When it is reached, EnerOS Edge shall end the setpoint and return the Channel to local schedules and Controllers, without requiring the WAN. | Setpoint end time and WAN loss tests. |
 
 ## 6. Non-Functional Requirements
 
@@ -396,6 +405,7 @@ The following detailed decisions shall be resolved during architecture and detai
 - Authentication, authorization, audit, and encryption implementation details.
 - Exact alarm conditions and notification routes.
 - Controller-specific priority and fallback behavior.
+- Default and maximum duration of remote setpoints, and whether remote operating mode changes also need an end time.
 - Numeric battery, inverter, generator, and grid operating boundaries.
 - Numerical acceptance thresholds for pilot performance.
 - Pilot site type, baseline data, and targets for the Problem Statement outcome measures.

@@ -222,7 +222,12 @@ On WAN recovery:
 - Preserve locally applied configuration.
 - Review for duplicated or missing records.
  
-WAN recovery shall not automatically reset or reissue control commands that could disrupt local equipment.
+WAN recovery shall not automatically reset, resend, or reissue any remote command. This also applies after a Backend restart.
+ 
+- Commands interrupted by the outage shall show their actual result once Edge reports it.
+- An operator who still wants a command that did not take effect shall issue a new one.
+- Remote setpoints whose end time passed during the outage shall already have ended at the Edge.
+- Configuration and schedule updates that waited in the Backend shall be validated by the Edge before activation. Updates based on an outdated configuration version shall be rejected.
  
 ## 10. Backend Recovery
  
@@ -237,6 +242,7 @@ After restart:
 5. Verify recent telemetry ingestion.
 6. Verify alarm evaluation.
 7. Review replay acknowledgements.
+8. Verify that no pending remote command was resent.
  
 ### 10.2 Backend Database or Storage Recovery
  
@@ -428,6 +434,7 @@ Recovery tests shall be performed:
 |---|---|
 | Local buffering and replay | FR-38 to FR-44 |
 | Configuration export and restore | FR-63 |
+| Remote commands after an outage | FR-68, FR-69 |
 | Credential handling | FR-67 |
 | Extended offline operation | NFR-03 |
 | Restart and recovery | NFR-07 |
@@ -445,7 +452,7 @@ The table links each recovery procedure to the test cases in the [EnerOS Test an
 | Configuration restore | 6, 7.3 | TC-COMM-04 |
 | Edge service and gateway restart | 7.1, 7.2 | TC-NFR-07 |
 | Local telemetry recovery and replay | 8 | TC-OFF-02 to TC-OFF-05, TC-NFR-03, TC-NFR-09 |
-| WAN recovery | 9 | TC-OFF-03, TC-OFF-04 |
+| WAN recovery | 9 | TC-OFF-03, TC-OFF-04, TC-CMD-03, TC-CMD-04, TC-CMD-06, TC-CMD-08 |
 | UI recovery and stale-value check | 11 | TC-NFR-10, TC-UI-06 |
 | Edge gateway replacement | 7.3 | No dedicated test case yet |
 | Backend restart, database recovery, and rebuild | 10 | No dedicated test case yet |

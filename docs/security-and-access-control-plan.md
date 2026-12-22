@@ -227,6 +227,8 @@ A field setpoint shall:
 - Identify the target asset and Channel.
 - Reach Edge through an authenticated transport.
 - Be validated by the Scheduler and Controller configuration.
+- Carry an expiry time and an end time.
+- Be rejected by Edge if it has expired or its expiry cannot be checked.
 - Be checked against configured hardware limits.
 - Be converted into an accepted field-device command.
 - Be logged with state and timestamps.
@@ -269,6 +271,7 @@ A remote command or configuration update shall not:
 - Write conflicting setpoints.
 - Replace local fault or safety state.
 - Require WAN round trips for critical protection.
+- Take effect after its expiry time, or be resent automatically after an outage.
  
 ## 12. Backend Security
  
@@ -517,7 +520,8 @@ The table links each security test to the corresponding test cases in the [EnerO
 | Unauthorized configuration export | Export is denied or restricted. | TC-NFR-12 |
 | Certificate or identity failure | Secure connection fails safely. | No dedicated test case yet |
 | Audit event review | Relevant action, actor, site, and timestamp are recorded. | TC-NFR-13 |
-| WAN loss | Local safety control continues and remote control is unavailable. | TC-CTRL-01 |
+| WAN loss | Local safety control continues and remote control is unavailable. | TC-CTRL-01, TC-CMD-03, TC-CMD-06 |
+| Expired or delayed command | Edge rejects the command and nothing is written to the field device. | TC-CMD-02, TC-CMD-04, TC-CMD-05 |
  
 ## 24. Traceability
  
@@ -529,6 +533,7 @@ The table links each security test to the corresponding test cases in the [EnerO
 | Diagnostic logging | NFR-13 |
 | Offline continuity | FR-38 to FR-44 |
 | Commissioning credential handover | FR-67 |
+| Remote command expiry and end time | FR-68, FR-69 |
 | Alarm and fault observability | FR-55 to FR-57 |
 | One effective setpoint per controlled Channel per control cycle | FR-26 |
 | Operating-system services (Section 2.1) | SRS Section 2.1 |

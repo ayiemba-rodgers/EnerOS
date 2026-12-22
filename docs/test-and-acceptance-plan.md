@@ -274,8 +274,21 @@ The table maps each operating-system service to the test cases that verify it. I
 | Process scheduler | TC-CTRL-01, TC-CTRL-02, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-NFR-10, TC-NFR-14 |
 | Persistent storage and recovery | TC-OFF-01 to TC-OFF-09, TC-COMM-03, TC-COMM-04, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
-| System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-NFR-11, TC-NFR-12 |
+| System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-CMD-01 to TC-CMD-08, TC-NFR-11, TC-NFR-12 |
 | Applications | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
+ 
+### 7.9 Remote Commands
+ 
+| Test ID | Test | Expected Result | Related Requirements |
+|---|---|---|---|
+| TC-CMD-01 | Send a setpoint with a valid expiry and end time, and keep WAN connected until the end time passes | The setpoint is applied. At its end time the Edge ends it, returns the Channel to local schedules and Controllers, and reports it as ended. | FR-69 |
+| TC-CMD-02 | Deliver a command to the Edge after its expiry time | The Edge rejects the command as expired and writes nothing to the field device. | FR-68 |
+| TC-CMD-03 | Submit a command while the site is known to be offline, then reconnect WAN | The Backend refuses the command and tells the operator. Nothing is delivered after reconnection. | FR-68 |
+| TC-CMD-04 | Disconnect WAN after a command is sent but before the Edge replies, then reconnect. Repeat for a command that reached the Edge and one that did not | The result shows as unknown during the outage. A command that reached the Edge reports its original result without a second field write. A command that did not is marked expired and is not resent. | FR-68 |
+| TC-CMD-05 | Send a command while the Edge clock is not synchronized | The Edge rejects the command and reports the reason. | FR-68 |
+| TC-CMD-06 | Disconnect WAN while a remote setpoint is active | The Edge ends the setpoint at its end time and returns to local control without WAN. | FR-38, FR-69 |
+| TC-CMD-07 | Restart the Edge while a remote setpoint is active, and bring it back after the end time | The setpoint is not restored. | FR-69 |
+| TC-CMD-08 | Submit two configuration updates while the site is offline, one of them based on an outdated configuration version, then reconnect WAN | The Edge validates and applies the current update, and rejects the outdated one with a reason. | FR-50 |
  
 ## 8. Non-Functional Test Areas
  

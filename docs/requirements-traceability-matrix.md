@@ -33,7 +33,7 @@ The table maps each operating-system service to the requirement areas and Test a
 | Process scheduler | Local polling and control, including one effective setpoint per controlled Channel per control cycle | FR-23 to FR-29, NFR-02, NFR-15 | TC-CTRL-01 to TC-CTRL-06, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | Hardware-limit enforcement and stale or invalid data handling | FR-19, FR-20, FR-27, FR-29, NFR-10, NFR-14 | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-NFR-10, TC-NFR-14 |
 | Persistent storage and recovery | Offline behavior, replay, and configuration export and restore | FR-38 to FR-44, FR-63, NFR-03, NFR-07, NFR-09 | TC-OFF-01 to TC-OFF-09, TC-COMM-03, TC-COMM-04, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
-| System interfaces | Backend aggregation, UI operations, security, and authorization | FR-45 to FR-60, NFR-11, NFR-12, NFR-16 | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-NFR-11, TC-NFR-12, TC-NFR-16 |
+| System interfaces | Backend aggregation, UI operations, security, authorization, and remote command expiry | FR-45 to FR-60, FR-68, FR-69, NFR-11, NFR-12, NFR-16 | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-CMD-01 to TC-CMD-08, TC-NFR-11, TC-NFR-12, TC-NFR-16 |
 | Applications | Operating-mode Controllers and Time-of-Use scheduling | FR-30 to FR-37, NFR-06 | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
 Commissioning requirements (FR-61 to FR-67) and operational requirements (NFR-13, NFR-17, NFR-18) span all six services. They are traced in Sections 3, 4, and 8.
@@ -91,7 +91,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | FR-35 | SRS | Time-of-Use Controller | TC-MODE-06 | Planned |
 | FR-36 | SRS | Site-specific schedule configuration | TC-MODE-07 | Planned |
 | FR-37 | SRS | Local schedule activation | TC-MODE-06, TC-MODE-07 | Planned |
-| FR-38 | SRS | Local control independence | TC-OFF-01, TC-OFF-09, TC-NFR-01 | Planned |
+| FR-38 | SRS | Local control independence | TC-OFF-01, TC-OFF-09, TC-CMD-06, TC-NFR-01 | Planned |
 | FR-39 | SRS | Offline telemetry polling | TC-OFF-01, TC-OFF-09 | Planned |
 | FR-40 | SRS | Persistent Edge telemetry buffer and overflow rule | TC-OFF-02, TC-OFF-09 | Planned |
 | FR-41 | SRS | WAN reconnect and replay | TC-OFF-03, TC-OFF-04 | Planned |
@@ -103,7 +103,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | FR-47 | SRS | Backend time-series storage | TC-BACK-03 | Planned |
 | FR-48 | SRS | Edge online/offline state | TC-BACK-04 | Planned |
 | FR-49 | SRS | Fleet alert evaluation | TC-BACK-05 | Planned |
-| FR-50 | SRS | Remote configuration delivery | TC-BACK-06, TC-OFF-07 | Planned |
+| FR-50 | SRS | Remote configuration delivery | TC-BACK-06, TC-OFF-07, TC-CMD-08 | Planned |
 | FR-51 | SRS | Backend UI data service | TC-BACK-07 | Planned |
 | FR-52 | SRS | Web UI | TC-UI-07 | Planned |
 | FR-53 | SRS | Mobile-responsive UI | TC-UI-08, TC-NFR-16 | Planned |
@@ -121,6 +121,8 @@ The traceability rules in this document protect one effective setpoint per contr
 | FR-65 | SRS | Meter sign and polarity validation | TC-COMM-05 | Planned |
 | FR-66 | SRS | Commissioning checklist | TC-COMM-06 | Planned |
 | FR-67 | SRS | Secure credential handover | TC-COMM-03 | Planned |
+| FR-68 | SRS | Remote command expiry, with no queueing or automatic resending | TC-CMD-02 to TC-CMD-05 | Planned |
+| FR-69 | SRS | Remote setpoint end time | TC-CMD-01, TC-CMD-06, TC-CMD-07 | Planned |
  
 ## 4. Non-Functional Traceability
  
@@ -178,6 +180,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | Backend aggregation | FR-45 to FR-51 | Backend architecture | Multi-Edge integration tests |
 | UI operations | FR-52 to FR-60 | UI design | Browser and mobile tests |
 | Commissioning | FR-61 to FR-67 | Deployment architecture | Commissioning evidence |
+| Remote commands | FR-68, FR-69 | Offline and failure architecture, Backend design | Command expiry and WAN interruption tests |
 | Security | NFR-11 to NFR-14 | Security architecture | Security test results |
 | Reliability | NFR-01 to NFR-10 | Architecture and detailed design | Recovery and resilience tests |
 | Operating-system services (Section 1.3) | SRS Section 2.1 | Architecture and Detailed Design | Test cases in Test and Acceptance Plan Section 7.8 |
@@ -194,6 +197,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | Backend and UI | FR-45 to FR-60 | 7.6 Backend and UI |
 | Commissioning | FR-61 to FR-67 | 7.7 Commissioning and Handover |
 | Operating-system services | Services listed in SRS Section 2.1 | 7.8 Operating-System Service Coverage |
+| Remote commands | FR-68, FR-69 | 7.9 Remote Commands |
 | Non-functional behavior | NFR-01 to NFR-18 | 8. Non-Functional Test Areas |
  
 ## 8. Deployment Traceability
@@ -216,10 +220,10 @@ The traceability rules in this document protect one effective setpoint per contr
 | Scope and requirements | All MVP requirements | Approved SRS and scope baseline |
 | Architecture and design | All architecture requirements | Design review record |
 | Hardware compatibility | FR-01 to FR-10 | Compatibility matrix and integration tests |
-| Implementation | FR-01 to FR-67 | Build and component test evidence |
-| System test | FR-01 to FR-67, NFR-01 to NFR-18 | Passed test cases and defect disposition |
+| Implementation | FR-01 to FR-69 | Build and component test evidence |
+| System test | FR-01 to FR-69, NFR-01 to NFR-18 | Passed test cases and defect disposition |
 | Pilot commissioning | FR-61 to FR-67 | Commissioning checklist and sign-off |
-| Offline and recovery | FR-38 to FR-44 | Offline, replay, and recovery evidence |
+| Offline and recovery | FR-38 to FR-44, FR-68, FR-69 | Offline, replay, and recovery evidence |
 | Operational acceptance | FR-55 to FR-60, NFR-13 to NFR-18 | Handover and operations record |
 | MVP acceptance | All applicable requirements | Release approval and release evidence package |
  

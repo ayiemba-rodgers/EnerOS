@@ -184,6 +184,7 @@ Buffered telemetry operations shall:
 Backend shall deliver configuration operations containing:
  
 - Configuration version.
+- Configuration version the update is based on.
 - Target site and Edge.
 - Configuration payload or reference.
 - Requested activation state.
@@ -196,6 +197,8 @@ Edge shall return:
 - Activation or rejection state.
 - Applied configuration version.
 - Rejection reason where applicable.
+ 
+Updates for an offline site may wait in the Backend and be delivered after reconnection. Edge shall reject an update based on a configuration version that is no longer active.
  
 ### 6.5 State Operation
  
@@ -299,7 +302,11 @@ A command request shall contain:
 - Target Channel or operating mode.
 - Requested value or mode.
 - Requested timestamp.
+- Expiry timestamp.
+- End timestamp, for setpoints.
 - Configuration version, where relevant.
+ 
+The expiry timestamp is the latest time at which Edge may accept the command. The default is 60 seconds after the requested timestamp, configurable per site. The end timestamp is when an applied setpoint stops and the Channel returns to local schedules and Controllers.
  
 ### 8.2 Command Validation
  
@@ -312,11 +319,17 @@ Backend shall validate:
 - Component writability.
 - Command type support.
 - Current configuration state.
+- Expiry timestamp, and end timestamp for setpoints.
+- Site online state.
+ 
+Backend shall refuse a command for a site known to be offline, using the Offline error category. It shall not queue commands.
  
 ### 8.3 Edge Validation
  
 Edge shall validate:
  
+- Expiry timestamp, against a synchronized Edge clock.
+- End timestamp, for setpoints.
 - Configuration dependencies.
 - Controller state.
 - Hardware limits.
@@ -325,6 +338,8 @@ Edge shall validate:
 - Device communication state.
  
 Each controlled Channel shall have exactly one effective setpoint per control cycle. A command accepted by the Edge is a request to the Scheduler, not a direct field write. Where Scheduler or Controller state prevents the command, the response shall use the Conflict error category.
+ 
+Edge shall reject a command that has expired, using the Expired error category. If the Edge clock is not synchronized, Edge shall reject the command, using the Validation error category.
  
 ### 8.4 Command Response
  
@@ -346,8 +361,11 @@ Commands shall use explicit states:
 - `APPLIED`: Edge applied the requested command.
 - `REJECTED`: Edge or Backend rejected the command.
 - `LIMITED`: Edge applied an allowed hardware-boundary value rather than the requested value.
-- `EXPIRED`: The command is no longer valid.
-- `OFFLINE`: Edge could not acknowledge due to loss of connectivity.
+- `EXPIRED`: The command reached its expiry timestamp before Edge accepted it.
+- `OFFLINE`: Edge could not acknowledge due to loss of connectivity, so the result is unknown.
+- `ENDED`: An applied setpoint reached its end timestamp and Edge returned the Channel to local control.
+ 
+After reconnection, Edge shall report the actual result of each command shown as `OFFLINE`. If Edge has no record of the command, Backend shall set it to `EXPIRED`.
  
 ## 9. Configuration Interface
  
@@ -465,6 +483,7 @@ The Edge-to-Backend interface shall verify:
 | Hardware Limit | Requested value exceeds a configured limit. |
 | Conflict | Scheduler or Controller state prevents the operation. |
 | Offline | Target Edge cannot currently acknowledge the request. |
+| Expired | The command reached its expiry timestamp before Edge accepted it. |
 | Storage | Backend or local buffer storage failed. |
 | Internal | Unexpected system processing failure. |
  
@@ -520,7 +539,10 @@ When WAN is unavailable:
 - Edge continues local control using stored configuration.
 - Edge continues collecting telemetry and buffering records.
 - Backend marks the site offline.
-- Replayed commands and telemetry shall retain original timestamps and identifiers.
+- Backend refuses new commands and does not queue them.
+- Edge ends active remote setpoints at their end timestamps.
+- Replayed telemetry shall retain original timestamps and identifiers.
+- Commands shall never be replayed. Command results reported after reconnection shall retain original timestamps and identifiers.
  
 Offline behavior shall not allow stale UI state to appear as live telemetry.
  
@@ -560,6 +582,11 @@ The table links each interface test to the corresponding test cases in the [Ener
 | Submit authorized setpoint | Command reaches Edge and returns applied state. | TC-UI-04, TC-CH-05 |
 | Submit unauthorized setpoint | Backend rejects the command. | TC-UI-05, TC-NFR-12 |
 | Submit limit-exceeding setpoint | Edge returns limited or rejected state. | TC-CTRL-03, TC-NFR-14 |
+| Deliver expired command | Edge returns expired state and writes nothing. | TC-CMD-02, TC-CMD-05 |
+| Submit command to offline site | Backend refuses the command and does not deliver it later. | TC-CMD-03 |
+| Reconnect with an unknown command result | Edge reports the original result and the command is not run again. | TC-CMD-04 |
+| Reach setpoint end timestamp | Edge returns the Channel to local control. | TC-CMD-01, TC-CMD-06, TC-CMD-07 |
+| Deliver outdated configuration update | Edge rejects the update with a reason. | TC-CMD-08 |
 | Push buffered telemetry | Backend acknowledges replayed records. | TC-OFF-04 |
 | Disconnect WAN | UI shows offline state and Edge continues locally. | TC-OFF-01, TC-BACK-04, TC-UI-06 |
 | Submit invalid configuration | Edge rejects with validation reason. | No dedicated test case yet |
@@ -577,6 +604,7 @@ The table links each interface test to the corresponding test cases in the [Ener
 | Backend interface | FR-45 to FR-51 |
 | UI interface | FR-52 to FR-60 |
 | Configuration interface | FR-61 to FR-67 |
+| Command expiry and end time | FR-68, FR-69 |
 | Security and reliability | NFR-01 to NFR-18 |
 | One effective setpoint per controlled Channel per control cycle | FR-26 |
 | Operating-system services (Section 2.1) | SRS Section 2.1 |

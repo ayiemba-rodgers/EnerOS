@@ -300,6 +300,7 @@ After restart:
 4. Allow Edge to reconnect and replay buffered data.
 5. Verify no duplicate or missing historical records.
 6. Confirm site returns to online state.
+7. Check the result of any remote command sent around the time of the outage. Commands are not resent, so issue a new one if it is still needed.
  
 ## 8. Routine Maintenance
  
@@ -434,6 +435,7 @@ Then stop affected automatic control until verified. Preserve data and escalate 
 | Controller operation | FR-23 to FR-37 |
 | Hardware safety | FR-27 to FR-29 |
 | Commissioning and handover | FR-61 to FR-67 |
+| Remote commands after an outage | FR-68, FR-69 |
 | Logging and observability | NFR-13, NFR-18 |
 | One effective setpoint per controlled Channel per control cycle | FR-26 |
 | Operating-system services (Section 2.4) | SRS Section 2.1 |
@@ -454,7 +456,7 @@ The table links each operations procedure to the test cases in the [EnerOS Test 
 | Hardware safety trip | 6.6 | TC-CTRL-03, TC-CTRL-06, TC-NFR-14 |
 | Edge service failure and restart | 6.7, 7.1 | TC-NFR-07 |
 | Restore a configuration | 7.2 | TC-COMM-04 |
-| Recover from WAN outage | 7.3 | TC-OFF-03 to TC-OFF-05, TC-NFR-09 |
+| Recover from WAN outage | 7.3 | TC-OFF-03 to TC-OFF-05, TC-CMD-04, TC-NFR-09 |
 | Buffer and storage review | 8.2, 8.3 | TC-OFF-08, TC-OFF-09 |
 | Logs and incident escalation | 11, 12 | TC-CH-09, TC-NFR-13, TC-NFR-18 |
  
