@@ -32,7 +32,7 @@ The table maps each operating-system service to the requirement areas and Test a
 | Device drivers and hardware abstraction | Field protocol integration, Channel abstraction, and polling and telemetry quality | FR-01 to FR-22, NFR-04 | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-09, TC-NFR-04 |
 | Process scheduler | Local polling and control, including one effective setpoint per controlled Channel per control cycle | FR-23 to FR-29, NFR-02, NFR-15 | TC-CTRL-01 to TC-CTRL-06, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | Hardware-limit enforcement and stale or invalid data handling | FR-19, FR-20, FR-27, FR-29, NFR-10, NFR-14 | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-NFR-10, TC-NFR-14 |
-| Persistent storage and recovery | Offline behavior, replay, and configuration export and restore | FR-38 to FR-44, FR-63, NFR-03, NFR-07, NFR-09 | TC-OFF-01 to TC-OFF-09, TC-COMM-03, TC-COMM-04, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| Persistent storage and recovery | Offline behavior, replay, configuration export and restore, and secret recovery | FR-38 to FR-44, FR-63, FR-67, NFR-03, NFR-07, NFR-09 | TC-OFF-01 to TC-OFF-09, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
 | System interfaces | Backend aggregation, UI operations, security, authorization, and remote command expiry | FR-45 to FR-60, FR-68, FR-69, NFR-11, NFR-12, NFR-16 | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-CMD-01 to TC-CMD-08, TC-NFR-11, TC-NFR-12, TC-NFR-16 |
 | Applications | Operating-mode Controllers and Time-of-Use scheduling | FR-30 to FR-37, NFR-06 | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
@@ -120,7 +120,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | FR-64 | SRS | Commissioning telemetry comparison | TC-COMM-07 | Planned |
 | FR-65 | SRS | Meter sign and polarity validation | TC-COMM-05 | Planned |
 | FR-66 | SRS | Commissioning checklist | TC-COMM-06 | Planned |
-| FR-67 | SRS | Secure credential handover | TC-COMM-03 | Planned |
+| FR-67 | SRS | Secret storage, export without secrets, and secret recovery | TC-COMM-03, TC-COMM-04, TC-COMM-08 | Planned |
 | FR-68 | SRS | Remote command expiry, with no queueing or automatic resending | TC-CMD-02 to TC-CMD-05 | Planned |
 | FR-69 | SRS | Remote setpoint end time | TC-CMD-01, TC-CMD-06, TC-CMD-07 | Planned |
  
@@ -138,9 +138,9 @@ The traceability rules in this document protect one effective setpoint per contr
 | NFR-08 | SRS | NTP and timestamp handling | TC-NFR-08, TC-CH-08 | Planned |
 | NFR-09 | SRS | Backend history storage | TC-NFR-09 | Planned |
 | NFR-10 | SRS | Stale and invalid telemetry handling | TC-NFR-10 | Planned |
-| NFR-11 | SRS | Secure transport and credentials | TC-NFR-11 | Planned |
+| NFR-11 | SRS | Secure transport and credentials | TC-NFR-11, TC-COMM-08 | Planned |
 | NFR-12 | SRS | Authentication and authorization | TC-NFR-12, TC-UI-05, TC-UI-09 | Planned |
-| NFR-13 | SRS | Logs and diagnostics | TC-NFR-13, TC-CH-09 | Planned |
+| NFR-13 | SRS | Logs and diagnostics | TC-NFR-13, TC-CH-09, TC-COMM-08 | Planned |
 | NFR-14 | SRS | Hardware boundary enforcement | TC-NFR-14 | Planned |
 | NFR-15 | SRS | Conflict and oscillation prevention (one effective setpoint per controlled Channel per control cycle) | TC-NFR-15 | Planned |
 | NFR-16 | SRS | Responsive UI | TC-NFR-16, TC-UI-07, TC-UI-08 | Planned |
@@ -160,7 +160,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | Backup coordination | SRS | Backup Controller | TC-MODE-04, TC-MODE-05 | Planned |
 | Time-of-Use schedule | SRS | Schedule/ToU Controller | TC-MODE-06, TC-MODE-07 | Planned |
 | Offline buffering | SRS | Edge persistent buffer | TC-OFF-01 to TC-OFF-09 | Planned |
-| Commissioning workflow | SRS | Deployment and commissioning plan | TC-COMM-01 to TC-COMM-07 | Planned |
+| Commissioning workflow | SRS | Deployment and commissioning plan | TC-COMM-01 to TC-COMM-08 | Planned |
 | Electrolyser automation | Product Concept | Deferred | Not required for MVP | Deferred |
 | Complex EV depot scheduling | Product Concept | Deferred | Not required for MVP | Deferred |
 | ML forecasting | Product Concept | Deferred | Not required for MVP | Deferred |

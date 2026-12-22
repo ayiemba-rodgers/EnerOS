@@ -287,10 +287,11 @@ After restart:
 1. Confirm the backup is approved and current.
 2. Validate site and Edge identity.
 3. Restore configuration in a controlled state.
-4. Verify Channel mappings.
-5. Verify Controller and Scheduler state.
-6. Test telemetry and control within safe limits.
-7. Export the restored configuration version.
+4. Have the Commissioning Engineer enter the site secrets, once their release is approved. The snapshot does not contain them, and components that need them stay inactive until then.
+5. Verify Channel mappings.
+6. Verify Controller and Scheduler state.
+7. Test telemetry and control within safe limits.
+8. Export the restored configuration version.
  
 ### 7.3 Recover from WAN Outage
  

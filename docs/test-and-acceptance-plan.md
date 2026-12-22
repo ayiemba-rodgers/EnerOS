@@ -258,11 +258,12 @@ Test data shall cover:
 |---|---|---|---|
 | TC-COMM-01 | Load a site configuration template | Device and protocol Components activate correctly. | FR-61 |
 | TC-COMM-02 | Map a physical asset | Channel values correspond to the asset. | FR-62 |
-| TC-COMM-03 | Export Edge configuration | Snapshot contains the active configuration without unprotected credentials. | FR-63, FR-67 |
-| TC-COMM-04 | Restore Edge configuration | Edge recovers mapped configuration and known operating state. | FR-63 |
+| TC-COMM-03 | Export Edge configuration from a site with known test secrets. Repeat with a secret in a field that is not marked as a password | Snapshot contains the active configuration and names the secrets the site needs. No test secret appears in it, in plain or encrypted form. An export that would reveal a secret is blocked and names the field. | FR-63, FR-67 |
+| TC-COMM-04 | Restore Edge configuration | Components that need a secret stay inactive until it is entered, and no masked value is stored as a secret. Edge then recovers mapped configuration and known operating state. | FR-63, FR-67 |
 | TC-COMM-05 | Validate meter signs | UI direction matches physical flow. | FR-65 |
 | TC-COMM-06 | Complete commissioning checklist | All commissioning checks have evidence and sign-off. | FR-66 |
 | TC-COMM-07 | Compare live telemetry against physical meter and equipment values | Live telemetry matches configured physical meter and equipment values within the commissioning tolerance. | FR-64 |
+| TC-COMM-08 | Replace an Edge gateway and recover its secrets | The Platform Administrator or the named backup approver approves the release. The new gateway connects with a new Edge identity key, and the Backend rejects the old key. The other secrets are entered on site and the components activate. The release and the entry are recorded without secret values. | FR-67, NFR-11, NFR-13 |
  
 ### 7.8 Operating-System Service Coverage
  
@@ -273,7 +274,7 @@ The table maps each operating-system service to the test cases that verify it. I
 | Device drivers and hardware abstraction | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-06, TC-NFR-04 |
 | Process scheduler | TC-CTRL-01, TC-CTRL-02, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-NFR-10, TC-NFR-14 |
-| Persistent storage and recovery | TC-OFF-01 to TC-OFF-09, TC-COMM-03, TC-COMM-04, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| Persistent storage and recovery | TC-OFF-01 to TC-OFF-09, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
 | System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-CMD-01 to TC-CMD-08, TC-NFR-11, TC-NFR-12 |
 | Applications | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  

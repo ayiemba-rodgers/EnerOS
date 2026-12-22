@@ -204,11 +204,11 @@ EnerOS UI / Backend
 |---|---|---|
 | FR-61 | EnerOS shall allow an Edge configuration template to be loaded for a site. | Template deployment test. |
 | FR-62 | EnerOS shall allow installer-defined mappings for each physical asset and communication bridge. | Configuration test. |
-| FR-63 | EnerOS shall support export of the final Edge configuration snapshot. | Export and restore test. |
+| FR-63 | EnerOS shall support export of the final Edge configuration snapshot, without secrets as defined in FR-67. | Export and restore test. |
 | FR-64 | EnerOS shall allow comparison of live telemetry against configured physical meter and equipment values. | Commissioning test. |
 | FR-65 | EnerOS shall support verification of meter sign conventions and communication polarity. | Telemetry polarity test. |
 | FR-66 | EnerOS shall support a commissioning checklist covering device, network, control, offline, and handover checks. | Checklist review and pilot use. |
-| FR-67 | EnerOS shall allow configuration credentials to be stored securely during handover. | Credential review. |
+| FR-67 | EnerOS shall store the secrets of a site on its Edge with restricted access and shall never include them in a configuration snapshot, even encrypted. A snapshot shall name the secrets the site needs, and an export that would reveal a secret shall be blocked. After a restore or gateway replacement, EnerOS shall allow an authorized user to enter the secrets again. | Export inspection and credential recovery tests. |
 
 ### 5.10 Remote Commands
 

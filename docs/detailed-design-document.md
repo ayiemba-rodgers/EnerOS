@@ -250,7 +250,23 @@ The final Edge configuration shall be exportable as a configuration snapshot for
 - Handover.
 - Replication to a similar site.
  
-Snapshot export shall exclude or securely protect credentials.
+A snapshot shall never contain secrets, even encrypted. A secret is any password, token, API key, private key, or other value that grants access.
+ 
+Snapshot export shall:
+ 
+- List each secret the site needs by component and field name, without its value.
+- Identify secrets from a list of secret fields kept by EnerOS, and not only from the password marking of the OpenEMS component, because some OpenEMS components do not mark every secret.
+- Be blocked, with the field named, if a secret value would appear in the snapshot.
+ 
+A copy of the raw Edge configuration files or a full gateway image may contain secrets. It is not a configuration snapshot and shall not be used as one.
+ 
+Snapshot restore shall:
+ 
+- Keep each component that needs a secret inactive until the secret is entered.
+- Treat a masked or empty value as a missing secret, and never store it as the real one.
+- Never bring back a revoked credential.
+ 
+Secret storage, recovery, and approval follow Section 16 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
  
 ## 7. Controller Design
  
@@ -619,7 +635,8 @@ Minimum design boundaries are:
 - UI users are authenticated before access.
 - Only authorized roles may change operating modes or setpoints.
 - Edge-to-Backend connections use secure transport.
-- Backend stores and protects credentials and configuration snapshots.
+- Backend protects its own credentials, the Edge identity records, and configuration snapshots. It holds no copy of the other secrets of a site.
+- Edge holds only the secrets of its own site, with restricted access.
 - Backend is the remote control intermediary.
 - Edge validates requested commands against local configuration and hardware limits.
 - Configuration and control actions are logged where supported.
@@ -785,6 +802,7 @@ The following decisions remain implementation choices:
 - Time-series database technology.
 - Backend framework and deployment model.
 - Authentication and role model.
+- Method for protecting secrets stored on the Edge.
 - Alarm notification mechanism.
 - Numerical MVP performance targets.
  

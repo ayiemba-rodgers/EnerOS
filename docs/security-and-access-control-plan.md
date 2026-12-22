@@ -111,6 +111,7 @@ Commissioning users shall be able to:
 - Map and verify devices.
 - Test telemetry and control.
 - Export configuration snapshots.
+- Enter site secrets on site, once their release is approved.
 - Complete handover.
  
 Commissioning authority shall be limited to approved environments and sites.
@@ -134,6 +135,7 @@ Platform administrators shall manage:
 - Registered Edge identities.
 - Platform-level configuration.
 - User administration where supported.
+- Approval of secret release and recovery, with a named backup approver.
 - Audit and diagnostic records.
  
 Administrative access shall be the most restricted role.
@@ -360,10 +362,33 @@ Credentials shall:
  
 - Be stored securely.
 - Not appear in normal logs or telemetry.
-- Not be included in exported configuration when avoidable.
+- Never be included in a configuration snapshot, even encrypted.
 - Be restricted to necessary components.
 - Be changed or revoked when compromised.
-- Be backed up through a controlled recovery process.
+- Be recovered only through the process in Section 16.4.
+ 
+### 16.3 Secret Storage
+ 
+- EnerOS Edge shall hold only the secrets of its own site, with restricted access.
+- The recovery copy shall be kept in an access-controlled password manager or vault outside EnerOS. EnerOS does not provide a vault in the MVP.
+- The vault shall limit access to approved people and record each access.
+- The recovery copy shall be updated whenever a secret is created, changed, or revoked.
+- Secrets shall not be sent by email or chat, or written in tickets, logs, or handover documents.
+ 
+The Edge identity key is the exception. It is replaced and never recovered, so it needs no recovery copy.
+ 
+### 16.4 Secret Recovery
+ 
+| Step | Responsible |
+|---|---|
+| Approve the release of the secrets for a named site and reason | Platform Administrator, or the named backup approver when the Platform Administrator is unavailable |
+| Issue a new Edge identity key and revoke the old one, when a gateway is replaced | Platform Administrator |
+| Enter the secrets on site | Commissioning Engineer |
+| Reissue any secret that may have been exposed, instead of reusing it | Owner of the affected account or service, at the request of the Platform Administrator |
+ 
+Each deployment shall name its Platform Administrator and one backup approver before handover.
+ 
+The approval, release, and entry shall each be recorded with the person, site, time, and secret name, without the value.
  
 ## 17. Data Security
  
@@ -394,7 +419,8 @@ EnerOS shall record significant events such as:
 - Controller state change.
 - Hardware limit rejection.
 - Credential revocation or rotation.
-- Configuration export.
+- Secret entry, by name only.
+- Configuration export, including an export blocked because it would reveal a secret.
  
 ### 18.2 Audit Record Contents
  
@@ -500,7 +526,8 @@ Before handover, verify:
 - Remote setpoints require authorization.
 - Edge rejects setpoints outside hardware boundaries.
 - Credentials are protected.
-- Configuration snapshots do not expose secrets.
+- Configuration snapshots contain no secrets.
+- A Platform Administrator and a backup approver are named, and the recovery copy is in the vault.
 - Logs capture configuration and control events.
 - Offline operation remains safe.
 - Recovery and credential replacement procedures are documented.
@@ -517,6 +544,7 @@ The table links each security test to the corresponding test cases in the [EnerO
 | Field setpoint outside limit | Edge rejects or limits the setpoint. | TC-CTRL-03, TC-NFR-14 |
 | Direct UI field write | UI cannot access field-device writes directly. | No dedicated test case yet |
 | Credential exposure review | Credentials are absent from logs and exports. | TC-COMM-03, TC-NFR-11 |
+| Secret recovery after gateway replacement | Release is approved, the old Edge identity key is rejected, and no secret value is recorded. | TC-COMM-08 |
 | Unauthorized configuration export | Export is denied or restricted. | TC-NFR-12 |
 | Certificate or identity failure | Secure connection fails safely. | No dedicated test case yet |
 | Audit event review | Relevant action, actor, site, and timestamp are recorded. | TC-NFR-13 |
@@ -532,7 +560,7 @@ The table links each security test to the corresponding test cases in the [EnerO
 | Local hardware safety | NFR-14 |
 | Diagnostic logging | NFR-13 |
 | Offline continuity | FR-38 to FR-44 |
-| Commissioning credential handover | FR-67 |
+| Secret storage, export, and recovery | FR-63, FR-67 |
 | Remote command expiry and end time | FR-68, FR-69 |
 | Alarm and fault observability | FR-55 to FR-57 |
 | One effective setpoint per controlled Channel per control cycle | FR-26 |
@@ -550,6 +578,8 @@ The following decisions shall be completed during implementation:
 - Audit storage and retention.
 - Credential rotation procedure.
 - Vendor API credential handling.
+- Method for protecting secrets stored on the Edge.
+- Choice of password manager or vault for recovery copies.
 - Platform administrator responsibilities.
 - Security event notification route.
  

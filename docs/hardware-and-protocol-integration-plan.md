@@ -507,7 +507,7 @@ The integration areas are verified by the following test cases in the EnerOS Tes
 | Control and setpoints | TC-CTRL-01 to TC-CTRL-06 |
 | Operating modes | TC-MODE-01 to TC-MODE-07 |
 | Offline operation | TC-OFF-01 to TC-OFF-08 |
-| Commissioning | TC-COMM-01 to TC-COMM-07 |
+| Commissioning | TC-COMM-01 to TC-COMM-08 |
 | Safety and resilience | TC-NFR-01 to TC-NFR-18 |
  
 ## 19. Open Hardware Decisions
