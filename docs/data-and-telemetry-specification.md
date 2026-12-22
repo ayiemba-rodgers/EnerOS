@@ -331,6 +331,14 @@ When the buffer is full:
  
 Historical charts shall show the lost time range as a gap.
  
+### 13.5 Alarm and Event Store
+ 
+Alarms and events shall be stored on the Edge separately from buffered telemetry, with their own reserved capacity.
+ 
+- Buffer overflow shall never delete alarms or events.
+- Alarms and events shall keep their original timestamps.
+- The Edge shall send stored alarms and events to the Backend after reconnection.
+ 
 ## 14. Replay and Synchronization
  
 ### 14.1 Replay Order
@@ -513,7 +521,7 @@ The table links each telemetry test to the corresponding test cases in the EnerO
 | Communication loss | Channel becomes stale or communication failed. | TC-FDI-09, TC-CH-04 |
 | Offline buffering | Records remain stored with original timestamps. | TC-OFF-02 |
 | Buffer thresholds | The warning and the high-severity alarm are raised at the configured thresholds. | TC-OFF-08 |
-| Buffer overflow | Oldest records are deleted first, and the lost time range is logged, reported, and shown as a gap. | TC-OFF-09 |
+| Buffer overflow | Oldest records are deleted first, and the lost time range is logged, reported, and shown as a gap. Alarms and events are preserved. | TC-OFF-09 |
 | Replay | Backend stores historical values without changing source timestamps. | TC-OFF-04, TC-NFR-09 |
 | Historical gap | UI indicates missing or unavailable data. | TC-OFF-05 |
 | Live stale value | UI does not present stale values as current. | TC-NFR-10, TC-UI-06 |
@@ -541,6 +549,7 @@ The following data decisions shall be completed during implementation:
 - Stale-value threshold for each asset class.
 - Telemetry precision and rounding.
 - Local buffer capacity and retention.
+- Alarm and event store capacity, retention, and behavior at capacity.
 - Backend time-series storage technology.
 - Backend historical retention period.
 - Aggregation and downsampling rules.

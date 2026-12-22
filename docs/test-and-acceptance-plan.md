@@ -229,7 +229,7 @@ Test data shall cover:
 | TC-OFF-06 | Apply local schedule while offline | Schedule operates using stored configuration. | FR-43 |
 | TC-OFF-07 | Reconnect and receive remote configuration | Edge acknowledges and applies valid authorized changes. | FR-50 |
 | TC-OFF-08 | Fill the local buffer past its warning and alarm thresholds while WAN is offline | A storage warning is recorded at the warning threshold (default 80%), and a high-severity alarm is raised at the alarm threshold (default 95%). | FR-44 |
-| TC-OFF-09 | Fill the local buffer beyond its capacity while WAN is offline, then reconnect WAN | The oldest records are deleted first, new telemetry is still recorded, and local control continues without interruption. The lost time range is logged, reported to the Backend after reconnection, and shown as a gap in historical charts. | FR-38, FR-39, FR-40, FR-44 |
+| TC-OFF-09 | Record alarms and events, fill the local buffer beyond its capacity while WAN is offline, then reconnect WAN | The oldest records are deleted first, new telemetry is still recorded, and local control continues without interruption. The lost time range is logged, reported to the Backend after reconnection, and shown as a gap in historical charts. All recorded alarms and events are preserved with their original timestamps and reach the Backend after reconnection. | FR-38, FR-39, FR-40, FR-44 |
  
 ### 7.6 Backend and UI
  

@@ -454,6 +454,16 @@ Local control shall not stop, slow, or wait because of buffer state, and shall n
  
 Buffer capacity and retention duration shall be set during detailed deployment planning.
  
+### 10.5 Alarm and Event Preservation
+ 
+The Edge shall keep alarms and events in a persistent store separate from the telemetry buffer. Events include buffer overflow records, control events, and communication events.
+ 
+- The store shall have its own reserved capacity, which telemetry shall not use.
+- The overflow rule in Section 10.4 shall never delete alarms or events.
+- Alarms and events shall keep their original timestamps and be sent to the Backend after reconnection.
+ 
+The capacity and retention duration of the alarm and event store shall be set during detailed deployment planning.
+ 
 ## 11. Backend Design
  
 ### 11.1 Backend Modules
@@ -731,6 +741,7 @@ The following decisions remain implementation choices:
 - Battery reserve and generator operating parameters.
 - Exact scheduler priority for each pilot profile.
 - Local buffer storage size and retention.
+- Alarm and event store size, retention, and behavior at capacity.
 - Time-series database technology.
 - Backend framework and deployment model.
 - Authentication and role model.
