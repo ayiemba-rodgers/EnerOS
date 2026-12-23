@@ -466,6 +466,7 @@ Verify:
 - Site secrets are stored in the approved vault.
 - The Platform Administrator and backup approver are named.
 - Audit events are recorded where supported.
+- The Commissioning Engineer role on the site is removed at handover.
  
 ## 15. Configuration Export and Backup
  
