@@ -411,6 +411,16 @@ A remote command is a setpoint or operating mode change sent through the Backend
  
 Configuration and schedule updates may wait in the Backend. Edge shall validate them after reconnection and reject updates based on an outdated configuration version.
  
+### 12.7 Edge Failure
+ 
+Each site has one Edge, so local EnerOS control stops while the Edge is down. The MVP accepts this limit and has no standby Edge.
+ 
+- The gateway shall restart an Edge service that stops or hangs, within a limit.
+- A hardware watchdog shall restart a frozen gateway, where the gateway has one.
+- Backend shall raise the site offline alarm when the connection is lost.
+ 
+The [EnerOS Detailed Design Document](detailed-design-document.md), Sections 14.5 to 14.7, defines the restart rules and the acceptable downtime.
+ 
 ## 13. Security Architecture
  
 ### 13.1 Security Principles
@@ -538,6 +548,7 @@ Detailed capacity targets shall be derived from pilot deployment observations.
 | Field protocol variability | Use bridge and device Components behind standardized Channels. |
 | Conflicting controller commands | Use the Scheduler, priority order, one effective setpoint per controlled channel, and hardware boundary checks. |
 | WAN loss | Keep control, schedules, and telemetry buffering local to Edge. |
+| Edge failure stops local control at the site | Restart a stopped or hung Edge service automatically, use a hardware watchdog where the gateway has one, and set an acceptable downtime. No standby Edge in the MVP. |
 | Buffered telemetry lost during replay | Use the EnerOS buffer module, which keeps each record until Backend confirms it is stored. |
 | Telemetry lost when Backend is restored from an older backup | Back up Backend at least daily, keep confirmed records on Edge for 7 days by default, and send them again after the restore. |
 | Remote commands delayed by an outage | Give every command an expiry time and every remote setpoint an end time, with no queueing or automatic resending. |
@@ -571,7 +582,7 @@ EnerOS shall be built on one pinned OpenEMS release for Edge, Backend, and UI: *
 - Where EnerOS needs a modified copy of OpenEMS UI code, that code shall stay in the UI and shall not be moved into Edge or Backend modules.
 - The pin shall move only for a security fix or for a feature EnerOS needs. Each move shall be recorded in the Decisions Log.
 - Edge, Backend, and UI shall move to a new release together, following the software upgrade process in the [EnerOS Backup, Recovery, and Upgrade Plan](backup-recovery-and-upgrade-plan.md), Section 14.
-- Before the pin moves, the OpenEMS behavior that EnerOS design rules depend on shall be checked again in the new release, including the resend function, the marking of secret fields, and the login, role, and Edge key checks.
+- Before the pin moves, the OpenEMS behavior that EnerOS design rules depend on shall be checked again in the new release, including the resend function, the watchdog signal, the marking of secret fields, and the login, role, and Edge key checks.
  
 ## 21. Requirements Traceability
  

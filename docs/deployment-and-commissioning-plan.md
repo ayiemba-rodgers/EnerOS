@@ -170,6 +170,7 @@ Verify:
 - Mounting and environmental suitability.
 - Reliable backup or UPS power.
 - Local persistent storage.
+- Hardware watchdog enabled, where the gateway has one.
 - Required serial or network interfaces.
 - Remote access process.
 - Credential protection.
@@ -605,6 +606,7 @@ The following deployment details shall be completed for each site:
 - Numerical operating limits.
 - Controller priority profile.
 - Gateway hardware and storage profile.
+- Acceptable downtime for an Edge failure that needs an engineer.
 - WAN backhaul type.
 - Backend and UI credentials.
 - Notification and alarm route.

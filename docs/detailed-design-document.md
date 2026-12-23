@@ -740,6 +740,26 @@ An automatic restart shall apply to Edge software only. It shall not reset power
  
 While the service is stopped, the Edge cannot send an alarm itself. The Backend shall raise the site offline alarm when the connection is lost.
  
+### 14.6 Edge Service or Gateway That Stops Responding
+ 
+An Edge service can hang: it still runs, but its control cycle has stopped. The gateway shall treat a hang as a service failure.
+ 
+- The Edge shall send a signal to the gateway operating system in every control cycle. The pinned OpenEMS release already does this, so no OpenEMS code changes.
+- If no signal arrives for 60 seconds by default, configurable per site, the gateway shall stop the Edge service and restart it. The configured time shall be longer than the control cycle of the site.
+- A start that does not finish within a configured time shall also be treated as a failure, because the signal begins only after the service has started.
+- Each of these restarts shall follow Section 14.5. It counts towards the restart limit, and the same records and checks apply.
+ 
+The signal shows only that the control cycle is running. A cycle that runs with errors still sends it, so failed devices, Channels, and Controllers shall be detected by their own states and alarms.
+ 
+Where the gateway has a hardware watchdog, it shall be enabled, so that a gateway that freezes is restarted by its own hardware. The Edge service then starts with the checks in Section 14.5, unless the restart limit was already reached. The gateway shall record the restart where it can.
+ 
+### 14.7 Acceptable Downtime
+ 
+- **Automatic restart:** local control shall be back within 5 minutes of the failure, including the time to detect it. This does not apply to an asset that is kept out of automatic control because its checks did not pass.
+- **Failure that needs an engineer:** the target shall be set for each site before handover.
+ 
+The MVP has one Edge per site and no standby Edge. The [EnerOS System Architecture Document](system-architecture-document.md), Section 12.7, records this limit.
+ 
 ## 15. Commissioning and Handover Design
  
 A deployment shall store the following commissioning evidence:
@@ -770,7 +790,8 @@ Edge logs shall capture:
 - Hardware boundary events.
 - WAN connection state.
 - Replay and buffer events.
-- Automatic restarts of the Edge service, and reaching the restart limit.
+- Automatic restarts of the Edge service with their cause (stopped, hung, or failed to start), and reaching the restart limit.
+- Gateway restarts by the hardware watchdog, where the gateway can report them.
  
 ### 16.2 Backend Logs
  
@@ -789,6 +810,7 @@ The Edge gateway shall:
 - Run the pinned OpenEMS Edge release.
 - Support the Java version of the pinned OpenEMS release.
 - Have sufficient power and local storage.
+- Preferably have a hardware watchdog.
 - Have supported field-network or serial interfaces.
 - Have outbound WAN access.
 - Use accurate system time.
@@ -829,6 +851,7 @@ The implementation shall expose testable states for:
 - Remote command expiry and setpoint end time.
 - Local buffer replay and storage acknowledgement.
 - Automatic restart of the Edge service, and the restart limit.
+- Detection of a hung Edge service, and the time until local control is back.
 - Backend and UI visibility.
 - Configuration export and restore.
  
@@ -860,8 +883,8 @@ The following decisions remain implementation choices:
 - Default and maximum duration of remote setpoints.
 - Whether remote operating mode changes also need an end time.
 - Clock tolerance for checking command expiry.
-- Confirmation of the default restart limit from testing.
-- Detection of an Edge service that stops responding without stopping.
+- Confirmation from testing of the default restart limit, the 60-second hang detection time, and the 5-minute downtime target.
+- Time limit for the start of the Edge service.
 - Exact scheduler priority for each pilot profile.
 - Local buffer storage size and retention.
 - Default replay rate limit.

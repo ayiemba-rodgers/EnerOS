@@ -525,6 +525,7 @@ The following decisions shall be completed as pilot hardware is selected:
 - Required writable setpoints.
 - Device-specific limits and fallback rules.
 - Core compatibility matrix entries.
+- Edge gateway model. A hardware watchdog is a selection criterion.
  
 These decisions shall be recorded in hardware profiles and compatibility documentation.
  
