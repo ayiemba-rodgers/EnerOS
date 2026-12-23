@@ -83,6 +83,12 @@ System installers shall be able to configure devices and components, validate te
 
 Site and fleet operators shall be able to monitor device health, respond to alarms, inspect historical data, and manage authorized operating parameters.
 
+### 3.4 Platform Administrator
+
+Platform administrators shall be able to manage users, roles, and Edge identity keys, and approve the release of site secrets.
+
+The [EnerOS Security and Access Control Plan](security-and-access-control-plan.md), Section 8, defines the four MVP roles and the actions each role may perform.
+
 ## 4. System Context
 
 ```text

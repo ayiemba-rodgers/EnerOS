@@ -63,7 +63,7 @@ The table maps each operating-system service to the security areas of this plan 
  
 ### 3.2 Implementation Constraint
  
-User login, the user directory, and the secure setup rule are decided in Sections 7 and 15.1. The role list, encryption algorithms, certificate lifetimes, and password policies shall be finalized during implementation.
+User login, the user directory, and the secure setup rule are decided in Sections 7 and 15.1. The role list is decided in Section 8. Encryption algorithms, certificate lifetimes, and password policies shall be finalized during implementation.
  
 ### 3.3 OpenEMS Release Check
  
@@ -79,7 +79,7 @@ The default setup of the pinned OpenEMS release, 2026.12.0, does not meet NFR-11
 | The optional REST and Modbus interfaces can write to devices with weaker access checks than the UI. | Secure setup rule, Section 15.1 |
 | Repeated wrong passwords on the local Edge login are not slowed or blocked. | Open, Section 25 |
 | Logging out of the local Edge UI does not end the session, and an open Backend connection is not checked again when its login expires. | Open, Section 25 |
-| The four OpenEMS roles do not match Section 8.1. Full site configuration needs the Admin role, which can also run system commands. | Open, Section 25 |
+| The four OpenEMS roles do not match Section 8.1. Full site configuration needs the Admin role, which can also run system commands. | Permission check, Section 8.4 |
 | Channel writes do not record the user, and no audit store covers logins and refused actions. | Open, Section 25 |
 | The OAuth login component can write login codes and refresh tokens to the log. | Open, Section 25 |
 | The lowest role can read the full Edge configuration, including secrets in fields that OpenEMS does not mark as passwords. | Open, Section 25 |
@@ -211,19 +211,25 @@ Keycloak shall hold user accounts and passwords. The directory module shall not 
  
 ## 8. Authorization
  
-### 8.1 Recommended MVP Role Model
+### 8.1 MVP Role Model
  
-EnerOS may implement roles equivalent to:
+EnerOS shall have four roles. Each role is assigned to a user for each site. "Yes" allows the action on the assigned sites only, within site limits.
  
-| Role | View | Commission | Configuration | Control | Administration |
-|---|---|---|---|---|---|
-| Viewer | Yes | No | No | No | No |
-| Operator | Yes | Limited | Limited | Authorized setpoints | No |
-| Commissioning Engineer | Yes | Yes | Approved site configuration | Controlled test control | No |
-| Fleet Manager | Yes | Approved sites | Approved | Approved | Limited |
-| Platform Administrator | Yes | Administrative | Platform configuration | Platform-approved | Yes |
+| Action | Viewer | Operator | Commissioning Engineer | Platform Administrator |
+|---|---|---|---|---|
+| View live data, history, and alarms | Yes | Yes | Yes | Yes |
+| Respond to alarms | No | Yes | Yes | Yes |
+| Change setpoints, operating modes, and schedules | No | Yes | Yes | No |
+| Configure devices and mappings, and export configuration snapshots | No | No | Yes | No |
+| Restart the gateway, update its software, or change its network settings | No | No | Yes | No |
+| Manage users, roles, and Edge identity keys | No | No | No | Yes |
+| Approve the release of secrets | No | No | No | Yes, or the named backup approver |
+| Run system commands on the gateway | No | No | No | No |
  
-The EnerOS directory module shall hold the role of each user on each site. The final role list and its match to the OpenEMS roles remain open (Section 25).
+- Facility and energy managers shall be Viewers by default.
+- A fleet manager is an Operator on several sites. There is no separate role.
+- A Platform Administrator who does site work shall hold a second role on that site.
+- The EnerOS directory module shall hold the role of each user on each site.
  
 ### 8.2 Authorization Rules
  
@@ -244,6 +250,25 @@ Requests shall be denied when authorization, site scope, or hardware safety vali
 Users shall receive only the access necessary for their role.
  
 Platform, site, and physical-control permissions shall remain separate where possible.
+ 
+### 8.4 Permission Check
+ 
+A separate EnerOS module on Backend shall check every UI request against the table in Section 8.1, and shall refuse any action that the table does not allow. This is needed because the OpenEMS roles allow more than the EnerOS roles.
+ 
+| EnerOS role | OpenEMS role on the site | What the permission check shall refuse |
+|---|---|---|
+| Viewer | Guest | Any change |
+| Operator | Owner | Gateway restart and update, network settings, and installing, changing, or deleting apps |
+| Commissioning Engineer | Admin | System commands |
+| Platform Administrator | Guest | Any change to the site |
+ 
+The check does not cover a login made directly on Edge. Local Edge logins shall be used only for commissioning and recovery.
+ 
+The module shall be tested against the pinned OpenEMS release before a pilot site is commissioned.
+ 
+### 8.5 Commissioning Access
+ 
+The Commissioning Engineer role on a site shall end at handover. A Platform Administrator may grant it again for approved work, and shall remove it when the work is complete.
  
 ## 9. Remote Configuration Security
  
@@ -573,6 +598,7 @@ Before handover, verify:
  
 - UI users authenticate successfully.
 - Unauthorized users cannot access protected functions.
+- The Commissioning Engineer role on the site is removed at handover.
 - Edge connects with registered identity.
 - The secure setup rule in Section 15.1 is met.
 - Backend rejects unregistered Edge identities.
@@ -592,7 +618,7 @@ The table links each security test to the corresponding test cases in the [EnerO
 | Test | Expected Result | Test Plan Cases |
 |---|---|---|
 | Unauthenticated UI access | Protected data and control are denied. | TC-NFR-12 |
-| Unauthorized role action | Configuration or setpoint is rejected. | TC-UI-05, TC-UI-09, TC-NFR-12 |
+| Unauthorized role action | Any action that Section 8.1 does not allow is rejected. | TC-UI-05, TC-UI-09, TC-NFR-12 |
 | Default password on Edge or an admin console | Login is refused. | TC-NFR-12 |
 | Unencrypted connection to Backend | Connection is refused. | TC-NFR-11 |
 | Unregistered Edge identity | Backend rejects connection or telemetry. | No dedicated test case yet |
@@ -625,7 +651,6 @@ The table links each security test to the corresponding test cases in the [EnerO
  
 The following decisions shall be completed during implementation:
  
-- User role list and permissions, and their match to the OpenEMS roles.
 - Method for rejecting a revoked Edge key immediately, because the OpenEMS Edge listener reads the key list only when it connects.
 - Limit on repeated wrong passwords at the local Edge login.
 - Method for ending sessions at logout and at login expiry.

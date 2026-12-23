@@ -423,7 +423,7 @@ The architecture shall:
 - Protect stored credentials and configuration snapshots.
 - Log significant configuration and control events.
  
-User login, the user directory, and the secure setup rule are defined in Section 13.3 and in the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md), Sections 7 and 15.1. The role list, certificate handling, and audit storage shall be defined during implementation.
+User login, the user directory, and the secure setup rule are defined in Section 13.3 and in the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md), Sections 7 and 15.1. The role list is defined in Section 8 of that plan. Certificate handling and audit storage shall be defined during implementation.
  
 ### 13.2 Trust Boundaries
  
@@ -439,6 +439,7 @@ Important trust boundaries are:
  
 - **Login:** Keycloak shall authenticate UI users. It runs as a separate service beside EnerOS Backend.
 - **Directory:** a separate EnerOS module on Backend shall hold the sites, the Edge identity keys, and the role of each user on each site. It shall use the OpenEMS interface for user and site data (`Metadata`), without changing OpenEMS code.
+- **Permission check:** a separate EnerOS module on Backend shall check every UI request against the EnerOS role table before the request reaches OpenEMS or Edge.
  
 The user directories supplied with OpenEMS 2026.12.0 shall not be used in a deployment. The file and test directories give every user full access, and the Odoo directory needs a separate business system.
  
