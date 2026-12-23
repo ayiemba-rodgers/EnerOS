@@ -558,6 +558,7 @@ The table links each telemetry test to the corresponding test cases in the EnerO
 | Backend storage | FR-45 to FR-51 |
 | UI live and historical data | FR-52 to FR-60 |
 | Configuration | FR-61 to FR-67 |
+| Backend data backup and audit records | FR-70, FR-72 |
 | Data resilience and observability | NFR-07 to NFR-13 |
 | Operating-system services (Section 2.1) | SRS Section 2.1 |
  

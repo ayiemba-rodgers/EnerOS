@@ -492,6 +492,7 @@ Each hardware profile shall include:
 | Operating modes | FR-30 to FR-37 |
 | Offline operation | FR-38 to FR-44 |
 | Commissioning | FR-61 to FR-67 |
+| Safe state | FR-74 |
 | Safety and resilience | NFR-01 to NFR-18 |
 | Operating-system services (Section 2.1) | SRS Section 2.1 |
  
@@ -508,6 +509,7 @@ The integration areas are verified by the following test cases in the EnerOS Tes
 | Operating modes | TC-MODE-01 to TC-MODE-07 |
 | Offline operation | TC-OFF-01 to TC-OFF-11 |
 | Commissioning | TC-COMM-01 to TC-COMM-08 |
+| Safe state | TC-REC-06, TC-REC-07 |
 | Safety and resilience | TC-NFR-01 to TC-NFR-18 |
  
 ## 19. Open Hardware Decisions

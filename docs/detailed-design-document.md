@@ -806,6 +806,7 @@ The implementation shall expose testable states for:
 | UI workflows | FR-52 to FR-60 |
 | Commissioning | FR-61 to FR-67 |
 | Remote command handling | FR-68, FR-69 |
+| Recovery, audit, and safe state | FR-70 to FR-74 |
 | Resilience and safety | NFR-01 to NFR-18 |
 | Operating-system services (Section 2.1) | SRS Section 2.1 |
  

@@ -628,7 +628,7 @@ The table links each security test to the corresponding test cases in the [EnerO
 | Secret recovery after gateway replacement | Release is approved, the old Edge identity key is rejected, and no secret value is recorded. | TC-COMM-08 |
 | Unauthorized configuration export | Export is denied or restricted. | TC-NFR-12 |
 | Certificate or identity failure | Secure connection fails safely. | TC-NFR-11, TC-COMM-08 |
-| Audit event review | Relevant action, actor, site, and timestamp are recorded. | TC-NFR-13 |
+| Audit event review | Relevant action, actor, site, and timestamp are recorded. | TC-REC-04, TC-NFR-13 |
 | WAN loss | Local safety control continues and remote control is unavailable. | TC-CTRL-01, TC-CMD-03, TC-CMD-06 |
 | Expired or delayed command | Edge rejects the command and nothing is written to the field device. | TC-CMD-02, TC-CMD-04, TC-CMD-05 |
  
@@ -642,6 +642,8 @@ The table links each security test to the corresponding test cases in the [EnerO
 | Diagnostic logging | NFR-13 |
 | Offline continuity | FR-38 to FR-44 |
 | Secret storage, export, and recovery | FR-63, FR-67 |
+| Audit records | FR-72 |
+| Credential replacement and revocation | FR-73 |
 | Remote command expiry and end time | FR-68, FR-69 |
 | Alarm and fault observability | FR-55 to FR-57 |
 | One effective setpoint per controlled Channel per control cycle | FR-26 |

@@ -47,6 +47,7 @@ EnerOS testing shall establish that:
 - Backend ingestion and multi-site monitoring.
 - UI live, historical, alarm, and control views.
 - Configuration export and restore.
+- Backend backup and restore, upgrade and rollback, audit records, credential replacement, and the safe state.
 - Commissioning and operational troubleshooting.
  
 ### 3.2 Out of Scope for Initial MVP Testing
@@ -275,9 +276,9 @@ The table maps each operating-system service to the test cases that verify it. I
 |---|---|
 | Device drivers and hardware abstraction | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-06, TC-NFR-04 |
 | Process scheduler | TC-CTRL-01, TC-CTRL-02, TC-NFR-02, TC-NFR-15 |
-| Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-NFR-10, TC-NFR-14 |
-| Persistent storage and recovery | TC-OFF-01 to TC-OFF-11, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
-| System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-CMD-01 to TC-CMD-08, TC-NFR-11, TC-NFR-12 |
+| Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-REC-06, TC-REC-07, TC-NFR-10, TC-NFR-14 |
+| Persistent storage and recovery | TC-OFF-01 to TC-OFF-11, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-CMD-01 to TC-CMD-08, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12 |
 | Applications | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
 ### 7.9 Remote Commands
@@ -292,6 +293,18 @@ The table maps each operating-system service to the test cases that verify it. I
 | TC-CMD-06 | Disconnect WAN while a remote setpoint is active | The Edge ends the setpoint at its end time and returns to local control without WAN. | FR-38, FR-69 |
 | TC-CMD-07 | Restart the Edge while a remote setpoint is active, and bring it back after the end time | The setpoint is not restored. | FR-69 |
 | TC-CMD-08 | Submit two configuration updates while the site is offline, one of them based on an outdated configuration version, then reconnect WAN | The Edge validates and applies the current update, and rejects the outdated one with a reason. | FR-50 |
+ 
+### 7.10 Recovery, Audit, and Safe State
+ 
+| Test ID | Test | Expected Result | Related Requirements |
+|---|---|---|---|
+| TC-REC-01 | Back up the Backend, restore it to a clean environment, and reconnect an Edge | Telemetry history, the site and Edge directory, user accounts and roles, configuration history, and alarm and audit records match the backup. An Edge identity key revoked before the restore is still rejected, including one revoked after the backup was taken. | FR-70, FR-73 |
+| TC-REC-02 | Upgrade Edge, Backend, and UI to a newer approved release | The configuration and the buffered telemetry are kept. Automatic control resumes only after configuration, communication, and hardware limits are verified. | FR-71 |
+| TC-REC-03 | Make an upgrade fail, then roll back | The previous release and the known-good configuration are active again. A credential revoked before the rollback stays invalid. Automatic control resumes only after verification. | FR-71, FR-73 |
+| TC-REC-04 | Perform each type of action listed in FR-72, including a failed login and a refused action, then try to change an audit record | Each action has a record with the user or system identity, action, site, time, and result. No secret value appears. The change to the audit record is refused. | FR-72 |
+| TC-REC-05 | Replace one credential of each type that EnerOS uses, and revoke an Edge identity key while its Edge is connected | The replacements work and the old credentials do not. The Backend closes the open connection and rejects the old key without a restart. Each change is recorded without the value. | FR-72, FR-73 |
+| TC-REC-06 | Put one asset, then the whole site, into the safe state. Repeat with the WAN disconnected | EnerOS stops automatic control of the selected assets, and each one is in its recorded safe condition. Assets that were not selected stay under control. | FR-74 |
+| TC-REC-07 | Restart the Edge while the safe state is active, then try to end the safe state as an unauthorized user and as an authorized user | The safe state is still active after the restart. The unauthorized attempt is refused. Automatic control resumes only after the authorized user ends the safe state. | FR-74, NFR-12 |
  
 ## 8. Non-Functional Test Areas
  

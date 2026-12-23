@@ -437,6 +437,7 @@ Then stop affected automatic control until verified. Preserve data and escalate 
 | Hardware safety | FR-27 to FR-29 |
 | Commissioning and handover | FR-61 to FR-67 |
 | Remote commands after an outage | FR-68, FR-69 |
+| Safe state (Sections 6.5 and 14) | FR-74 |
 | Logging and observability | NFR-13, NFR-18 |
 | One effective setpoint per controlled Channel per control cycle | FR-26 |
 | Operating-system services (Section 2.4) | SRS Section 2.1 |
@@ -455,6 +456,7 @@ The table links each operations procedure to the test cases in the [EnerOS Test 
 | Controller not dispatching | 6.4 | TC-CTRL-04, TC-CTRL-05, TC-MODE-01 to TC-MODE-05 |
 | Controller conflict or oscillation | 6.5 | TC-CTRL-02, TC-NFR-15 |
 | Hardware safety trip | 6.6 | TC-CTRL-03, TC-CTRL-06, TC-NFR-14 |
+| Go-safe rules | 14 | TC-REC-06, TC-REC-07 |
 | Edge service failure and restart | 6.7, 7.1 | TC-NFR-07 |
 | Restore a configuration | 7.2 | TC-COMM-04 |
 | Recover from WAN outage | 7.3 | TC-OFF-03 to TC-OFF-05, TC-OFF-10, TC-OFF-11, TC-CMD-04, TC-NFR-09 |

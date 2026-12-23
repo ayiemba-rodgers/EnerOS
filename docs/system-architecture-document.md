@@ -581,6 +581,7 @@ EnerOS shall be built on one pinned OpenEMS release for Edge, Backend, and UI: *
 | UI monitoring and control | FR-52 to FR-60 |
 | Commissioning | FR-61 to FR-67 |
 | Remote commands | FR-68, FR-69 |
+| Recovery, audit, and safe state | FR-70 to FR-74 |
 | Resilience and local-first behavior | NFR-01 to NFR-18 |
 | Operating-system services (Section 4.1) | SRS Section 2.1 |
  
