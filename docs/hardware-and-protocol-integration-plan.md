@@ -507,7 +507,7 @@ The integration areas are verified by the following test cases in the EnerOS Tes
 | Polling and telemetry quality | TC-CH-04, TC-CH-07 to TC-CH-09 |
 | Control and setpoints | TC-CTRL-01 to TC-CTRL-06 |
 | Operating modes | TC-MODE-01 to TC-MODE-07 |
-| Offline operation | TC-OFF-01 to TC-OFF-11 |
+| Offline operation | TC-OFF-01 to TC-OFF-14 |
 | Commissioning | TC-COMM-01 to TC-COMM-08 |
 | Safe state | TC-REC-06, TC-REC-07 |
 | Safety and resilience | TC-NFR-01 to TC-NFR-18 |

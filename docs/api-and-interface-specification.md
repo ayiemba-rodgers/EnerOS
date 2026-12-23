@@ -179,6 +179,8 @@ Buffered telemetry operations shall:
 - Return an acknowledgement for each record or sequence only after the Backend has stored it.
 - Preserve unacknowledged records locally and send them again.
 - Store a record that is sent again only once, and acknowledge it again.
+- Acknowledge, without storing it, a record for a Channel and interval that already has a stored record or live values.
+- Run alongside live telemetry, alarms and events, and command traffic without delaying them, within a replay rate limit configurable per site.
  
 After a restore, the Backend shall send each Edge a resend request with the Site ID, the Edge ID, and the time the restored backup started. The Edge shall confirm the request and send again every kept record acknowledged at or after that time. The Backend shall hold the request for an offline Edge until it reconnects.
  
@@ -551,7 +553,7 @@ Backend and Edge shall:
 - Reject or safely recognize duplicate commands.
 - Avoid repeated field writes for acknowledged operations where possible.
 - Preserve the original command result for duplicate lookup.
-- Prevent replayed telemetry from creating unintended duplicate records.
+- Prevent replayed telemetry from creating unintended duplicate records, using the rules in Section 14.3 of the [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md).
  
 ## 15. Offline Interface Behavior
  
@@ -610,13 +612,13 @@ The table links each interface test to the corresponding test cases in the [Ener
 | Reconnect with an unknown command result | Edge reports the original result and the command is not run again. | TC-CMD-04 |
 | Reach setpoint end timestamp | Edge returns the Channel to local control. | TC-CMD-01, TC-CMD-06, TC-CMD-07 |
 | Deliver outdated configuration update | Edge rejects the update with a reason. | TC-CMD-08 |
-| Push buffered telemetry | Backend acknowledges replayed records after storing them. | TC-OFF-04, TC-OFF-10, TC-OFF-11 |
+| Push buffered telemetry | Backend acknowledges replayed records after storing them. | TC-OFF-04, TC-OFF-10 to TC-OFF-12 |
 | Request a resend after a Backend restore | Edge sends again the records acknowledged since the backup, and Backend stores each one once. | TC-REC-08 |
 | Report a lost time range | Backend stores the range and historical charts show a gap. | TC-OFF-09 |
 | Disconnect WAN | UI shows offline state and Edge continues locally. | TC-OFF-01, TC-BACK-04, TC-UI-06 |
 | Export a configuration that holds secrets | Snapshot names the secrets without values, or the export is blocked. | TC-COMM-03 |
 | Submit invalid configuration | Edge rejects with validation reason. | No dedicated test case yet |
-| Replay duplicate telemetry | No unintended duplicate historical record is created. | TC-OFF-10 for records sent again; other cases depend on the duplicate replay reconciliation decision |
+| Replay duplicate telemetry | No unintended duplicate historical record is created. | TC-OFF-10, TC-OFF-13, TC-OFF-14 |
 | Trigger communication alarm | Alarm response contains site, timestamp, and diagnostic context. | TC-UI-03 |
  
 ## 19. Traceability

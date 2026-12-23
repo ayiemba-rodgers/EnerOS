@@ -234,6 +234,9 @@ Test data shall cover:
 | TC-OFF-09 | Record alarms and events, fill the local buffer beyond its capacity while WAN is offline, then reconnect WAN | The oldest records are deleted first, new telemetry is still recorded, and local control continues without interruption. The lost time range is logged, reported to the Backend after reconnection, and shown as a gap in historical charts. All recorded alarms and events are preserved with their original timestamps and reach the Backend after reconnection. | FR-38, FR-39, FR-40, FR-44 |
 | TC-OFF-10 | Interrupt the WAN during replay so that a storage acknowledgement is lost, then reconnect | The Edge keeps the unacknowledged records and sends them again. The Backend stores each record once and acknowledges it. Historical charts show no missing or duplicate values. | FR-41, FR-42 |
 | TC-OFF-11 | Stop the Backend time-series database while the Edge stays connected, then restore it | The Backend does not acknowledge records it has not stored. The Edge keeps them and replays them after the database recovers, leaving no gap in historical charts. | FR-42 |
+| TC-OFF-12 | Build up a large backlog while WAN is offline, reconnect over a limited connection, then raise an alarm and send a remote command during replay | Live telemetry resumes on reconnection, and the alarm and the command are handled without waiting for replay. Buffered records arrive in chronological order, and replay stays within the configured rate limit. | FR-41 |
+| TC-OFF-13 | Replay a record for a Channel and interval that already has a stored record with a different sequence identifier and a different value | The Backend keeps the first stored record, acknowledges the new one, and logs the difference. The Edge does not send the new record again. | FR-42 |
+| TC-OFF-14 | Replay buffered records for a period where some intervals already have live values and others have none | The Backend keeps the live values, stores buffered records only for the intervals with none, and acknowledges every record. Historical charts and exports show no interval twice. | FR-42 |
  
 ### 7.6 Backend and UI
  
@@ -279,7 +282,7 @@ The table maps each operating-system service to the test cases that verify it. I
 | Device drivers and hardware abstraction | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-06, TC-NFR-04 |
 | Process scheduler | TC-CTRL-01, TC-CTRL-02, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-REC-06, TC-REC-07, TC-NFR-10, TC-NFR-14 |
-| Persistent storage and recovery | TC-OFF-01 to TC-OFF-11, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-REC-08, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| Persistent storage and recovery | TC-OFF-01 to TC-OFF-14, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-REC-08, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
 | System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-10, TC-CMD-01 to TC-CMD-08, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12 |
 | Applications | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
