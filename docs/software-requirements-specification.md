@@ -66,7 +66,7 @@ The table maps each operating-system service to the requirements that provide it
 | Process scheduler | Scheduler that ranks Controllers and resolves conflicts into one effective setpoint | FR-23 to FR-26, FR-28, NFR-02, NFR-15 |
 | Memory and resource protection | Hardware limits enforced before field writes; stale or invalid data never treated as live; safe state for controlled assets | FR-19, FR-20, FR-27, FR-29, FR-74, NFR-10, NFR-14 |
 | Persistent storage and recovery | Local storage of configuration, schedules, and telemetry; offline operation and replay; Backend backup, upgrade, and rollback | FR-38 to FR-44, FR-63, FR-70, FR-71, NFR-03, NFR-07 |
-| System interfaces | Backend, UI, and configuration interfaces; secure and authorized remote changes; expiry of remote commands; audit records and credential replacement | FR-45 to FR-60, FR-68, FR-69, FR-72, FR-73, NFR-11, NFR-12 |
+| System interfaces | Backend, UI, and configuration interfaces; secure and authorized remote changes; expiry of remote commands; audit records and credential replacement; telemetry history export | FR-45 to FR-60, FR-68, FR-69, FR-72, FR-73, FR-75, NFR-11, NFR-12 |
 | Applications | Controllers for self-consumption, peak limiting, backup coordination, and time-of-use scheduling | FR-30 to FR-37, NFR-06 |
 
 ## 3. Users and Roles
@@ -203,6 +203,9 @@ EnerOS UI / Backend
 | FR-58 | EnerOS UI shall permit authorized users to change supported setpoints and operating modes. | Authorized and unauthorized action test. |
 | FR-59 | EnerOS UI shall permit authorized users to view and manage configured Time-of-Use schedules. | Schedule update test. |
 | FR-60 | EnerOS UI shall indicate whether a site is currently reachable. | Disconnect/reconnect test. |
+| FR-75 | EnerOS UI shall permit a user to export the telemetry history of an assigned site for a selected period as an Excel file. Missing values shall never be shown as zero. | History export test. |
+
+The MVP shall use the history export of the pinned OpenEMS release for FR-75. The [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md) defines its content and accepted limits.
 
 ### 5.9 Configuration and Commissioning
 
@@ -231,7 +234,7 @@ A remote command is a setpoint or operating mode change sent to EnerOS Edge thro
 |---|---|---|
 | FR-70 | EnerOS shall support backup and restore of Backend data: telemetry history, the site and Edge directory, user accounts and roles, configuration history, and alarm and audit records. Backup and restore of the Edge configuration are covered by FR-63. | Backend backup and restore test. |
 | FR-71 | EnerOS shall support a controlled upgrade of Edge, Backend, and UI, and a rollback to the previous release and the known-good configuration when an upgrade fails. After an upgrade or a rollback, automatic control shall resume only after configuration, communication, and hardware limits are verified. | Upgrade and rollback tests. |
-| FR-72 | EnerOS shall keep an audit record of logins, refused actions, configuration changes and exports, remote commands, and changes to roles and credentials. Each record shall state who acted, what was done, the site, the time, and the result, shall never contain a secret value, and shall be protected from modification. | Audit record review. |
+| FR-72 | EnerOS shall keep an audit record of logins, refused actions, configuration changes, configuration exports, remote commands, and changes to roles and credentials. Each record shall state who acted, what was done, the site, the time, and the result, shall never contain a secret value, and shall be protected from modification. | Audit record review. |
 | FR-73 | EnerOS shall allow an authorized user to replace or revoke each credential it uses. EnerOS Backend shall reject a replaced or revoked Edge identity key immediately. A restore or rollback shall not make a revoked credential valid again. | Credential replacement and revocation tests. |
 | FR-74 | EnerOS shall allow an authorized user to put a controlled asset, or all controlled assets of a site, into a safe state, with or without the WAN. In the safe state, EnerOS shall stop automatic control of the asset and leave it in the safe condition recorded for that asset. Automatic control shall resume only when an authorized user ends the safe state. | Safe state tests with and without WAN. |
 
@@ -270,6 +273,7 @@ Where a numerical target is not yet available in the knowledge base, the require
 - Standardized telemetry and control Channels.
 - Local self-consumption, peak limiting, basic backup coordination, and ToU schedules.
 - Live and historical monitoring.
+- Telemetry history export.
 - Basic communication and threshold alarms.
 - Persistent local buffering and post-reconnection synchronization.
 - Site commissioning and handover workflows.

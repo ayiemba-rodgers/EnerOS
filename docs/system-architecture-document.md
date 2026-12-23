@@ -278,7 +278,7 @@ A suitable logical decomposition is:
 | Site Service | Represents site, asset, component, and channel state. |
 | Alert Service | Evaluates communication and threshold conditions. |
 | Configuration Service | Stores and forwards remote configuration. |
-| History Service | Provides historical time-series queries. |
+| History Service | Provides historical time-series queries and the telemetry history export. |
 | UI/API Service | Provides web and mobile data access. |
 | Audit and Diagnostics | Records important configuration and system events. |
  
@@ -295,6 +295,7 @@ The UI shall:
 - Display live site power flows.
 - Display equipment status and communication state.
 - Display historical Channel data.
+- Export telemetry history.
 - Display alarms and threshold states.
 - Present active operating modes and schedules.
 - Provide approved configuration workflows.
@@ -578,7 +579,7 @@ EnerOS shall be built on one pinned OpenEMS release for Edge, Backend, and UI: *
 | Controller and Scheduler behavior | FR-23 to FR-37 |
 | Offline operation and buffering | FR-38 to FR-44 |
 | Backend aggregation | FR-45 to FR-51 |
-| UI monitoring and control | FR-52 to FR-60 |
+| UI monitoring and control | FR-52 to FR-60, FR-75 |
 | Commissioning | FR-61 to FR-67 |
 | Remote commands | FR-68, FR-69 |
 | Recovery, audit, and safe state | FR-70 to FR-74 |

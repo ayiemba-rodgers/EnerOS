@@ -276,6 +276,14 @@ The response shall contain:
 - Quality metadata.
 - Missing or communication-gap state.
  
+The UI shall request a telemetry history export using:
+ 
+- Site and Edge ID.
+- Start date and end date.
+- Timezone.
+ 
+The MVP shall use the OpenEMS request `queryHistoricTimeseriesExportXlxs`. The Backend shall check that the site is assigned to the user, then return the Excel file. The [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md), Section 16.1, defines the content and accepted limits.
+ 
 ### 7.4 Alarm Operations
  
 The UI shall support:
@@ -591,6 +599,7 @@ The table links each interface test to the corresponding test cases in the [Ener
 |---|---|---|
 | Read live Channel | UI receives value, timestamp, unit, and quality. | TC-BACK-02, TC-BACK-07, TC-UI-01 |
 | Read historical Channel | Backend returns records for the requested period. | TC-BACK-03, TC-UI-02 |
+| Export telemetry history | Backend returns an Excel file for an assigned site and refuses an unassigned site. | TC-UI-10 |
 | Submit authorized setpoint | Command reaches Edge and returns applied state. | TC-UI-04, TC-CH-05 |
 | Submit unauthorized setpoint | Backend rejects the command. | TC-UI-05, TC-NFR-12 |
 | Submit limit-exceeding setpoint | Edge returns limited or rejected state. | TC-CTRL-03, TC-NFR-14 |
@@ -616,7 +625,7 @@ The table links each interface test to the corresponding test cases in the [Ener
 | Control interface | FR-23 to FR-37 |
 | Offline transport | FR-38 to FR-44 |
 | Backend interface | FR-45 to FR-51 |
-| UI interface | FR-52 to FR-60 |
+| UI interface | FR-52 to FR-60, FR-75 |
 | Configuration interface | FR-61 to FR-67 |
 | Command expiry and end time | FR-68, FR-69 |
 | Audit, credential, and safe state operations | FR-72 to FR-74 |

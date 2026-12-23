@@ -64,6 +64,7 @@ The table maps each operating-system service to the release areas of this plan t
 - WAN failover and local telemetry buffering.
 - Backend multi-site telemetry aggregation.
 - UI live power flow and historical monitoring.
+- Telemetry history export.
 - Basic communication and threshold alarms.
 - Commissioning and handover workflow.
 - Configuration export and known-good backup.
@@ -431,7 +432,7 @@ Transition to Phase 2 shall require:
 |---|---|
 | Gate 0: scope and requirements baseline | Full SRS |
 | Gate 2: hardware compatibility | FR-01 to FR-16 |
-| Gates 3 and 4: implementation and system test | FR-01 to FR-74, NFR-01 to NFR-18 |
+| Gates 3 and 4: implementation and system test | FR-01 to FR-75, NFR-01 to NFR-18 |
 | Gate 5: pilot commissioning | FR-61 to FR-67, FR-74 |
 | Gate 6: offline and recovery | FR-38 to FR-44, FR-63, FR-68 to FR-71, NFR-03, NFR-07, NFR-09 |
 | Gate 7: operational readiness | FR-55 to FR-57, FR-66, FR-67, NFR-17, NFR-18 |

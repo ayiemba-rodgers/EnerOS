@@ -98,7 +98,8 @@ An unexpected value shall be compared with physical site readings before it is u
 2. Select relevant Channels.
 3. Check for communication gaps or invalid data.
 4. Confirm sign and unit conventions.
-5. Export or record abnormal periods if needed.
+5. Export the period as an Excel file from the history page in a web browser, if needed.
+6. Record abnormal periods. The export does not show data quality states, so note invalid data separately.
  
 ### 4.3 Respond to an Alarm
  
@@ -431,6 +432,7 @@ Then stop affected automatic control until verified. Preserve data and escalate 
 | Operations Area | SRS Requirements |
 |---|---|
 | Monitoring and diagnostics | FR-55 to FR-57 |
+| Historical performance review (Section 4.2) | FR-56, FR-75 |
 | Offline operation | FR-38 to FR-44 |
 | Communication loss | FR-09, FR-19 |
 | Controller operation | FR-23 to FR-37 |
@@ -449,7 +451,7 @@ The table links each operations procedure to the test cases in the [EnerOS Test 
 | Operations procedure | Section | Test Plan Cases |
 |---|---|---|
 | Daily monitoring and alarm response | 3, 4.1, 4.3 | TC-UI-01, TC-UI-03, TC-BACK-05, TC-NFR-17 |
-| Historical performance review | 4.2 | TC-UI-02, TC-BACK-03 |
+| Historical performance review | 4.2 | TC-UI-02, TC-UI-10, TC-BACK-03 |
 | Device communication loss | 6.1 | TC-FDI-09, TC-CH-04 |
 | Telemetry mismatch or inverted signs | 6.2 | TC-CH-01 to TC-CH-03, TC-COMM-05 |
 | Site offline in Backend | 6.3 | TC-BACK-04, TC-OFF-01, TC-OFF-03, TC-UI-06, TC-CH-08 |
