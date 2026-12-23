@@ -216,7 +216,7 @@ Test data shall cover:
 | TC-MODE-03 | Grid demand reaches peak limit | Peak-limit Controller requests a safe corrective setpoint. | FR-32 |
 | TC-MODE-04 | Grid loss is simulated | Backup coordination enters the configured outage state. | FR-33, FR-34 |
 | TC-MODE-05 | Generator start condition occurs | Generator rule executes only within configured limits. | FR-34 |
-| TC-MODE-06 | ToU period changes | Active schedule switches at the configured period. | FR-35, FR-37 |
+| TC-MODE-06 | ToU period changes at a site whose timezone is not UTC. Repeat across a daylight saving change, using a simulated clock and a timezone that has one | Active schedule switches at the configured period in the site timezone, including after the daylight saving change. | FR-35, FR-37 |
 | TC-MODE-07 | ToU schedule is reconfigured | New schedule applies locally after validation. | FR-36, FR-37 |
  
 ### 7.5 Offline Operation and Replay
@@ -250,7 +250,7 @@ Test data shall cover:
 | TC-BACK-06 | Send remote schedule update | Target Edge applies the update and acknowledges it. | FR-50 |
 | TC-BACK-07 | Request live and historical data from the UI through the Backend | Backend serves current and historical values to the UI end to end. | FR-51 |
 | TC-UI-01 | Open live power-flow view | Solar, grid, battery, load, and generator values match site state. | FR-54 |
-| TC-UI-02 | Open historical chart | Selected Channel and period display correctly. | FR-56 |
+| TC-UI-02 | Open historical chart on a device set to a different timezone from the site. Then select another timezone | Selected Channel and period display correctly. Times and daily totals use the site timezone by default, then the selected one, and the UI names the timezone in use. | FR-56 |
 | TC-UI-03 | Trigger communication alarm | Alarm state is visible and actionable. | FR-55, FR-57 |
 | TC-UI-04 | Submit authorized setpoint | Setpoint reaches Edge and returns state. | FR-58 |
 | TC-UI-05 | Submit unauthorized setpoint | Change is rejected or not exposed. | NFR-12 |
@@ -258,7 +258,7 @@ Test data shall cover:
 | TC-UI-07 | Open live site data in a supported web browser | Live site data is accessible and current in the browser. | FR-52, NFR-16 |
 | TC-UI-08 | Open live and historical data on a mobile device | Live and historical data are accessible and usable on a mobile viewport. | FR-53, NFR-16 |
 | TC-UI-09 | View and manage Time-of-Use schedules as an authorized user | Configured schedules are displayed and an authorized change is applied; an unauthorized user cannot change them. | FR-59, NFR-12 |
-| TC-UI-10 | Export the history of an assigned site for a period with a known communication gap, once with each role. Then request an export for a site that is not assigned to the user | Each role receives an Excel file for the selected site and period. Its values match the stored history, and the gap is marked as missing or left out, never shown as zero. The export for the unassigned site is refused. | FR-75, NFR-12 |
+| TC-UI-10 | Export the history of an assigned site for a period with a known communication gap, once with each role. Then request an export for a site that is not assigned to the user | Each role receives an Excel file for the selected site and period. Its values match the stored history, its times are in the site timezone, and the gap is marked as missing or left out, never shown as zero. The export for the unassigned site is refused. | FR-75, NFR-12 |
  
 ### 7.7 Commissioning and Handover
  
@@ -329,7 +329,7 @@ The table maps each operating-system service to the test cases that verify it. I
 | TC-NFR-05 | Deploy a similar site template | Configuration reuse works with site-specific values. | NFR-05 |
 | TC-NFR-06 | Add a modular Component | Core system remains operational. | NFR-06 |
 | TC-NFR-07 | Restart Edge with buffered data | Stored configuration and records recover safely. | NFR-07 |
-| TC-NFR-08 | Compare system time and telemetry timestamps | Time values remain synchronized and accurate. | NFR-08 |
+| TC-NFR-08 | Compare system time and telemetry timestamps, and inspect stored and exchanged timestamps | Time values remain synchronized and accurate. Stored and exchanged timestamps are in UTC. | NFR-08 |
 | TC-NFR-09 | Query data after reconnection | Backend retains historical records. | NFR-09 |
 | TC-NFR-10 | Introduce stale telemetry | UI does not present stale values as live current values. | NFR-10 |
 | TC-NFR-11 | Inspect transport and credentials. Try an unencrypted connection to Backend, and a connection with an invalid certificate | Telemetry and configuration use secure connections and protected credentials. The unencrypted connection and the invalid certificate are refused. | NFR-11 |

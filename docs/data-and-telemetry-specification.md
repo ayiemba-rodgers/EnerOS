@@ -151,6 +151,29 @@ EnerOS shall synchronize Edge system time through NTP.
  
 The data model shall distinguish source time from storage time to prevent replayed historical telemetry from appearing as newly measured live data.
  
+### 6.1 Time Format and Site Timezone
+ 
+EnerOS shall store and exchange every timestamp in UTC. Where a timestamp is text, it shall use ISO 8601 with a `Z`, such as `2026-12-23T17:16:00Z`.
+ 
+Each site shall have one site timezone, set during commissioning. It shall be a named timezone from the IANA time zone database, such as `Africa/Nairobi`, not a fixed offset such as `+03:00`.
+ 
+| Item | Timezone |
+|---|---|
+| Stored telemetry, alarms, events, and audit records | UTC |
+| Timestamps in interfaces, commands, and configuration records | UTC |
+| Time-of-Use periods and other operating schedules | Site timezone |
+| Start and end of a day, week, month, or year, for schedules and energy totals | Site timezone |
+| Times shown in the UI | Site timezone by default |
+| Dates and times in a telemetry history export | Site timezone by default |
+ 
+Schedules and totals shall follow any daylight saving changes of the site timezone, so a day can last 23 or 25 hours. Command expiry, setpoint end times, and buffer intervals are measured in elapsed time and shall not be affected by them.
+ 
+The UI shall show which timezone it is using. A user may choose another timezone for historical charts and exports. That choice shall change only what the user sees or exports, never stored records or schedules.
+ 
+A change of the site timezone shall be a configuration change. It shall apply to schedules from the moment it is activated and shall not change stored timestamps.
+ 
+In the pinned OpenEMS release, Edge schedules follow the timezone of the Edge operating system, not the timezone stored in the OpenEMS site settings. The Edge operating system shall therefore use the site timezone, and both values shall match. The Backend server shall use UTC.
+ 
 ## 7. Sign Conventions
  
 EnerOS shall use the OpenEMS sign convention:
@@ -178,7 +201,7 @@ EnerOS shall standardize units for each Channel category.
 | Frequency | Hz |
 | State of charge | % |
 | Temperature | Celsius, where supported |
-| Time | ISO-compatible timestamp representation |
+| Time | UTC timestamp, as defined in Section 6.1 |
  
 Alternative source units shall be converted during telemetry normalization.
  
@@ -479,6 +502,7 @@ The following limits are accepted for the MVP:
 - Users cannot select Channels or the interval.
 - Generator meters have no column of their own.
 - Data quality states, such as stale or invalid, are not shown.
+- The file does not name the timezone of its dates and times. The UI shall show it when the user requests the export.
 - The export works in a web browser, but not in the OpenEMS mobile app.
 - A site with an OpenEMS Time-of-Use tariff component also needs the OpenEMS Time-of-Use tariff Controller. Without it, the export is expected to fail.
 - Invalid or stale values shall not be presented as valid measurements.
@@ -490,6 +514,7 @@ Configuration data shall include:
  
 - Site identifier.
 - Edge identifier.
+- Site timezone.
 - Component and Channel configuration.
 - Device and protocol profile.
 - Scaling and sign mapping.
@@ -529,7 +554,7 @@ The UI shall support:
 - Power-flow presentation.
 - Alarm state.
 - Gap and stale-state presentation.
-- Time period and timezone selection.
+- Time period and timezone selection, with the site timezone as the default.
 - Site and Edge selection.
  
 ## 20. Data Security
@@ -604,6 +629,7 @@ The table links each telemetry test to the corresponding test cases in the EnerO
 | Live data during replay | Live telemetry resumes on reconnection and is not delayed by the backlog. | TC-OFF-12 |
 | Resend after a Backend restore | Telemetry stored since the backup is recovered from Edge without gaps or duplicates. | TC-REC-08 |
 | Historical gap | UI indicates missing or unavailable data. | TC-OFF-05 |
+| Site timezone | Schedules, charts, and exports use site time, while stored timestamps stay in UTC. | TC-MODE-06, TC-UI-02, TC-UI-10, TC-NFR-08 |
 | Telemetry history export | File matches the stored history and does not show missing values as zero. | TC-UI-10 |
 | Live stale value | UI does not present stale values as current. | TC-NFR-10, TC-UI-06 |
 | Duplicate replay | Existing records are reconciled without unexpected duplication. | TC-OFF-10, TC-OFF-13, TC-OFF-14 |
@@ -637,7 +663,7 @@ The following data decisions shall be completed during implementation:
 - Backend aggregation and downsampling rules.
 - Quality state of a buffer interval that has both valid and invalid readings.
 - Default replay rate limit.
-- Timezone display behavior.
+- Method for showing site time in the UI and using it for historical queries and exports, because the UI of the pinned OpenEMS release always uses the timezone of the browser.
 - Per-site sampling and storage configuration.
  
 ## 26. Data Specification Summary

@@ -274,6 +274,7 @@ The UI shall request historical values using:
 - Channel name.
 - Start timestamp.
 - End timestamp.
+- Timezone, where the request uses calendar dates or totals.
 - Optional aggregation or sampling parameters.
  
 The response shall contain:
@@ -288,7 +289,7 @@ The UI shall request a telemetry history export using:
  
 - Site and Edge ID.
 - Start date and end date.
-- Timezone.
+- Timezone, with the site timezone as the default.
  
 The MVP shall use the OpenEMS request `queryHistoricTimeseriesExportXlxs`. The Backend shall check that the site is assigned to the user, then return the Excel file. The [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md), Section 16.1, defines the content and accepted limits.
  
@@ -431,6 +432,7 @@ A configuration package shall identify:
  
 - Site.
 - Edge.
+- Site timezone.
 - Configuration version.
 - Asset inventory.
 - Bridge definitions.
@@ -586,9 +588,11 @@ Interface error responses shall contain:
  
 ### 13.1 Timestamp Format
  
-EnerOS interfaces shall use an unambiguous timestamp representation consistent with system configuration.
+All timestamps in EnerOS interfaces shall be in UTC. Text timestamps shall use ISO 8601 with a `Z`, such as `2026-12-23T17:16:00Z`.
  
-The backend shall preserve timezone context or use UTC with explicit conversion in UI presentation.
+Where a request uses calendar dates or asks for daily, weekly, monthly, or yearly totals, it shall also name the timezone, such as `Africa/Nairobi`. The site timezone shall be the default.
+ 
+The UI shall convert timestamps for display. The rules are defined in the [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md), Section 6.1.
  
 ### 13.2 Numeric Values
  
