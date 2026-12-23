@@ -381,16 +381,47 @@ A command response shall include:
  
 Commands shall use explicit states:
  
-- `PENDING`: Sent but not acknowledged.
-- `VALIDATED`: Backend accepted and delivered.
+- `PENDING`: Backend sent the command and has no reply from Edge yet.
+- `VALIDATED`: Edge accepted the command but has not applied it yet.
 - `APPLIED`: Edge applied the requested command.
 - `REJECTED`: Edge or Backend rejected the command.
 - `LIMITED`: Edge applied an allowed hardware-boundary value rather than the requested value.
 - `EXPIRED`: The command reached its expiry timestamp before Edge accepted it.
-- `OFFLINE`: Edge could not acknowledge due to loss of connectivity, so the result is unknown.
-- `ENDED`: An applied setpoint reached its end timestamp and Edge returned the Channel to local control.
+- `UNKNOWN`: The connection was lost before Edge reported the result.
+- `ENDED`: An applied or limited setpoint reached its end timestamp and Edge returned the Channel to local control.
  
-After reconnection, Edge shall report the actual result of each command shown as `OFFLINE`. If Edge has no record of the command, Backend shall set it to `EXPIRED`.
+After reconnection, Edge shall report the actual result of each command shown as `UNKNOWN`. If Edge has no record of the command, Backend shall set it to `EXPIRED`.
+ 
+`UNKNOWN` describes one command. It is separate from the online or offline state of the site.
+ 
+Only these transitions are allowed:
+ 
+```text
+Backend check
+  -> PENDING     Backend sent the command
+  -> REJECTED    Backend refused the command, and nothing was sent
+ 
+PENDING
+  -> VALIDATED   Edge accepted the command
+  -> REJECTED    Edge refused the command
+  -> EXPIRED     The expiry timestamp passed before Edge accepted the command
+  -> UNKNOWN     The connection was lost before Edge replied
+ 
+VALIDATED
+  -> APPLIED     Edge applied the requested value or mode
+  -> LIMITED     Edge applied an allowed hardware-boundary value
+  -> REJECTED    Scheduler or Controller state prevented the command
+  -> UNKNOWN     The connection was lost before Edge reported the result
+ 
+UNKNOWN
+  -> APPLIED, LIMITED, REJECTED, EXPIRED, or ENDED
+                 Actual result after reconnection
+ 
+APPLIED or LIMITED
+  -> ENDED       A setpoint reached its end timestamp
+```
+ 
+`REJECTED`, `EXPIRED`, and `ENDED` are final. `APPLIED` and `LIMITED` are final for operating mode changes.
  
 ## 9. Configuration Interface
  
@@ -413,16 +444,38 @@ A configuration package shall identify:
  
 ### 9.2 Configuration Update States
  
-- `PENDING_VALIDATION`
-- `VALID`
-- `INVALID`
-- `DELIVERED`
-- `ACTIVATING`
-- `ACTIVE`
-- `REJECTED`
-- `SUPERSEDED`
+- `PENDING_VALIDATION`: The update was submitted, and Backend has not finished validating it.
+- `VALID`: Backend validated the update, and it waits for delivery.
+- `INVALID`: Backend validation failed, and the update was not sent.
+- `DELIVERED`: Edge received the update and has not finished its own checks.
+- `ACTIVATING`: The update passed the Edge checks and is being applied.
+- `ACTIVE`: Edge applied the update as a new configuration version.
+- `REJECTED`: Edge refused the update or could not apply it, for any reason other than an outdated version.
+- `SUPERSEDED`: Edge did not apply the update, because the version it is based on is no longer active.
  
-`SUPERSEDED` means that the update was not applied, because the version it is based on is no longer active. `REJECTED` means that the Edge refused the update for any other reason. Both are final, and neither update shall be sent again automatically.
+Only these transitions are allowed:
+ 
+```text
+PENDING_VALIDATION
+  -> VALID         Backend validation passed
+  -> INVALID       Backend validation failed
+ 
+VALID
+  -> DELIVERED     Edge received the update
+ 
+DELIVERED
+  -> ACTIVATING    The update passed the Edge checks
+  -> REJECTED      Edge refused the update
+  -> SUPERSEDED    The version it is based on is no longer active
+ 
+ACTIVATING
+  -> ACTIVE        Edge applied the update as a new version
+  -> REJECTED      Edge could not apply the update, and the previous version stays active
+```
+ 
+`INVALID`, `ACTIVE`, `REJECTED`, and `SUPERSEDED` are final. An update that was not applied shall not be sent again automatically.
+ 
+These states describe an update, not the configuration of the site. An update stays `ACTIVE` after a later change replaces its version. The version currently in force is the active configuration version that Edge reports, as described in Section 6.4.
  
 ### 9.3 Configuration Snapshot
  

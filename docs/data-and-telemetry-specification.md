@@ -248,11 +248,20 @@ An `INVALID` value shall mean:
  
 ### 10.4 Communication Failed
  
-A `COMMUNICATION_FAILED` value shall mean that the source Bridge or Device could not be reached or decoded.
+A `COMMUNICATION_FAILED` value shall mean that the source Bridge or Device could not be reached. A value that is received but cannot be decoded is `INVALID`.
  
 ### 10.5 Unavailable
  
 An `UNAVAILABLE` value shall mean that the asset or firmware does not expose the Channel or the Channel is not configured for the site.
+ 
+### 10.6 Quality and Communication State
+ 
+A telemetry record carries both a quality state and a communication state:
+ 
+- `quality` describes the value: whether it can be used, and if not, why.
+- `communicationState` describes the source device: whether it can be reached.
+ 
+A device can be reachable while one of its values is `STALE` or `INVALID`. If the device cannot be reached, the quality of its Channels shall be `COMMUNICATION_FAILED`, even if the last value is also older than the update threshold.
  
 ## 11. Live Data State
  
@@ -585,8 +594,8 @@ The table links each telemetry test to the corresponding test cases in the EnerO
 |---|---|---|
 | Sign conversion | Grid and battery signs match the physical direction. | TC-CH-01, TC-CH-02, TC-COMM-05 |
 | Unit conversion | UI values use the standardized unit. | TC-CH-03 |
-| Invalid source value | Channel becomes invalid or unavailable. | TC-CH-04 |
-| Communication loss | Channel becomes stale or communication failed. | TC-FDI-09, TC-CH-04 |
+| Invalid source value | Channel becomes invalid. | TC-CH-04 |
+| Communication loss | Channel becomes communication failed. | TC-FDI-09, TC-CH-04 |
 | Offline buffering | Records remain stored with original timestamps. | TC-OFF-02 |
 | Buffer thresholds | The warning and the high-severity alarm are raised at the configured thresholds. | TC-OFF-08 |
 | Buffer overflow | Oldest records are deleted first, and the lost time range is logged, reported, and shown as a gap. Alarms and events are preserved. | TC-OFF-09 |

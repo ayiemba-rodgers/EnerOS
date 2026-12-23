@@ -178,7 +178,7 @@ Test data shall cover:
 | TC-FDI-06 | Test Modbus RTU communication | Serial polling completes with valid register mapping. | FR-05 |
 | TC-FDI-07 | Test SunSpec communication | Supported SunSpec data maps to Channels. | FR-06 |
 | TC-FDI-08 | Test CAN communication | CAN telemetry and commands operate on supported hardware. | FR-07 |
-| TC-FDI-09 | Disconnect a field device | Communication state changes and stale Channels are identified. | FR-09, FR-19 |
+| TC-FDI-09 | Disconnect a field device | Communication state changes, and the Channels of the device become communication failed. | FR-09, FR-19 |
 | TC-FDI-10 | Test an applicable vendor API integration | Vendor API data maps to Channels and supported commands are accepted by the device. | FR-08 |
 | TC-FDI-11 | Configure a field protocol and register mapping in an Edge component | The configured mapping is applied and the resulting Channel values match the source device values. | FR-10 |
  
