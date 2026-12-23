@@ -378,7 +378,7 @@ EnerOS shall detect:
  
 Upon failure:
  
-- Mark affected Channels stale or unavailable.
+- Mark affected Channels `COMMUNICATION_FAILED` if the device cannot be reached, `INVALID` if a value is received but cannot be decoded, and `STALE` if the last value is older than the configured update threshold.
 - Mark the communication status.
 - Record the event in logs.
 - Prevent unsafe dispatch based on the failed Channel.

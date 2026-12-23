@@ -88,7 +88,7 @@ Each control cycle shall perform the following ordered operations:
 1. Read configured Bridge and Device values.
 2. Apply scaling, sign, unit, and quality handling.
 3. Update standardized Channels.
-4. Mark stale or unavailable Channels.
+4. Mark Channels whose value is stale, invalid, or cannot be read.
 5. Evaluate active safety and hardware conditions.
 6. Execute the Scheduler.
 7. Execute Controllers in priority order.
@@ -100,15 +100,35 @@ Each control cycle shall perform the following ordered operations:
  
 ### 3.3 Cycle State
  
-Each cycle shall expose a state sufficient for local diagnosis:
+Each cycle shall expose one state sufficient for local diagnosis:
  
 - `RUNNING`: Cycle completed normally.
-- `DEGRADED`: One or more devices or Channels are unavailable.
+- `DEGRADED`: One or more devices cannot be reached, or one or more configured Channels have no valid value.
 - `SAFE_LIMITED`: Control is limited by configured boundaries or fallback behavior.
 - `FAULT`: A persistent hardware or service fault requires escalation.
-- `OFF`: Controller or operating mode is disabled.
  
-Exact controller state names may use available OpenEMS state values, but EnerOS shall expose equivalent meaning to operators.
+If more than one state applies, the cycle shall report the most severe one, in this order: `FAULT`, `SAFE_LIMITED`, `DEGRADED`, `RUNNING`.
+ 
+A Controller that is switched off does not change the cycle state. Off is a Controller mode, described in Section 7.1.
+ 
+Exact cycle and Controller state names may use available OpenEMS state values, but EnerOS shall expose equivalent meaning to operators.
+ 
+### 3.4 State Models
+ 
+EnerOS uses several state models. Each one describes a different thing, and none shall be used in place of another.
+ 
+| State model | What it describes | Values | Defined in |
+|---|---|---|---|
+| Cycle state | Health of the Edge control cycle | `RUNNING`, `DEGRADED`, `SAFE_LIMITED`, `FAULT` | Section 3.3 |
+| Controller mode | How a Controller is set to operate | Automatic, manual, off | Section 7.1 |
+| Controller active state | Whether the setpoint of a Controller is the one in effect | Active, not active | Section 7.1 |
+| Channel quality | Whether one value can be used | `VALID`, `STALE`, `INVALID`, `COMMUNICATION_FAILED`, `UNAVAILABLE` | Section 4.3 |
+| Communication state | Whether the source device can be reached | Reported for each device | [Data and Telemetry Specification](data-and-telemetry-specification.md), Section 10.6 |
+| Site connection state | Whether the Edge is connected to the Backend | Online, offline | [API and Interface Specification](api-and-interface-specification.md), Section 6.5 |
+| Command state | Progress and result of one remote command | `PENDING`, `VALIDATED`, `APPLIED`, `LIMITED`, `REJECTED`, `EXPIRED`, `UNKNOWN`, `ENDED` | [API and Interface Specification](api-and-interface-specification.md), Section 8.5 |
+| Configuration update state | Progress and result of one remote configuration update | `PENDING_VALIDATION`, `VALID`, `INVALID`, `DELIVERED`, `ACTIVATING`, `ACTIVE`, `REJECTED`, `SUPERSEDED` | [API and Interface Specification](api-and-interface-specification.md), Section 9.2 |
+ 
+`VALID` and `INVALID` appear in two models. Interfaces and logs shall always name the state model together with the value.
  
 ## 4. Channel Design
  
@@ -143,8 +163,8 @@ Channels shall support the following quality states:
  
 - `VALID`: Value was read and validated.
 - `STALE`: Value is older than the configured update threshold.
-- `INVALID`: Value could not be scaled or validated.
-- `COMMUNICATION_FAILED`: Source communication is unavailable.
+- `INVALID`: Value was received but could not be decoded, scaled, or validated.
+- `COMMUNICATION_FAILED`: Source device could not be reached.
 - `UNAVAILABLE`: Channel is not configured or supported by the asset.
  
 ### 4.4 Sign Convention
@@ -282,6 +302,8 @@ Every Controller is an application on the operating layer and shall expose:
 - Limit state.
 - Reason or diagnostic status.
  
+Automatic, manual, and off are modes, and a Controller has exactly one mode at a time. Active means that the setpoint requested by the Controller is the effective setpoint for its Channel in the current control cycle. A Controller can be in automatic mode without being active, for example when a Controller with higher priority sets the Channel. A Controller that is off is never active.
+ 
 Every Controller shall calculate only requested setpoints. It shall not directly bypass the Scheduler or hardware boundary mechanism.
  
 ### 7.2 Self-Consumption Controller
@@ -408,7 +430,7 @@ Before publishing a telemetry value, EnerOS shall validate:
  
 When a telemetry update is stale:
  
-- Channel quality shall become `STALE` or `COMMUNICATION_FAILED`.
+- Channel quality shall become `COMMUNICATION_FAILED` if the source device cannot be reached, and `STALE` otherwise.
 - The UI shall receive the relevant communication state.
 - Controllers shall use fallback behavior or fail safely when required telemetry is unavailable.
 - The system shall not assume stale values represent current conditions.
@@ -626,7 +648,7 @@ While a remote setpoint is active, the Edge shall:
  
 Hardware limits and higher-priority safety Controllers shall apply throughout.
  
-If the connection is lost before the Edge replies, the result is unknown. The Edge shall record each command result as a control event (Section 10.5) and report it after reconnection, without running the command again. If the Edge has no record of the command, the Backend shall mark it expired.
+If the connection is lost before the Edge reports the result, the Backend shall mark the command `UNKNOWN`. The Edge shall record each command result as a control event (Section 10.5) and report it after reconnection, without running the command again. If the Edge has no record of the command, the Backend shall mark it `EXPIRED`. The [EnerOS API and Interface Specification](api-and-interface-specification.md), Section 8.5, defines the command states and their allowed transitions.
  
 ## 12. UI Design
  
