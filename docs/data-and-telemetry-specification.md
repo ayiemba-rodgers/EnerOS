@@ -362,6 +362,8 @@ Alarms and events shall be stored on the Edge separately from buffered telemetry
  
 Replayed records shall be sent in chronological order and shall preserve their original measurement timestamps.
  
+Live telemetry, alarms and events, and command traffic shall resume as soon as Edge reconnects and shall not wait for replay. Replay shall run alongside them, using only the connection capacity they leave free. The replay rate limit shall be configurable per site.
+ 
 ### 14.2 Replay Acknowledgement
  
 Backend shall acknowledge a buffered record only after its time-series database confirms the record is stored. Edge shall remove acknowledged records from the replay queue, keep them in the buffer as defined in Section 14.5, and retain unacknowledged records.
@@ -373,9 +375,22 @@ A successful send shall not count as an acknowledgement. If an acknowledgement i
 After reconnection:
  
 - Buffered records shall be reconciled into the historical data set.
-- Live records shall resume normally.
+- Live records shall resume immediately, as defined in Section 14.1.
 - Historical charts shall show recovered data at its original timestamp.
-- A replayed record shall not replace an already stored record unless reconciliation rules are explicitly defined.
+- A replayed record shall not replace an already stored record or live value.
+ 
+Backend shall apply these rules to each replayed record:
+ 
+| Case | Backend action |
+|---|---|
+| The same record is sent again, with the same identifiers, measurement timestamp and sequence identifier. | Store it only once and acknowledge it again. |
+| A record exists for the same Channel and interval, but with a different sequence identifier. | Keep the first stored record, acknowledge the new one, and log the difference if the values differ. |
+| Live values are already stored for the same Channel and interval. | Keep the live values and acknowledge the replayed record without storing it. |
+| Nothing is stored for that Channel and interval. | Store the replayed record and acknowledge it. |
+ 
+Backend shall acknowledge a record it does not store only after its time-series database confirms that the existing record or live values are stored.
+ 
+Historical charts and exports shall therefore not count an interval twice. When an outage starts or ends partway through an interval, that interval keeps its live values and may be only partly covered.
  
 ### 14.4 Replay Failure
  
@@ -573,11 +588,12 @@ The table links each telemetry test to the corresponding test cases in the EnerO
 | Buffer overflow | Oldest records are deleted first, and the lost time range is logged, reported, and shown as a gap. Alarms and events are preserved. | TC-OFF-09 |
 | Replay | Backend stores historical values without changing source timestamps. | TC-OFF-04, TC-NFR-09 |
 | Storage acknowledgement | Edge keeps each record until Backend confirms storage, and a record sent again is stored once. | TC-OFF-10, TC-OFF-11 |
+| Live data during replay | Live telemetry resumes on reconnection and is not delayed by the backlog. | TC-OFF-12 |
 | Resend after a Backend restore | Telemetry stored since the backup is recovered from Edge without gaps or duplicates. | TC-REC-08 |
 | Historical gap | UI indicates missing or unavailable data. | TC-OFF-05 |
 | Telemetry history export | File matches the stored history and does not show missing values as zero. | TC-UI-10 |
 | Live stale value | UI does not present stale values as current. | TC-NFR-10, TC-UI-06 |
-| Duplicate replay | Existing records are reconciled without unexpected duplication. | TC-OFF-10 for records sent again; other cases depend on the duplicate replay reconciliation decision. |
+| Duplicate replay | Existing records are reconciled without unexpected duplication. | TC-OFF-10, TC-OFF-13, TC-OFF-14 |
 | Configuration restore | Channel and source mappings recover correctly. | TC-COMM-04 |
  
 ## 24. Traceability
@@ -607,7 +623,7 @@ The following data decisions shall be completed during implementation:
 - Backend historical retention period.
 - Backend aggregation and downsampling rules.
 - Quality state of a buffer interval that has both valid and invalid readings.
-- Duplicate replay reconciliation strategy.
+- Default replay rate limit.
 - Timezone display behavior.
 - Per-site sampling and storage configuration.
  

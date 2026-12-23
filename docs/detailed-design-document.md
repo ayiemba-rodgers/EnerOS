@@ -447,12 +447,16 @@ When WAN is unavailable:
 When WAN returns:
  
 1. Reconnect to Backend.
-2. Send buffered records in chronological order.
-3. Receive acknowledgement that the Backend has stored the records.
-4. Mark acknowledged records and keep them for the period in Section 10.6.
-5. Resume normal live telemetry delivery.
+2. Resume live telemetry, alarms and events, and command handling immediately, without waiting for replay.
+3. Send buffered records alongside live traffic, in chronological order.
+4. Receive acknowledgement that the Backend has stored the records.
+5. Mark acknowledged records and keep them for the period in Section 10.6.
  
 A successful send shall not count as an acknowledgement. The Edge shall keep unacknowledged records and send them again.
+ 
+Replay shall use only the connection capacity that live traffic leaves free. A replay rate limit shall be configurable per site, and its default shall be set from testing.
+ 
+The Backend module shall apply the duplicate rules in Section 14.3 of the [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md) before it stores a replayed record.
  
 Replay shall not change local control configuration or issue repeated field commands.
  
@@ -845,6 +849,7 @@ The following decisions remain implementation choices:
 - Clock tolerance for checking command expiry.
 - Exact scheduler priority for each pilot profile.
 - Local buffer storage size and retention.
+- Default replay rate limit.
 - Channels that need a buffer interval shorter than 5 minutes.
 - Alarm and event store size, retention, and behavior at capacity.
 - Time-series database technology.

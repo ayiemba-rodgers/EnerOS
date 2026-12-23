@@ -470,7 +470,7 @@ The table links each operations procedure to the test cases in the [EnerOS Test 
 | Go-safe rules | 14 | TC-REC-06, TC-REC-07 |
 | Edge service failure and restart | 6.7, 7.1 | TC-NFR-07 |
 | Restore a configuration | 7.2 | TC-COMM-04 |
-| Recover from WAN outage | 7.3 | TC-OFF-03 to TC-OFF-05, TC-OFF-10, TC-OFF-11, TC-CMD-04, TC-NFR-09 |
+| Recover from WAN outage | 7.3 | TC-OFF-03 to TC-OFF-05, TC-OFF-10 to TC-OFF-14, TC-CMD-04, TC-NFR-09 |
 | After a Backend restore | 7.4 | TC-REC-01, TC-REC-08 |
 | Buffer and storage review | 8.2, 8.3 | TC-OFF-08, TC-OFF-09 |
 | Logs and incident escalation | 11, 12 | TC-CH-09, TC-NFR-13, TC-NFR-18 |
