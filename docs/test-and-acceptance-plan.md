@@ -282,7 +282,7 @@ The table maps each operating-system service to the test cases that verify it. I
 | Device drivers and hardware abstraction | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-06, TC-NFR-04 |
 | Process scheduler | TC-CTRL-01, TC-CTRL-02, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-REC-06, TC-REC-07, TC-NFR-10, TC-NFR-14 |
-| Persistent storage and recovery | TC-OFF-01 to TC-OFF-14, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-REC-08, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| Persistent storage and recovery | TC-OFF-01 to TC-OFF-14, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-REC-08 to TC-REC-10, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
 | System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-10, TC-CMD-01 to TC-CMD-08, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12 |
 | Applications | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
@@ -311,6 +311,8 @@ The table maps each operating-system service to the test cases that verify it. I
 | TC-REC-06 | Put one asset, then the whole site, into the safe state. Repeat with the WAN disconnected | EnerOS stops automatic control of the selected assets, and each one is in its recorded safe condition. Assets that were not selected stay under control. | FR-74 |
 | TC-REC-07 | Restart the Edge while the safe state is active, then try to end the safe state as an unauthorized user and as an authorized user | The safe state is still active after the restart. The unauthorized attempt is refused. Automatic control resumes only after the authorized user ends the safe state. | FR-74, NFR-12 |
 | TC-REC-08 | Back up the Backend, let connected Edges store more telemetry, and replay one outage that began before the backup. Restore the backup with one Edge offline, then reconnect it. Repeat with a kept period shorter than the age of the backup | Each Edge sends again the records stored since the backup, including the replayed ones. The offline Edge does so after it reconnects. Each record is stored once with its original timestamp, and historical charts show no gap. No remote command is repeated. In the repeat, the range the Edge no longer holds is reported and shown as a gap. | FR-42, FR-70 |
+| TC-REC-09 | Make the Edge service stop unexpectedly. Repeat with one device disconnected, and with the safe state active | The gateway restarts the service without approval and records the restart. Each asset returns to automatic control only after its hardware limits, communication, and Channels are verified. The asset with the disconnected device stays out of automatic control and an alarm is raised. An active safe state stays active. No power electronics are reset. The restart appears in the Backend. | FR-23, FR-29 |
+| TC-REC-10 | Make the Edge service stop repeatedly until it passes the restart limit, then restart the gateway. Repeat with a different limit configured for the site | The service restarts up to the limit (default three times in 15 minutes), then stays stopped, also after the gateway restarts. The limit event is recorded, and the Backend raises the site offline alarm. The service runs again only after an approved restart. No power electronics are reset. | FR-29 |
  
 ## 8. Non-Functional Test Areas
  
