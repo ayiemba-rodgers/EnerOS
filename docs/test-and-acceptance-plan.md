@@ -265,7 +265,7 @@ Test data shall cover:
 | TC-COMM-05 | Validate meter signs | UI direction matches physical flow. | FR-65 |
 | TC-COMM-06 | Complete commissioning checklist | All commissioning checks have evidence and sign-off. | FR-66 |
 | TC-COMM-07 | Compare live telemetry against physical meter and equipment values | Live telemetry matches configured physical meter and equipment values within the commissioning tolerance. | FR-64 |
-| TC-COMM-08 | Replace an Edge gateway and recover its secrets | The Platform Administrator or the named backup approver approves the release. The new gateway connects with a new Edge identity key, and the Backend rejects the old key. The other secrets are entered on site and the components activate. The release and the entry are recorded without secret values. | FR-67, NFR-11, NFR-13 |
+| TC-COMM-08 | Replace an Edge gateway and recover its secrets | The Platform Administrator or the named backup approver approves the release. The new gateway connects with a new Edge identity key, and the Backend rejects the old key without a restart. The other secrets are entered on site and the components activate. The release and the entry are recorded without secret values. | FR-67, NFR-11, NFR-13 |
  
 ### 7.8 Operating-System Service Coverage
  
@@ -307,8 +307,8 @@ The table maps each operating-system service to the test cases that verify it. I
 | TC-NFR-08 | Compare system time and telemetry timestamps | Time values remain synchronized and accurate. | NFR-08 |
 | TC-NFR-09 | Query data after reconnection | Backend retains historical records. | NFR-09 |
 | TC-NFR-10 | Introduce stale telemetry | UI does not present stale values as live current values. | NFR-10 |
-| TC-NFR-11 | Inspect transport and credentials | Telemetry and configuration use secure connections and protected credentials. | NFR-11 |
-| TC-NFR-12 | Test unauthorized access | Unauthorized configuration and commands are rejected. | NFR-12 |
+| TC-NFR-11 | Inspect transport and credentials. Try an unencrypted connection to Backend, and a connection with an invalid certificate | Telemetry and configuration use secure connections and protected credentials. The unencrypted connection and the invalid certificate are refused. | NFR-11 |
+| TC-NFR-12 | Test unauthorized access, including default passwords, a user with no role on the site, access to the admin consoles from another machine, and the REST and Modbus write interfaces | Unauthorized configuration and commands are rejected. Default passwords do not work, the admin consoles cannot be reached, and write interfaces without a documented need are off. | NFR-12 |
 | TC-NFR-13 | Review logs after a fault | Logs identify site, Channel, timestamp, and failure context. | NFR-13 |
 | TC-NFR-14 | Attempt command beyond hardware limit | Command is rejected or limited locally. | NFR-14 |
 | TC-NFR-15 | Run conflicting Controllers over repeated cycles | No oscillation occurs, and each controlled channel receives one effective setpoint per cycle with no incompatible setpoint writes. | NFR-15 |

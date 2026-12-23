@@ -423,7 +423,7 @@ The architecture shall:
 - Protect stored credentials and configuration snapshots.
 - Log significant configuration and control events.
  
-Detailed authentication methods, roles, encryption settings, certificate handling, and audit requirements shall use the capabilities available in the selected OpenEMS deployment and shall be defined during implementation.
+User login, the user directory, and the secure setup rule are defined in Section 13.3 and in the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md), Sections 7 and 15.1. The role list, certificate handling, and audit storage shall be defined during implementation.
  
 ### 13.2 Trust Boundaries
  
@@ -434,6 +434,15 @@ Important trust boundaries are:
 - UI user versus Backend service.
 - Backend control command versus Edge safety validation.
 - Edge software versus manufacturer-controlled hardware protection.
+ 
+### 13.3 User Login and Directory
+ 
+- **Login:** Keycloak shall authenticate UI users. It runs as a separate service beside EnerOS Backend.
+- **Directory:** a separate EnerOS module on Backend shall hold the sites, the Edge identity keys, and the role of each user on each site. It shall use the OpenEMS interface for user and site data (`Metadata`), without changing OpenEMS code.
+ 
+The user directories supplied with OpenEMS 2026.12.0 shall not be used in a deployment. The file and test directories give every user full access, and the Odoo directory needs a separate business system.
+ 
+The directory module shall cover only what the MVP needs. It shall not add multi-tenancy or complex role hierarchies.
  
 ## 14. Network and Deployment Architecture
  
@@ -459,6 +468,8 @@ The Edge gateway shall have:
  
 The Backend may run on server or cloud infrastructure and shall be capable of connecting multiple decentralized Edge instances.
  
+OpenEMS does not encrypt its own network listeners. A TLS proxy shall therefore stand in front of every Backend listener that is reachable over a network, including the listener for Edge connections.
+ 
 ## 15. Data Storage Architecture
  
 EnerOS shall use separate storage concepts:
@@ -467,6 +478,7 @@ EnerOS shall use separate storage concepts:
 - Edge telemetry buffer.
 - Backend time-series telemetry.
 - Backend site and configuration metadata.
+- Backend directory of sites, Edge identity keys, and user roles.
 - UI session and presentation state.
  
 The Edge telemetry buffer shall be a separate EnerOS module on Edge, with a matching EnerOS module on Backend that stores and acknowledges replayed records. Neither shall change OpenEMS code. The OpenEMS resend function shall not be used to recover history, because it does not confirm storage or keep quality state.
@@ -527,6 +539,7 @@ Detailed capacity targets shall be derived from pilot deployment observations.
 | Incorrect telemetry mapping | Validate sign, units, scaling, and physical meter values during commissioning. |
 | Stale telemetry | Mark communication and Channel state invalid and prevent unsafe dispatch. |
 | Security exposure | Use a Backend-mediated control path and secure Edge transport. |
+| Unsafe OpenEMS default settings | Apply the secure setup rule in the Security and Access Control Plan, Section 15.1, before commissioning. |
 | Vendor firmware differences | Treat compatibility as an integration profile and retain model/firmware-specific mappings. |
 | OpenEMS changes between monthly releases | Build on one pinned OpenEMS release and move the pin only under the rule in Section 20.1. |
 | Scope growth | Preserve MVP boundaries and defer advanced optimization and integrations. |
@@ -553,7 +566,7 @@ EnerOS shall be built on one pinned OpenEMS release for Edge, Backend, and UI: *
 - Where EnerOS needs a modified copy of OpenEMS UI code, that code shall stay in the UI and shall not be moved into Edge or Backend modules.
 - The pin shall move only for a security fix or for a feature EnerOS needs. Each move shall be recorded in the Decisions Log.
 - Edge, Backend, and UI shall move to a new release together, following the software upgrade process in the [EnerOS Backup, Recovery, and Upgrade Plan](backup-recovery-and-upgrade-plan.md), Section 14.
-- Before the pin moves, the OpenEMS behavior that EnerOS design rules depend on shall be checked again in the new release, including the resend function and the marking of secret fields.
+- Before the pin moves, the OpenEMS behavior that EnerOS design rules depend on shall be checked again in the new release, including the resend function, the marking of secret fields, and the login, role, and Edge key checks.
  
 ## 21. Requirements Traceability
  

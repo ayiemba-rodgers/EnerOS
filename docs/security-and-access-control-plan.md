@@ -63,7 +63,28 @@ The table maps each operating-system service to the security areas of this plan 
  
 ### 3.2 Implementation Constraint
  
-Detailed authentication mechanisms, role models, encryption algorithms, certificate lifetimes, and password policies shall follow the capabilities available in the selected OpenEMS deployment and shall be finalized during implementation.
+User login, the user directory, and the secure setup rule are decided in Sections 7 and 15.1. The role list, encryption algorithms, certificate lifetimes, and password policies shall be finalized during implementation.
+ 
+### 3.3 OpenEMS Release Check
+ 
+The default setup of the pinned OpenEMS release, 2026.12.0, does not meet NFR-11 or NFR-12. The table lists each gap and how EnerOS handles it.
+ 
+| Gap in the default setup | EnerOS handling |
+|---|---|
+| The file and test directories give every user full access, and the file directory supplies no Edge keys to the Edge listener. | EnerOS directory module, Section 7.4 |
+| Backend UI requests need the OpenEMS OAuth login component, which is written for Keycloak. | Keycloak login, Section 7.1 |
+| With the Odoo directory, a replaced Edge key stays valid until Backend restarts. | Immediate rejection, Section 7.2 |
+| OpenEMS listeners are not encrypted, and Edge accepts an unencrypted Backend address. | Secure setup rule, Section 15.1 |
+| Edge and the admin consoles have known default passwords. | Secure setup rule, Section 15.1 |
+| The optional REST and Modbus interfaces can write to devices with weaker access checks than the UI. | Secure setup rule, Section 15.1 |
+| Repeated wrong passwords on the local Edge login are not slowed or blocked. | Open, Section 25 |
+| Logging out of the local Edge UI does not end the session, and an open Backend connection is not checked again when its login expires. | Open, Section 25 |
+| The four OpenEMS roles do not match Section 8.1. Full site configuration needs the Admin role, which can also run system commands. | Open, Section 25 |
+| Channel writes do not record the user, and no audit store covers logins and refused actions. | Open, Section 25 |
+| The OAuth login component can write login codes and refresh tokens to the log. | Open, Section 25 |
+| The lowest role can read the full Edge configuration, including secrets in fields that OpenEMS does not mark as passwords. | Open, Section 25 |
+ 
+Each open item shall be closed before a pilot site is commissioned.
  
 ## 4. Trust Boundaries
  
@@ -144,7 +165,7 @@ Administrative access shall be the most restricted role.
  
 ### 7.1 UI Users
  
-The EnerOS UI shall authenticate users before permitting access to live data, historical data, configuration, or control workflows.
+The EnerOS UI shall authenticate users before permitting access to live data, historical data, configuration, or control workflows. Keycloak shall provide the login for UI users connected to Backend.
  
 Authentication shall:
  
@@ -164,11 +185,29 @@ Edge identity shall:
 - Be recorded in telemetry and configuration audit logs.
 - Support credential replacement or revocation.
  
+When an Edge identity key is replaced or revoked, Backend shall reject the old key immediately, without a restart, and shall close any open connection that uses it.
+ 
 ### 7.3 Backend and UI Services
  
 Backend services shall authenticate internal service access where service boundaries are deployed separately.
  
 The UI shall use authorized Backend interfaces rather than direct database or Edge access.
+ 
+### 7.4 EnerOS Directory Module
+ 
+A separate EnerOS module on Backend shall hold:
+ 
+- The registered sites and their Edges.
+- The Edge identity keys.
+- The role of each user on each site.
+ 
+The module shall:
+ 
+- Deny access when a user has no role on a site.
+- Apply a changed or removed role without a Backend restart.
+- Record who changed a role or an Edge identity key, and when, without the key value.
+ 
+Keycloak shall hold user accounts and passwords. The directory module shall not store user passwords.
  
 ## 8. Authorization
  
@@ -184,7 +223,7 @@ EnerOS may implement roles equivalent to:
 | Fleet Manager | Yes | Approved sites | Approved | Approved | Limited |
 | Platform Administrator | Yes | Administrative | Platform configuration | Platform-approved | Yes |
  
-Exact role granularity shall use the capabilities of the selected OpenEMS deployment.
+The EnerOS directory module shall hold the role of each user on each site. The final role list and its match to the OpenEMS roles remain open (Section 25).
  
 ### 8.2 Authorization Rules
  
@@ -251,6 +290,7 @@ EnerOS Edge shall:
 - Preserve local logs.
 - Apply gateway operating-system updates through a controlled process.
 - Disable unnecessary test or debug access in deployed environments.
+- Follow the secure setup rule in Section 15.1.
  
 ### 11.2 Local Configuration
  
@@ -342,6 +382,18 @@ The implementation shall define:
 - Rotation process.
 - Revoke or replace process.
 - Failure behavior.
+ 
+### 15.1 Secure Setup Rule
+ 
+Every EnerOS site and Backend shall follow this rule before commissioning:
+ 
+- **Encrypted connections only:** Edge shall connect to Backend with `wss://` and shall refuse an unencrypted address. A TLS proxy shall stand in front of every Backend listener that is reachable over a network. Connections to the UI, the local Edge UI, and Keycloak shall also be encrypted.
+- **Certificate checks:** an invalid or expired certificate, or one for another host, shall stop the connection.
+- **Local admin consoles:** the OpenEMS admin consoles on Edge and Backend shall be reachable only from the machine itself.
+- **No default passwords:** the passwords of all four local Edge users and of the admin consoles shall be replaced. The new passwords shall be unique to each site or Backend and handled as secrets under Section 16.
+- **Write interfaces off:** the REST and Modbus write interfaces of Edge shall be off by default. One may be turned on only for a documented site need.
+ 
+An unencrypted connection is allowed only between programs on the same machine or on a private network inside one Backend host. This rule does not cover field-device protocols, which are protected by the field network rules in Section 14.1.
  
 ## 16. Credential Management
  
@@ -522,6 +574,7 @@ Before handover, verify:
 - UI users authenticate successfully.
 - Unauthorized users cannot access protected functions.
 - Edge connects with registered identity.
+- The secure setup rule in Section 15.1 is met.
 - Backend rejects unregistered Edge identities.
 - Remote setpoints require authorization.
 - Edge rejects setpoints outside hardware boundaries.
@@ -540,13 +593,15 @@ The table links each security test to the corresponding test cases in the [EnerO
 |---|---|---|
 | Unauthenticated UI access | Protected data and control are denied. | TC-NFR-12 |
 | Unauthorized role action | Configuration or setpoint is rejected. | TC-UI-05, TC-UI-09, TC-NFR-12 |
+| Default password on Edge or an admin console | Login is refused. | TC-NFR-12 |
+| Unencrypted connection to Backend | Connection is refused. | TC-NFR-11 |
 | Unregistered Edge identity | Backend rejects connection or telemetry. | No dedicated test case yet |
 | Field setpoint outside limit | Edge rejects or limits the setpoint. | TC-CTRL-03, TC-NFR-14 |
 | Direct UI field write | UI cannot access field-device writes directly. | No dedicated test case yet |
 | Credential exposure review | Credentials are absent from logs and exports. | TC-COMM-03, TC-NFR-11 |
 | Secret recovery after gateway replacement | Release is approved, the old Edge identity key is rejected, and no secret value is recorded. | TC-COMM-08 |
 | Unauthorized configuration export | Export is denied or restricted. | TC-NFR-12 |
-| Certificate or identity failure | Secure connection fails safely. | No dedicated test case yet |
+| Certificate or identity failure | Secure connection fails safely. | TC-NFR-11, TC-COMM-08 |
 | Audit event review | Relevant action, actor, site, and timestamp are recorded. | TC-NFR-13 |
 | WAN loss | Local safety control continues and remote control is unavailable. | TC-CTRL-01, TC-CMD-03, TC-CMD-06 |
 | Expired or delayed command | Edge rejects the command and nothing is written to the field device. | TC-CMD-02, TC-CMD-04, TC-CMD-05 |
@@ -570,12 +625,15 @@ The table links each security test to the corresponding test cases in the [EnerO
  
 The following decisions shall be completed during implementation:
  
-- Authentication technology.
-- User role list and permissions.
+- User role list and permissions, and their match to the OpenEMS roles.
+- Method for rejecting a revoked Edge key immediately, because the OpenEMS Edge listener reads the key list only when it connects.
+- Limit on repeated wrong passwords at the local Edge login.
+- Method for ending sessions at logout and at login expiry.
+- Method for keeping login codes, tokens, and unmarked secrets out of logs and configuration views.
 - Password and session policy.
 - Edge identity and certificate model.
 - Transport encryption settings.
-- Audit storage and retention.
+- Audit storage and retention, including the user who made each Channel write.
 - Credential rotation procedure.
 - Vendor API credential handling.
 - Method for protecting secrets stored on the Edge.

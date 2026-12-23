@@ -89,6 +89,8 @@ Preserve:
 - Time-series telemetry.
 - Site metadata.
 - Edge registration and status metadata.
+- The EnerOS directory of sites, Edge identity keys, and user roles, stored as protected data.
+- Keycloak user accounts and settings, stored as protected data.
 - Channel and Component metadata.
 - Configuration history.
 - Alarm and audit records.
@@ -272,7 +274,7 @@ For full reconstruction:
 1. Restore application and configuration packages.
 2. Restore database and metadata backups.
 3. Restore UI configuration.
-4. Restore registered Edge identities securely.
+4. Restore the EnerOS directory and Keycloak securely, and confirm that revoked Edge identity keys are still rejected.
 5. Reconnect or approve Edges.
 6. Resume telemetry ingestion.
 7. Verify live and historical data.
