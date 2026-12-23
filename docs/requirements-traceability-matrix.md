@@ -32,7 +32,7 @@ The table maps each operating-system service to the requirement areas and Test a
 | Device drivers and hardware abstraction | Field protocol integration, Channel abstraction, and polling and telemetry quality | FR-01 to FR-22, NFR-04 | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-09, TC-NFR-04 |
 | Process scheduler | Local polling and control, including one effective setpoint per controlled Channel per control cycle | FR-23 to FR-29, NFR-02, NFR-15 | TC-CTRL-01 to TC-CTRL-06, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | Hardware-limit enforcement, stale or invalid data handling, and safe state | FR-19, FR-20, FR-27, FR-29, FR-74, NFR-10, NFR-14 | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-REC-06, TC-REC-07, TC-NFR-10, TC-NFR-14 |
-| Persistent storage and recovery | Offline behavior, replay, configuration export and restore, secret recovery, Backend backup, and upgrade with rollback | FR-38 to FR-44, FR-63, FR-67, FR-70, FR-71, NFR-03, NFR-07, NFR-09 | TC-OFF-01 to TC-OFF-14, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-REC-08 to TC-REC-10, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| Persistent storage and recovery | Offline behavior, replay, configuration export and restore, secret recovery, Backend backup, and upgrade with rollback | FR-38 to FR-44, FR-63, FR-67, FR-70, FR-71, NFR-03, NFR-07, NFR-09 | TC-OFF-01 to TC-OFF-14, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-REC-08 to TC-REC-12, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
 | System interfaces | Backend aggregation, UI operations, security, authorization, remote command expiry, audit records, credential replacement, and telemetry history export | FR-45 to FR-60, FR-68, FR-69, FR-72, FR-73, FR-75, NFR-11, NFR-12, NFR-16 | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-10, TC-CMD-01 to TC-CMD-08, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12, TC-NFR-16 |
 | Applications | Operating-mode Controllers and Time-of-Use scheduling | FR-30 to FR-37, NFR-06 | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
@@ -76,13 +76,13 @@ The traceability rules in this document protect one effective setpoint per contr
 | FR-20 | SRS | Telemetry validation | TC-CH-03, TC-CH-04 | Planned |
 | FR-21 | SRS | NTP time synchronization | TC-CH-08, TC-NFR-08 | Planned |
 | FR-22 | SRS | Edge logging | TC-CH-09, TC-NFR-13 | Planned |
-| FR-23 | SRS | Local Controller execution | TC-CTRL-01, TC-REC-09 | Planned |
+| FR-23 | SRS | Local Controller execution | TC-CTRL-01, TC-REC-09, TC-REC-11, TC-REC-12 | Planned |
 | FR-24 | SRS | Scheduler | TC-CTRL-02 | Planned |
 | FR-25 | SRS | Scheduler priority | TC-CTRL-02, TC-MODE-03 | Planned |
 | FR-26 | SRS | Conflict resolution (one effective setpoint per controlled Channel per control cycle) | TC-CTRL-02, TC-NFR-15 | Planned |
 | FR-27 | SRS | Hardware boundary enforcement | TC-CTRL-03 | Planned |
 | FR-28 | SRS | Controller state model | TC-CTRL-04, TC-CTRL-05 | Planned |
-| FR-29 | SRS | Hardware fault and escalation behavior | TC-CTRL-06, TC-REC-09, TC-REC-10 | Planned |
+| FR-29 | SRS | Hardware fault and escalation behavior | TC-CTRL-06, TC-REC-09 to TC-REC-12 | Planned |
 | FR-30 | SRS | Self-consumption Controller | TC-MODE-01, TC-MODE-02 | Planned |
 | FR-31 | SRS | Battery charge/discharge behavior | TC-MODE-01, TC-MODE-02 | Planned |
 | FR-32 | SRS | Peak-limit Controller | TC-MODE-03 | Planned |
@@ -167,7 +167,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | Time-of-Use schedule | SRS | Schedule/ToU Controller | TC-MODE-06, TC-MODE-07 | Planned |
 | Offline buffering | SRS | Edge persistent buffer | TC-OFF-01 to TC-OFF-14 | Planned |
 | Commissioning workflow | SRS | Deployment and commissioning plan | TC-COMM-01 to TC-COMM-08 | Planned |
-| Recovery, audit, and safe state | SRS | Backup, security, and operations plans | TC-REC-01 to TC-REC-10 | Planned |
+| Recovery, audit, and safe state | SRS | Backup, security, and operations plans | TC-REC-01 to TC-REC-12 | Planned |
 | Electrolyser automation | Product Concept | Deferred | Not required for MVP | Deferred |
 | Complex EV depot scheduling | Product Concept | Deferred | Not required for MVP | Deferred |
 | ML forecasting | Product Concept | Deferred | Not required for MVP | Deferred |
