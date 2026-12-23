@@ -120,13 +120,28 @@ Preserve the current site secrets in the approved vault outside EnerOS, as defin
 |---|---|
 | Edge configuration | Before and after approved configuration change. |
 | Edge telemetry buffer | Continuous persistent local storage. |
-| Backend metadata | According to deployment backup policy. |
-| Backend time-series data | According to deployment retention and backup policy. |
+| Backend metadata | At least once a day. |
+| Backend time-series data | At least once a day. |
 | Software packages | Before every approved upgrade. |
 | Secret recovery copy | Whenever a secret is created, changed, or revoked. |
 | Commissioning evidence | At acceptance and after major site changes. |
  
-Exact backup intervals and retention durations shall be defined during implementation.
+Each Backend backup shall record the time it started. All parts of the Backend shall be backed up together, so that they can be restored to the same point.
+ 
+The Edge keeps confirmed telemetry for 7 days by default. This period shall always be longer than the age of any backup that may be restored. A failed Backend backup shall be corrected before the newest good backup reaches that age.
+ 
+Other backup intervals and retention durations shall be defined during implementation.
+ 
+### 5.1 What a Backend Restore Can Lose
+ 
+| Data changed since the backup | After the restore |
+|---|---|
+| Telemetry | Sent again by each Edge, if the Edge still holds it, at the buffer interval (5 minutes by default). Finer live values are not recovered. |
+| Sites, user accounts, and roles | Lost, up to one day with daily backups. Changes shall be made again. |
+| Configuration history and audit records | Lost, up to one day with daily backups. |
+| Alarms and events | Lost unless the Edge still holds them. How long the Edge keeps them is still to be decided. |
+ 
+Revoked Edge identity keys shall stay rejected after a restore, as required by FR-73.
  
 ## 6. Configuration Snapshot Procedure
  
@@ -211,7 +226,7 @@ When Edge telemetry storage is available:
 5. Reconnect to Backend.
 6. Replay records in chronological order.
 7. Receive acknowledgement that the Backend has stored the records.
-8. Remove acknowledged records.
+8. Keep acknowledged records for the configured period, 7 days by default, then remove them.
 9. Reconcile historical data in UI.
  
 If buffer data is lost:
@@ -263,9 +278,11 @@ For database or storage recovery:
 3. Verify site and Edge metadata.
 4. Verify historical telemetry integrity.
 5. Reconnect Edge instances.
-6. Replay buffered telemetry where applicable.
-7. Monitor duplicate or missing records.
-8. Document recovery completion.
+6. Request a resend from each Edge, using the time the restored backup started.
+7. Replay buffered telemetry, including the records sent again.
+8. Monitor duplicate or missing records.
+9. Make again any site, user, or role change lost since the backup.
+10. Document recovery completion, including any data that could not be recovered.
  
 ### 10.3 Backend Rebuild
  
@@ -276,8 +293,9 @@ For full reconstruction:
 3. Restore UI configuration.
 4. Restore the EnerOS directory and Keycloak securely, and confirm that revoked Edge identity keys are still rejected.
 5. Reconnect or approve Edges.
-6. Resume telemetry ingestion.
-7. Verify live and historical data.
+6. Request a resend from each Edge, using the time the restored backup started.
+7. Resume telemetry ingestion.
+8. Verify live and historical data.
  
 ## 11. UI Recovery
  
@@ -478,7 +496,7 @@ The table links each recovery procedure to the test cases in the [EnerOS Test an
 | UI recovery and stale-value check | 11 | TC-NFR-10, TC-UI-06 |
 | Edge gateway replacement | 7.3 | TC-COMM-08 |
 | Backend restart | 10.1 | No dedicated test case yet |
-| Backend database recovery and rebuild | 10.2, 10.3 | TC-REC-01 |
+| Backend database recovery and rebuild | 10.2, 10.3 | TC-REC-01, TC-REC-08 |
 | Credential recovery and replacement | 12 | TC-COMM-08, TC-REC-05 |
 | Configuration update failure | 13 | No dedicated test case yet |
 | Software upgrade and rollback | 14 | TC-REC-02, TC-REC-03 |
@@ -490,7 +508,7 @@ The table links each recovery procedure to the test cases in the [EnerOS Test an
 The following shall be established during implementation:
  
 - Backup location and retention period.
-- Backup frequency for each system layer.
+- Backup frequency for each system layer other than the Backend.
 - Backend database backup technology.
 - Local buffer capacity and retention.
 - Edge gateway replacement process.

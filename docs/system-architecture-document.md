@@ -367,7 +367,7 @@ When WAN connectivity is lost:
 When WAN connectivity returns:
  
 - Edge shall reconnect to Backend.
-- Buffered telemetry shall be replayed by the EnerOS buffer module. Edge shall remove a record only after Backend confirms it is stored.
+- Buffered telemetry shall be replayed by the EnerOS buffer module. Edge shall keep each record until Backend confirms it is stored, and then for the period in Section 15.
 - Backend shall store and expose reconciled historical data.
 - Site connection state shall return to available.
 - Locally applied configuration shall remain authoritative unless a valid remote update is received.
@@ -485,6 +485,8 @@ EnerOS shall use separate storage concepts:
  
 The Edge telemetry buffer shall be a separate EnerOS module on Edge, with a matching EnerOS module on Backend that stores and acknowledges replayed records. Neither shall change OpenEMS code. The OpenEMS resend function shall not be used to recover history, because it does not confirm storage or keep quality state.
  
+After Backend confirms a record, Edge shall keep it for 7 days by default, configurable per site. If Backend is restored from a backup, its EnerOS module shall ask each Edge to send again the records stored since that backup.
+ 
 Storage technology and retention decisions shall be made during detailed design.
  
 ## 16. Deployment and Commissioning Model
@@ -537,6 +539,7 @@ Detailed capacity targets shall be derived from pilot deployment observations.
 | Conflicting controller commands | Use the Scheduler, priority order, one effective setpoint per controlled channel, and hardware boundary checks. |
 | WAN loss | Keep control, schedules, and telemetry buffering local to Edge. |
 | Buffered telemetry lost during replay | Use the EnerOS buffer module, which keeps each record until Backend confirms it is stored. |
+| Telemetry lost when Backend is restored from an older backup | Back up Backend at least daily, keep confirmed records on Edge for 7 days by default, and send them again after the restore. |
 | Remote commands delayed by an outage | Give every command an expiry time and every remote setpoint an end time, with no queueing or automatic resending. |
 | Incorrect telemetry mapping | Validate sign, units, scaling, and physical meter values during commissioning. |
 | Stale telemetry | Mark communication and Channel state invalid and prevent unsafe dispatch. |

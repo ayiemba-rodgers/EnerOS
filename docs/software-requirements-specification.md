@@ -174,9 +174,9 @@ EnerOS UI / Backend
 | FR-39 | EnerOS Edge shall continue polling and publishing local telemetry during WAN disconnection. | Offline polling test. |
 | FR-40 | EnerOS Edge shall preserve live and historical telemetry locally while the WAN is unavailable. When the local buffer is full, EnerOS Edge shall delete the oldest records first and continue recording new telemetry. | Offline buffering and buffer overflow tests. |
 | FR-41 | EnerOS Edge shall resume telemetry synchronization after WAN reconnection. | Reconnection test. |
-| FR-42 | EnerOS Edge shall backfill synchronized historical data in the Backend and UI after reconnection. It shall keep each buffered record until the Backend confirms that the record is stored, except when the overflow rule in FR-40 applies. | Historical-chart reconciliation and storage confirmation tests. |
+| FR-42 | EnerOS Edge shall backfill synchronized historical data in the Backend and UI after reconnection. It shall keep each buffered record until the Backend confirms that the record is stored, except when the overflow rule in FR-40 applies. After that confirmation, it shall keep the record for a configurable period, 7 days by default, and send it again if the Backend asks for it after a restore. | Historical-chart reconciliation, storage confirmation, and Backend restore tests. |
 | FR-43 | EnerOS Edge shall continue using locally stored configuration and schedules during WAN loss. | Offline configuration test. |
-| FR-44 | EnerOS shall alert the operator if local buffering approaches or reaches a storage constraint, and shall record the time range of any telemetry lost to buffer overflow. | Storage threshold and buffer overflow tests. |
+| FR-44 | EnerOS shall alert the operator if local buffering approaches or reaches a storage constraint, and shall record the time range of any telemetry lost to buffer overflow. Records kept after the Backend has confirmed them shall not trigger the alert. | Storage threshold and buffer overflow tests. |
 
 ### 5.7 Backend
 
@@ -232,7 +232,7 @@ A remote command is a setpoint or operating mode change sent to EnerOS Edge thro
 
 | ID | Requirement | Verification |
 |---|---|---|
-| FR-70 | EnerOS shall support backup and restore of Backend data: telemetry history, the site and Edge directory, user accounts and roles, configuration history, and alarm and audit records. Backup and restore of the Edge configuration are covered by FR-63. | Backend backup and restore test. |
+| FR-70 | EnerOS shall support backup and restore of Backend data: telemetry history, the site and Edge directory, user accounts and roles, configuration history, and alarm and audit records. The Backend shall be backed up at least once a day. After a restore, the Backend shall ask each Edge to send again the telemetry stored since the backup. Backup and restore of the Edge configuration are covered by FR-63. | Backend backup and restore test. |
 | FR-71 | EnerOS shall support a controlled upgrade of Edge, Backend, and UI, and a rollback to the previous release and the known-good configuration when an upgrade fails. After an upgrade or a rollback, automatic control shall resume only after configuration, communication, and hardware limits are verified. | Upgrade and rollback tests. |
 | FR-72 | EnerOS shall keep an audit record of logins, refused actions, configuration changes, configuration exports, remote commands, and changes to roles and credentials. Each record shall state who acted, what was done, the site, the time, and the result, shall never contain a secret value, and shall be protected from modification. | Audit record review. |
 | FR-73 | EnerOS shall allow an authorized user to replace or revoke each credential it uses. EnerOS Backend shall reject a replaced or revoked Edge identity key immediately. A restore or rollback shall not make a revoked credential valid again. | Credential replacement and revocation tests. |

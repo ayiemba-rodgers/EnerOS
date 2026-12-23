@@ -449,7 +449,7 @@ When WAN returns:
 1. Reconnect to Backend.
 2. Send buffered records in chronological order.
 3. Receive acknowledgement that the Backend has stored the records.
-4. Remove acknowledged records from the buffer.
+4. Mark acknowledged records and keep them for the period in Section 10.6.
 5. Resume normal live telemetry delivery.
  
 A successful send shall not count as an acknowledgement. The Edge shall keep unacknowledged records and send them again.
@@ -465,6 +465,8 @@ Buffer thresholds shall be configurable per site, with these defaults:
 | 80% of configured capacity | Record a storage warning. |
 | 95% of configured capacity | Raise a high-severity alarm. |
 | 100% of configured capacity | Apply the overflow rule. |
+ 
+Only unacknowledged records shall count towards the 80% and 95% thresholds. Acknowledged records kept under Section 10.6 give up their space first, so they are not a risk of data loss.
  
 Warnings and alarms shall be available for later operator review.
  
@@ -489,6 +491,22 @@ The Edge shall keep alarms and events in a persistent store separate from the te
 - Alarms and events shall keep their original timestamps and be sent to the Backend after reconnection.
  
 The capacity and retention duration of the alarm and event store shall be set during detailed deployment planning.
+ 
+### 10.6 Resend After a Backend Restore
+ 
+The Edge shall keep each acknowledged record for 7 days after its acknowledgement, configurable per site, and then remove it. The overflow rule in Section 10.4 may remove it earlier.
+ 
+When the Backend is restored from a backup:
+ 
+1. The EnerOS Backend module asks each Edge to resend, giving the time the backup started.
+2. The Edge marks every kept record acknowledged at or after that time as unacknowledged. This includes records measured earlier but stored later, such as records replayed after an outage.
+3. The Edge replays them as described in Section 10.3.
+4. The Backend stores each record once and acknowledges it.
+5. If the Edge no longer holds part of the period, it reports that time range as lost, and historical charts show it as a gap.
+ 
+The Backend shall hold the request for an offline Edge and deliver it after reconnection. A resend shall never repeat a remote command or change local control.
+ 
+The kept period shall always be longer than the age of any backup that may be restored.
  
 ## 11. Backend Design
  
@@ -532,6 +550,7 @@ The ingestion service shall:
 - Trigger configured alerts.
 - Acknowledge a buffered record only after the time-series database confirms it is stored.
 - Store a buffered record once if the Edge sends it again, and acknowledge it again.
+- After a restore, ask each Edge to resend the records acknowledged since the backup started, as described in Section 10.6.
  
 ### 11.4 Configuration Delivery
  
