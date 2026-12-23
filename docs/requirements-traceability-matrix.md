@@ -32,7 +32,7 @@ The table maps each operating-system service to the requirement areas and Test a
 | Device drivers and hardware abstraction | Field protocol integration, Channel abstraction, and polling and telemetry quality | FR-01 to FR-22, NFR-04 | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-09, TC-NFR-04 |
 | Process scheduler | Local polling and control, including one effective setpoint per controlled Channel per control cycle | FR-23 to FR-29, NFR-02, NFR-15 | TC-CTRL-01 to TC-CTRL-06, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | Hardware-limit enforcement, stale or invalid data handling, and safe state | FR-19, FR-20, FR-27, FR-29, FR-74, NFR-10, NFR-14 | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-REC-06, TC-REC-07, TC-NFR-10, TC-NFR-14 |
-| Persistent storage and recovery | Offline behavior, replay, configuration export and restore, secret recovery, Backend backup, and upgrade with rollback | FR-38 to FR-44, FR-63, FR-67, FR-70, FR-71, NFR-03, NFR-07, NFR-09 | TC-OFF-01 to TC-OFF-11, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| Persistent storage and recovery | Offline behavior, replay, configuration export and restore, secret recovery, Backend backup, and upgrade with rollback | FR-38 to FR-44, FR-63, FR-67, FR-70, FR-71, NFR-03, NFR-07, NFR-09 | TC-OFF-01 to TC-OFF-11, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-REC-08, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
 | System interfaces | Backend aggregation, UI operations, security, authorization, remote command expiry, audit records, credential replacement, and telemetry history export | FR-45 to FR-60, FR-68, FR-69, FR-72, FR-73, FR-75, NFR-11, NFR-12, NFR-16 | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-10, TC-CMD-01 to TC-CMD-08, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12, TC-NFR-16 |
 | Applications | Operating-mode Controllers and Time-of-Use scheduling | FR-30 to FR-37, NFR-06 | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
@@ -95,7 +95,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | FR-39 | SRS | Offline telemetry polling | TC-OFF-01, TC-OFF-09 | Planned |
 | FR-40 | SRS | Persistent Edge telemetry buffer and overflow rule | TC-OFF-02, TC-OFF-09 | Planned |
 | FR-41 | SRS | WAN reconnect and replay | TC-OFF-03, TC-OFF-04, TC-OFF-10 | Planned |
-| FR-42 | SRS | Historical reconciliation and storage confirmation | TC-OFF-04, TC-OFF-05, TC-OFF-10, TC-OFF-11 | Planned |
+| FR-42 | SRS | Historical reconciliation and storage confirmation | TC-OFF-04, TC-OFF-05, TC-OFF-10, TC-OFF-11, TC-REC-08 | Planned |
 | FR-43 | SRS | Local configuration and schedules | TC-OFF-06 | Planned |
 | FR-44 | SRS | Buffer storage warning and overflow record | TC-OFF-08, TC-OFF-09 | Planned |
 | FR-45 | SRS | Backend multi-Edge connection | TC-BACK-01 | Planned |
@@ -123,7 +123,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | FR-67 | SRS | Secret storage, export without secrets, and secret recovery | TC-COMM-03, TC-COMM-04, TC-COMM-08 | Planned |
 | FR-68 | SRS | Remote command expiry, with no queueing or automatic resending | TC-CMD-02 to TC-CMD-05 | Planned |
 | FR-69 | SRS | Remote setpoint end time | TC-CMD-01, TC-CMD-06, TC-CMD-07 | Planned |
-| FR-70 | SRS | Backend backup and restore | TC-REC-01 | Planned |
+| FR-70 | SRS | Backend backup and restore | TC-REC-01, TC-REC-08 | Planned |
 | FR-71 | SRS | Upgrade and rollback | TC-REC-02, TC-REC-03 | Planned |
 | FR-72 | SRS | Audit records | TC-REC-04, TC-REC-05 | Planned |
 | FR-73 | SRS | Credential replacement and revocation | TC-REC-01, TC-REC-03, TC-REC-05, TC-COMM-08 | Planned |
@@ -167,7 +167,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | Time-of-Use schedule | SRS | Schedule/ToU Controller | TC-MODE-06, TC-MODE-07 | Planned |
 | Offline buffering | SRS | Edge persistent buffer | TC-OFF-01 to TC-OFF-11 | Planned |
 | Commissioning workflow | SRS | Deployment and commissioning plan | TC-COMM-01 to TC-COMM-08 | Planned |
-| Recovery, audit, and safe state | SRS | Backup, security, and operations plans | TC-REC-01 to TC-REC-07 | Planned |
+| Recovery, audit, and safe state | SRS | Backup, security, and operations plans | TC-REC-01 to TC-REC-08 | Planned |
 | Electrolyser automation | Product Concept | Deferred | Not required for MVP | Deferred |
 | Complex EV depot scheduling | Product Concept | Deferred | Not required for MVP | Deferred |
 | ML forecasting | Product Concept | Deferred | Not required for MVP | Deferred |

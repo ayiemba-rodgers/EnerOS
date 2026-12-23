@@ -180,7 +180,9 @@ Buffered telemetry operations shall:
 - Preserve unacknowledged records locally and send them again.
 - Store a record that is sent again only once, and acknowledge it again.
  
-If the buffer overflow rule deleted unacknowledged records, the Edge shall report each lost time range after reconnection. The report shall contain:
+After a restore, the Backend shall send each Edge a resend request with the Site ID, the Edge ID, and the time the restored backup started. The Edge shall confirm the request and send again every kept record acknowledged at or after that time. The Backend shall hold the request for an offline Edge until it reconnects.
+ 
+If the buffer overflow rule deleted unacknowledged records, or the Edge no longer holds records covered by a resend request, the Edge shall report each lost time range after reconnection. The report shall contain:
  
 - Site ID and Edge ID.
 - Start and end measurement timestamps of the deleted records.
@@ -609,6 +611,7 @@ The table links each interface test to the corresponding test cases in the [Ener
 | Reach setpoint end timestamp | Edge returns the Channel to local control. | TC-CMD-01, TC-CMD-06, TC-CMD-07 |
 | Deliver outdated configuration update | Edge rejects the update with a reason. | TC-CMD-08 |
 | Push buffered telemetry | Backend acknowledges replayed records after storing them. | TC-OFF-04, TC-OFF-10, TC-OFF-11 |
+| Request a resend after a Backend restore | Edge sends again the records acknowledged since the backup, and Backend stores each one once. | TC-REC-08 |
 | Report a lost time range | Backend stores the range and historical charts show a gap. | TC-OFF-09 |
 | Disconnect WAN | UI shows offline state and Edge continues locally. | TC-OFF-01, TC-BACK-04, TC-UI-06 |
 | Export a configuration that holds secrets | Snapshot names the secrets without values, or the export is blocked. | TC-COMM-03 |

@@ -336,7 +336,7 @@ The implementation shall expose buffer state to local diagnostics and, where con
  
 ### 13.4 Buffer Overflow
  
-The Edge shall record a storage warning at 80% of configured buffer capacity and raise a high-severity alarm at 95%. Both values are defaults and shall be configurable per site.
+The Edge shall record a storage warning at 80% of configured buffer capacity and raise a high-severity alarm at 95%. Both values are defaults and shall be configurable per site. Only unacknowledged records shall count towards them.
  
 When the buffer is full:
  
@@ -364,7 +364,7 @@ Replayed records shall be sent in chronological order and shall preserve their o
  
 ### 14.2 Replay Acknowledgement
  
-Backend shall acknowledge a buffered record only after its time-series database confirms the record is stored. Edge shall remove acknowledged records from the replay queue and retain unacknowledged records.
+Backend shall acknowledge a buffered record only after its time-series database confirms the record is stored. Edge shall remove acknowledged records from the replay queue, keep them in the buffer as defined in Section 14.5, and retain unacknowledged records.
  
 A successful send shall not count as an acknowledgement. If an acknowledgement is lost, Edge shall send the record again. Backend shall recognize it by its identifiers, measurement timestamp and sequence identifier, store it only once, and acknowledge it again.
  
@@ -386,6 +386,16 @@ If replay fails:
 - Continue local control.
 - Record replay failure state.
 - Avoid deleting unacknowledged records, except under the buffer overflow rule in Section 13.4.
+ 
+### 14.5 Resend After a Backend Restore
+ 
+Edge shall keep each acknowledged record for 7 days after its acknowledgement. The period is a default and shall be configurable per site. The buffer overflow rule in Section 13.4 may delete the record earlier.
+ 
+After Backend is restored from a backup, it shall ask each Edge to resend the records acknowledged since the backup started. Edge shall replay them under the rules in Sections 14.1 and 14.2. Any part of that period that Edge no longer holds shall be reported as a lost time range and shown as a gap.
+ 
+Resent records have the resolution of the buffer interval in Section 13.1. Live values stored at a finer resolution since the backup are not recovered.
+ 
+At the default 5-minute buffer interval, 7 days is 2,016 records for each Channel. Buffer capacity shall allow for these records in addition to the expected outage.
  
 ## 15. Backend Storage
  
@@ -563,6 +573,7 @@ The table links each telemetry test to the corresponding test cases in the EnerO
 | Buffer overflow | Oldest records are deleted first, and the lost time range is logged, reported, and shown as a gap. Alarms and events are preserved. | TC-OFF-09 |
 | Replay | Backend stores historical values without changing source timestamps. | TC-OFF-04, TC-NFR-09 |
 | Storage acknowledgement | Edge keeps each record until Backend confirms storage, and a record sent again is stored once. | TC-OFF-10, TC-OFF-11 |
+| Resend after a Backend restore | Telemetry stored since the backup is recovered from Edge without gaps or duplicates. | TC-REC-08 |
 | Historical gap | UI indicates missing or unavailable data. | TC-OFF-05 |
 | Telemetry history export | File matches the stored history and does not show missing values as zero. | TC-UI-10 |
 | Live stale value | UI does not present stale values as current. | TC-NFR-10, TC-UI-06 |

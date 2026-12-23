@@ -230,7 +230,7 @@ Test data shall cover:
 | TC-OFF-05 | View historical gap after replay | Historical charts show complete reconciled data. | FR-42 |
 | TC-OFF-06 | Apply local schedule while offline | Schedule operates using stored configuration. | FR-43 |
 | TC-OFF-07 | Reconnect and receive remote configuration | Edge acknowledges and applies valid authorized changes. | FR-50 |
-| TC-OFF-08 | Fill the local buffer past its warning and alarm thresholds while WAN is offline | A storage warning is recorded at the warning threshold (default 80%), and a high-severity alarm is raised at the alarm threshold (default 95%). | FR-44 |
+| TC-OFF-08 | Fill the local buffer past its warning and alarm thresholds while WAN is offline | A storage warning is recorded at the warning threshold (default 80%), and a high-severity alarm is raised at the alarm threshold (default 95%). Records that the Backend has already acknowledged do not count towards either threshold. | FR-44 |
 | TC-OFF-09 | Record alarms and events, fill the local buffer beyond its capacity while WAN is offline, then reconnect WAN | The oldest records are deleted first, new telemetry is still recorded, and local control continues without interruption. The lost time range is logged, reported to the Backend after reconnection, and shown as a gap in historical charts. All recorded alarms and events are preserved with their original timestamps and reach the Backend after reconnection. | FR-38, FR-39, FR-40, FR-44 |
 | TC-OFF-10 | Interrupt the WAN during replay so that a storage acknowledgement is lost, then reconnect | The Edge keeps the unacknowledged records and sends them again. The Backend stores each record once and acknowledges it. Historical charts show no missing or duplicate values. | FR-41, FR-42 |
 | TC-OFF-11 | Stop the Backend time-series database while the Edge stays connected, then restore it | The Backend does not acknowledge records it has not stored. The Edge keeps them and replays them after the database recovers, leaving no gap in historical charts. | FR-42 |
@@ -279,7 +279,7 @@ The table maps each operating-system service to the test cases that verify it. I
 | Device drivers and hardware abstraction | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-06, TC-NFR-04 |
 | Process scheduler | TC-CTRL-01, TC-CTRL-02, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-REC-06, TC-REC-07, TC-NFR-10, TC-NFR-14 |
-| Persistent storage and recovery | TC-OFF-01 to TC-OFF-11, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| Persistent storage and recovery | TC-OFF-01 to TC-OFF-11, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-REC-08, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
 | System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-10, TC-CMD-01 to TC-CMD-08, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12 |
 | Applications | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
@@ -307,6 +307,7 @@ The table maps each operating-system service to the test cases that verify it. I
 | TC-REC-05 | Replace one credential of each type that EnerOS uses, and revoke an Edge identity key while its Edge is connected | The replacements work and the old credentials do not. The Backend closes the open connection and rejects the old key without a restart. Each change is recorded without the value. | FR-72, FR-73 |
 | TC-REC-06 | Put one asset, then the whole site, into the safe state. Repeat with the WAN disconnected | EnerOS stops automatic control of the selected assets, and each one is in its recorded safe condition. Assets that were not selected stay under control. | FR-74 |
 | TC-REC-07 | Restart the Edge while the safe state is active, then try to end the safe state as an unauthorized user and as an authorized user | The safe state is still active after the restart. The unauthorized attempt is refused. Automatic control resumes only after the authorized user ends the safe state. | FR-74, NFR-12 |
+| TC-REC-08 | Back up the Backend, let connected Edges store more telemetry, and replay one outage that began before the backup. Restore the backup with one Edge offline, then reconnect it. Repeat with a kept period shorter than the age of the backup | Each Edge sends again the records stored since the backup, including the replayed ones. The offline Edge does so after it reconnects. Each record is stored once with its original timestamp, and historical charts show no gap. No remote command is repeated. In the repeat, the range the Edge no longer holds is reported and shown as a gap. | FR-42, FR-70 |
  
 ## 8. Non-Functional Test Areas
  

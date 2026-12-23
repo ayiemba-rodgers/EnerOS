@@ -304,6 +304,15 @@ After restart:
 6. Confirm site returns to online state.
 7. Check the result of any remote command sent around the time of the outage. Commands are not resent, so issue a new one if it is still needed.
  
+### 7.4 After a Backend Restore
+ 
+Local control continues during a Backend restore. After the Platform Administrator restores the Backend:
+ 
+1. Confirm each site returns to online state.
+2. Allow each Edge to send again the telemetry stored since the backup.
+3. Check historical charts for gaps from the time of the backup onwards, and report any gap.
+4. Report any configuration or user change made since the backup, because it may need to be made again.
+ 
 ## 8. Routine Maintenance
  
 ### 8.1 Daily
@@ -462,6 +471,7 @@ The table links each operations procedure to the test cases in the [EnerOS Test 
 | Edge service failure and restart | 6.7, 7.1 | TC-NFR-07 |
 | Restore a configuration | 7.2 | TC-COMM-04 |
 | Recover from WAN outage | 7.3 | TC-OFF-03 to TC-OFF-05, TC-OFF-10, TC-OFF-11, TC-CMD-04, TC-NFR-09 |
+| After a Backend restore | 7.4 | TC-REC-01, TC-REC-08 |
 | Buffer and storage review | 8.2, 8.3 | TC-OFF-08, TC-OFF-09 |
 | Logs and incident escalation | 11, 12 | TC-CH-09, TC-NFR-13, TC-NFR-18 |
  
