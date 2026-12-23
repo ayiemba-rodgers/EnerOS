@@ -33,7 +33,7 @@ The table maps each operating-system service to the requirement areas and Test a
 | Process scheduler | Local polling and control, including one effective setpoint per controlled Channel per control cycle | FR-23 to FR-29, NFR-02, NFR-15 | TC-CTRL-01 to TC-CTRL-06, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | Hardware-limit enforcement, stale or invalid data handling, and safe state | FR-19, FR-20, FR-27, FR-29, FR-74, NFR-10, NFR-14 | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-REC-06, TC-REC-07, TC-NFR-10, TC-NFR-14 |
 | Persistent storage and recovery | Offline behavior, replay, configuration export and restore, secret recovery, Backend backup, and upgrade with rollback | FR-38 to FR-44, FR-63, FR-67, FR-70, FR-71, NFR-03, NFR-07, NFR-09 | TC-OFF-01 to TC-OFF-11, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
-| System interfaces | Backend aggregation, UI operations, security, authorization, remote command expiry, audit records, and credential replacement | FR-45 to FR-60, FR-68, FR-69, FR-72, FR-73, NFR-11, NFR-12, NFR-16 | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-CMD-01 to TC-CMD-08, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12, TC-NFR-16 |
+| System interfaces | Backend aggregation, UI operations, security, authorization, remote command expiry, audit records, credential replacement, and telemetry history export | FR-45 to FR-60, FR-68, FR-69, FR-72, FR-73, FR-75, NFR-11, NFR-12, NFR-16 | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-10, TC-CMD-01 to TC-CMD-08, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12, TC-NFR-16 |
 | Applications | Operating-mode Controllers and Time-of-Use scheduling | FR-30 to FR-37, NFR-06 | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
 Commissioning requirements (FR-61 to FR-67) and operational requirements (NFR-13, NFR-17, NFR-18) span all six services. They are traced in Sections 3, 4, and 8.
@@ -128,6 +128,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | FR-72 | SRS | Audit records | TC-REC-04, TC-REC-05 | Planned |
 | FR-73 | SRS | Credential replacement and revocation | TC-REC-01, TC-REC-03, TC-REC-05, TC-COMM-08 | Planned |
 | FR-74 | SRS | Safe state for controlled assets | TC-REC-06, TC-REC-07 | Planned |
+| FR-75 | SRS | Telemetry history export | TC-UI-10 | Planned |
  
 ## 4. Non-Functional Traceability
  
@@ -144,7 +145,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | NFR-09 | SRS | Backend history storage | TC-NFR-09 | Planned |
 | NFR-10 | SRS | Stale and invalid telemetry handling | TC-NFR-10 | Planned |
 | NFR-11 | SRS | Secure transport and credentials | TC-NFR-11, TC-COMM-08 | Planned |
-| NFR-12 | SRS | Authentication and authorization | TC-NFR-12, TC-UI-05, TC-UI-09, TC-REC-07 | Planned |
+| NFR-12 | SRS | Authentication and authorization | TC-NFR-12, TC-UI-05, TC-UI-09, TC-UI-10, TC-REC-07 | Planned |
 | NFR-13 | SRS | Logs and diagnostics | TC-NFR-13, TC-CH-09, TC-COMM-08 | Planned |
 | NFR-14 | SRS | Hardware boundary enforcement | TC-NFR-14 | Planned |
 | NFR-15 | SRS | Conflict and oscillation prevention (one effective setpoint per controlled Channel per control cycle) | TC-NFR-15 | Planned |
@@ -184,7 +185,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | Operating modes | FR-30 to FR-37 | Controller design | Scenario tests |
 | Offline behavior | FR-38 to FR-44 | Offline failure architecture | WAN interruption tests |
 | Backend aggregation | FR-45 to FR-51 | Backend architecture | Multi-Edge integration tests |
-| UI operations | FR-52 to FR-60 | UI design | Browser and mobile tests |
+| UI operations | FR-52 to FR-60, FR-75 | UI design | Browser and mobile tests |
 | Commissioning | FR-61 to FR-67 | Deployment architecture | Commissioning evidence |
 | Remote commands | FR-68, FR-69 | Offline and failure architecture, Backend design | Command expiry and WAN interruption tests |
 | Recovery, audit, and safe state | FR-70 to FR-74 | Deployment, security, and Backend design | Recovery, audit, and safe state tests |
@@ -201,7 +202,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | Local control | FR-23 to FR-29 | 7.3 Local Control |
 | Operating modes | FR-30 to FR-37 | 7.4 Operating Modes |
 | Offline operation | FR-38 to FR-44 | 7.5 Offline Operation and Replay |
-| Backend and UI | FR-45 to FR-60 | 7.6 Backend and UI |
+| Backend and UI | FR-45 to FR-60, FR-75 | 7.6 Backend and UI |
 | Commissioning | FR-61 to FR-67 | 7.7 Commissioning and Handover |
 | Operating-system services | Services listed in SRS Section 2.1 | 7.8 Operating-System Service Coverage |
 | Remote commands | FR-68, FR-69 | 7.9 Remote Commands |
@@ -216,7 +217,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | Telemetry commissioning | FR-11 to FR-22 | Meter, sign, unit, and scaling evidence |
 | Control commissioning | FR-23 to FR-37 | Controller and Scheduler test evidence |
 | Offline commissioning | FR-38 to FR-44 | WAN failure and replay evidence |
-| Backend and UI handover | FR-45 to FR-60 | Live and historical verification |
+| Backend and UI handover | FR-45 to FR-60, FR-75 | Live and historical verification |
 | Configuration handover | FR-61 to FR-67 | Exported snapshot and sign-off |
 | Safety acceptance | FR-74, NFR-14, NFR-15 | Boundary, conflict, and safe state test evidence |
 | Operational handover | NFR-13, NFR-17, NFR-18 | Training and escalation record |
@@ -228,11 +229,11 @@ The traceability rules in this document protect one effective setpoint per contr
 | Scope and requirements | All MVP requirements | Approved SRS and scope baseline |
 | Architecture and design | All architecture requirements | Design review record |
 | Hardware compatibility | FR-01 to FR-10 | Compatibility matrix and integration tests |
-| Implementation | FR-01 to FR-74 | Build and component test evidence |
-| System test | FR-01 to FR-74, NFR-01 to NFR-18 | Passed test cases and defect disposition |
+| Implementation | FR-01 to FR-75 | Build and component test evidence |
+| System test | FR-01 to FR-75, NFR-01 to NFR-18 | Passed test cases and defect disposition |
 | Pilot commissioning | FR-61 to FR-67, FR-74 | Commissioning checklist and sign-off |
 | Offline and recovery | FR-38 to FR-44, FR-68 to FR-71 | Offline, replay, and recovery evidence |
-| Operational acceptance | FR-55 to FR-60, NFR-13 to NFR-18 | Handover and operations record |
+| Operational acceptance | FR-55 to FR-60, FR-75, NFR-13 to NFR-18 | Handover and operations record |
 | MVP acceptance | All applicable requirements | Release approval and release evidence package |
  
 ## 10. Open Traceability Decisions
@@ -267,7 +268,7 @@ The matrix shall be updated when:
  
 | Category | Count | Verified | Planned | Deferred | Blocked |
 |---|---:|---:|---:|---:|---:|
-| Functional requirements | 74 | 0 | 74 | 0 | 0 |
+| Functional requirements | 75 | 0 | 75 | 0 | 0 |
 | Non-functional requirements | 18 | 0 | 18 | 0 | 0 |
 | Deferred scope items | 6 | 0 | 0 | 6 | 0 |
  

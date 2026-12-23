@@ -46,6 +46,7 @@ EnerOS testing shall establish that:
 - Local telemetry buffering and replay.
 - Backend ingestion and multi-site monitoring.
 - UI live, historical, alarm, and control views.
+- Telemetry history export.
 - Configuration export and restore.
 - Backend backup and restore, upgrade and rollback, audit records, credential replacement, and the safe state.
 - Commissioning and operational troubleshooting.
@@ -254,6 +255,7 @@ Test data shall cover:
 | TC-UI-07 | Open live site data in a supported web browser | Live site data is accessible and current in the browser. | FR-52, NFR-16 |
 | TC-UI-08 | Open live and historical data on a mobile device | Live and historical data are accessible and usable on a mobile viewport. | FR-53, NFR-16 |
 | TC-UI-09 | View and manage Time-of-Use schedules as an authorized user | Configured schedules are displayed and an authorized change is applied; an unauthorized user cannot change them. | FR-59, NFR-12 |
+| TC-UI-10 | Export the history of an assigned site for a period with a known communication gap, once with each role. Then request an export for a site that is not assigned to the user | Each role receives an Excel file for the selected site and period. Its values match the stored history, and the gap is marked as missing or left out, never shown as zero. The export for the unassigned site is refused. | FR-75, NFR-12 |
  
 ### 7.7 Commissioning and Handover
  
@@ -278,7 +280,7 @@ The table maps each operating-system service to the test cases that verify it. I
 | Process scheduler | TC-CTRL-01, TC-CTRL-02, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-REC-06, TC-REC-07, TC-NFR-10, TC-NFR-14 |
 | Persistent storage and recovery | TC-OFF-01 to TC-OFF-11, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
-| System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-CMD-01 to TC-CMD-08, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12 |
+| System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-10, TC-CMD-01 to TC-CMD-08, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12 |
 | Applications | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
 ### 7.9 Remote Commands

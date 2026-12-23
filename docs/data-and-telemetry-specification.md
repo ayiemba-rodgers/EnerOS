@@ -428,6 +428,25 @@ Where Backend creates derived values:
 - The source Channels shall remain traceable.
 - Aggregations shall identify the time range.
 - Missing source values shall be handled explicitly.
+ 
+### 16.1 Telemetry History Export
+ 
+The MVP shall use the history export of the pinned OpenEMS release. Each export is an Excel file (`.xlsx`) for one site and one period. It contains:
+ 
+- Grid, production, consumption, battery charge, and battery discharge power, and battery state of charge, in 15-minute intervals.
+- Energy totals for the period.
+- The power of each production and consumption meter.
+- Time-of-Use prices, where configured.
+ 
+Missing values shall be marked as missing or left out, never shown as zero.
+ 
+The following limits are accepted for the MVP:
+ 
+- Users cannot select Channels or the interval.
+- Generator meters have no column of their own.
+- Data quality states, such as stale or invalid, are not shown.
+- The export works in a web browser, but not in the OpenEMS mobile app.
+- A site with an OpenEMS Time-of-Use tariff component also needs the OpenEMS Time-of-Use tariff Controller. Without it, the export is expected to fail.
 - Invalid or stale values shall not be presented as valid measurements.
 - Aggregated values shall use documented units and sign conventions.
  
@@ -467,6 +486,7 @@ The UI shall support:
  
 - Live value retrieval.
 - Historical Channel queries.
+- Telemetry history export.
 - Device and communication state.
 - Power-flow presentation.
 - Alarm state.
@@ -480,7 +500,7 @@ EnerOS shall:
  
 - Protect stored credentials and configuration snapshots.
 - Secure Edge-to-Backend telemetry transfer.
-- Restrict configuration and export operations to authorized users.
+- Restrict configuration operations and exports to authorized users.
 - Prevent UI users from directly writing field registers.
 - Preserve timestamps and identifiers for diagnostic traceability.
 - Record significant configuration and control events where supported.
@@ -544,6 +564,7 @@ The table links each telemetry test to the corresponding test cases in the EnerO
 | Replay | Backend stores historical values without changing source timestamps. | TC-OFF-04, TC-NFR-09 |
 | Storage acknowledgement | Edge keeps each record until Backend confirms storage, and a record sent again is stored once. | TC-OFF-10, TC-OFF-11 |
 | Historical gap | UI indicates missing or unavailable data. | TC-OFF-05 |
+| Telemetry history export | File matches the stored history and does not show missing values as zero. | TC-UI-10 |
 | Live stale value | UI does not present stale values as current. | TC-NFR-10, TC-UI-06 |
 | Duplicate replay | Existing records are reconciled without unexpected duplication. | TC-OFF-10 for records sent again; other cases depend on the duplicate replay reconciliation decision. |
 | Configuration restore | Channel and source mappings recover correctly. | TC-COMM-04 |
@@ -556,7 +577,7 @@ The table links each telemetry test to the corresponding test cases in the EnerO
 | Local telemetry collection | FR-17 to FR-22 |
 | Offline buffering | FR-38 to FR-44 |
 | Backend storage | FR-45 to FR-51 |
-| UI live and historical data | FR-52 to FR-60 |
+| UI live and historical data | FR-52 to FR-60, FR-75 |
 | Configuration | FR-61 to FR-67 |
 | Backend data backup and audit records | FR-70, FR-72 |
 | Data resilience and observability | NFR-07 to NFR-13 |

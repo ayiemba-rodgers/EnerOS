@@ -623,6 +623,8 @@ The historical view shall allow selection of:
  
 Historical records shall indicate communication gaps or unavailable telemetry rather than presenting missing values as measured values.
  
+The historical view shall let the user export the selected site and time period as an Excel file. The MVP shall use the OpenEMS history export without changes to OpenEMS code. Its content is fixed and does not follow the selected Component or Channel. The [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md), Section 16.1, defines the content and accepted limits.
+ 
 ### 12.4 Control View
  
 Before submitting a configuration or setpoint change, the UI shall:
@@ -803,7 +805,7 @@ The implementation shall expose testable states for:
 | Operating Controllers | FR-30 to FR-37 |
 | Offline buffering | FR-38 to FR-44 |
 | Backend ingestion and configuration | FR-45 to FR-51 |
-| UI workflows | FR-52 to FR-60 |
+| UI workflows | FR-52 to FR-60, FR-75 |
 | Commissioning | FR-61 to FR-67 |
 | Remote command handling | FR-68, FR-69 |
 | Recovery, audit, and safe state | FR-70 to FR-74 |

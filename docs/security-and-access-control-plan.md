@@ -218,6 +218,7 @@ EnerOS shall have four roles. Each role is assigned to a user for each site. "Ye
 | Action | Viewer | Operator | Commissioning Engineer | Platform Administrator |
 |---|---|---|---|---|
 | View live data, history, and alarms | Yes | Yes | Yes | Yes |
+| Export telemetry history | Yes | Yes | Yes | Yes |
 | Respond to alarms | No | Yes | Yes | Yes |
 | Change setpoints, operating modes, and schedules | No | Yes | Yes | No |
 | Configure devices and mappings, and export configuration snapshots | No | No | Yes | No |
@@ -499,6 +500,8 @@ EnerOS shall record significant events such as:
 - Secret entry, by name only.
 - Configuration export, including an export blocked because it would reveal a secret.
  
+A telemetry history export is not recorded as an audit event. It contains only data that the user can already view. A refused export is recorded as an authorization denial.
+ 
 ### 18.2 Audit Record Contents
  
 An audit record shall identify:
@@ -627,6 +630,7 @@ The table links each security test to the corresponding test cases in the [EnerO
 | Credential exposure review | Credentials are absent from logs and exports. | TC-COMM-03, TC-NFR-11 |
 | Secret recovery after gateway replacement | Release is approved, the old Edge identity key is rejected, and no secret value is recorded. | TC-COMM-08 |
 | Unauthorized configuration export | Export is denied or restricted. | TC-NFR-12 |
+| Telemetry history export for an unassigned site | Export is refused. | TC-UI-10 |
 | Certificate or identity failure | Secure connection fails safely. | TC-NFR-11, TC-COMM-08 |
 | Audit event review | Relevant action, actor, site, and timestamp are recorded. | TC-REC-04, TC-NFR-13 |
 | WAN loss | Local safety control continues and remote control is unavailable. | TC-CTRL-01, TC-CMD-03, TC-CMD-06 |
@@ -643,6 +647,7 @@ The table links each security test to the corresponding test cases in the [EnerO
 | Offline continuity | FR-38 to FR-44 |
 | Secret storage, export, and recovery | FR-63, FR-67 |
 | Audit records | FR-72 |
+| Telemetry history export | FR-75 |
 | Credential replacement and revocation | FR-73 |
 | Remote command expiry and end time | FR-68, FR-69 |
 | Alarm and fault observability | FR-55 to FR-57 |

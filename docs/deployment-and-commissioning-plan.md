@@ -571,7 +571,7 @@ After handover:
 | Telemetry validation | FR-11 to FR-22 |
 | Control validation | FR-23 to FR-37 |
 | Offline failover | FR-38 to FR-44 |
-| Backend and UI | FR-45 to FR-60 |
+| Backend and UI | FR-45 to FR-60, FR-75 |
 | Configuration and handover | FR-61 to FR-67 |
 | Audit records and credentials | FR-72, FR-73 |
 | Safe state | FR-74 |
