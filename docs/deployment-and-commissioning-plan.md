@@ -187,6 +187,7 @@ Before shipment or on-site work:
 - Verify that the Edge image and configuration template contain no site secrets.
 - Verify configuration export and restore.
 - Apply required security credentials.
+- Replace all default passwords and apply the secure setup rule in Section 15.1 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
 - Record software and firmware versions.
  
 ### 6.2 Factory Checks
@@ -456,7 +457,10 @@ Verify:
 - UI authentication works.
 - Unauthorized users cannot change configuration or setpoints.
 - Edge uses registered identity.
-- Secure transport is active.
+- Secure transport is active, and unencrypted connections are refused.
+- No default password works on Edge or the admin consoles.
+- The admin consoles cannot be reached from another machine.
+- The REST and Modbus write interfaces are off, or the site need is documented.
 - Credentials are protected.
 - Configuration export contains no secrets and names the secrets the site needs.
 - Site secrets are stored in the approved vault.
