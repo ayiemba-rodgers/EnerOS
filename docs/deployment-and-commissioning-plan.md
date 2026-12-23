@@ -465,7 +465,7 @@ Verify:
 - Configuration export contains no secrets and names the secrets the site needs.
 - Site secrets are stored in the approved vault.
 - The Platform Administrator and backup approver are named.
-- Audit events are recorded where supported.
+- Audit events are recorded.
 - The Commissioning Engineer role on the site is removed at handover.
  
 ## 15. Configuration Export and Backup
@@ -573,6 +573,8 @@ After handover:
 | Offline failover | FR-38 to FR-44 |
 | Backend and UI | FR-45 to FR-60 |
 | Configuration and handover | FR-61 to FR-67 |
+| Audit records and credentials | FR-72, FR-73 |
+| Safe state | FR-74 |
 | Safety and resilience | NFR-01 to NFR-18 |
 | One effective setpoint per controlled Channel per control cycle | FR-26 |
 | Operating-system services (Section 2.1) | SRS Section 2.1 |
@@ -585,12 +587,12 @@ The table links each commissioning area to the test cases in the [EnerOS Test an
 |---|---|---|
 | Device reachability and Edge configuration | 8, 9 | TC-FDI-01 to TC-FDI-11, TC-COMM-01, TC-COMM-02 |
 | Telemetry sign, scaling, and units | 10 | TC-CH-01 to TC-CH-03, TC-COMM-05, TC-COMM-07 |
-| Controller, Scheduler, and safety boundaries | 11.1, 11.3, 11.4 | TC-CTRL-01 to TC-CTRL-06, TC-NFR-14, TC-NFR-15 |
+| Controller, Scheduler, and safety boundaries | 11.1, 11.3, 11.4 | TC-CTRL-01 to TC-CTRL-06, TC-REC-06, TC-REC-07, TC-NFR-14, TC-NFR-15 |
 | Operating modes and Time-of-Use schedules | 11.2 | TC-MODE-01 to TC-MODE-07 |
 | Offline failover | 12 | TC-OFF-01 to TC-OFF-11, TC-NFR-01, TC-NFR-03 |
 | Backend and UI verification | 13.1, 13.2 | TC-BACK-01 to TC-BACK-07, TC-UI-01, TC-UI-02, TC-UI-06 |
 | Alarm test | 13.3 | TC-UI-03, TC-BACK-05, TC-NFR-17 |
-| Security commissioning | 14 | TC-UI-05, TC-NFR-11, TC-NFR-12, TC-NFR-13 |
+| Security commissioning | 14 | TC-UI-05, TC-REC-04, TC-NFR-11, TC-NFR-12, TC-NFR-13 |
 | Configuration export, backup, and secret recovery | 15 | TC-COMM-03, TC-COMM-04, TC-COMM-08 |
 | Handover, acceptance, and evidence | 16, 17, 18 | TC-COMM-06, TC-NFR-18 |
  

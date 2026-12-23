@@ -454,8 +454,10 @@ Recovery tests shall be performed:
 |---|---|
 | Local buffering and replay | FR-38 to FR-44 |
 | Configuration export and restore | FR-63 |
+| Backend backup and restore | FR-70 |
+| Software upgrade and rollback | FR-71 |
 | Remote commands after an outage | FR-68, FR-69 |
-| Credential handling | FR-67 |
+| Credential handling | FR-67, FR-73 |
 | Extended offline operation | NFR-03 |
 | Restart and recovery | NFR-07 |
 | Historical data retention | NFR-09 |
@@ -475,10 +477,11 @@ The table links each recovery procedure to the test cases in the [EnerOS Test an
 | WAN recovery | 9 | TC-OFF-03, TC-OFF-04, TC-CMD-03, TC-CMD-04, TC-CMD-06, TC-CMD-08 |
 | UI recovery and stale-value check | 11 | TC-NFR-10, TC-UI-06 |
 | Edge gateway replacement | 7.3 | TC-COMM-08 |
-| Backend restart, database recovery, and rebuild | 10 | No dedicated test case yet |
-| Credential recovery and replacement | 12 | TC-COMM-08 |
+| Backend restart | 10.1 | No dedicated test case yet |
+| Backend database recovery and rebuild | 10.2, 10.3 | TC-REC-01 |
+| Credential recovery and replacement | 12 | TC-COMM-08, TC-REC-05 |
 | Configuration update failure | 13 | No dedicated test case yet |
-| Software upgrade and rollback | 14 | No dedicated test case yet |
+| Software upgrade and rollback | 14 | TC-REC-02, TC-REC-03 |
 | Field-device firmware upgrade | 15 | No dedicated test case yet |
 | Disaster recovery | 16, 17 | No dedicated test case yet |
  

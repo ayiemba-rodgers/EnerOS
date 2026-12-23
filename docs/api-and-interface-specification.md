@@ -619,6 +619,7 @@ The table links each interface test to the corresponding test cases in the [Ener
 | UI interface | FR-52 to FR-60 |
 | Configuration interface | FR-61 to FR-67 |
 | Command expiry and end time | FR-68, FR-69 |
+| Audit, credential, and safe state operations | FR-72 to FR-74 |
 | Security and reliability | NFR-01 to NFR-18 |
 | One effective setpoint per controlled Channel per control cycle | FR-26 |
 | Operating-system services (Section 2.1) | SRS Section 2.1 |
