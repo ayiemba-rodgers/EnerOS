@@ -254,7 +254,7 @@ WAN recovery shall not automatically reset, resend, or reissue any remote comman
 - Commands interrupted by the outage shall show their actual result once Edge reports it.
 - An operator who still wants a command that did not take effect shall issue a new one.
 - Remote setpoints whose end time passed during the outage shall already have ended at the Edge.
-- Configuration and schedule updates that waited in the Backend shall be validated by the Edge before activation. Updates based on an outdated configuration version shall be rejected.
+- Configuration and schedule updates that waited in the Backend shall be validated by the Edge before activation. Updates based on an outdated configuration version shall be rejected, so a change made on site during the outage is kept.
  
 ## 10. Backend Recovery
  
@@ -494,7 +494,7 @@ The table links each recovery procedure to the test cases in the [EnerOS Test an
 | Configuration restore | 6, 7.3 | TC-COMM-04, TC-COMM-08 |
 | Edge service and gateway restart | 7.1, 7.2 | TC-NFR-07, TC-REC-09 to TC-REC-12 |
 | Local telemetry recovery and replay | 8 | TC-OFF-02 to TC-OFF-05, TC-OFF-10 to TC-OFF-14, TC-NFR-03, TC-NFR-09 |
-| WAN recovery | 9 | TC-OFF-03, TC-OFF-04, TC-CMD-03, TC-CMD-04, TC-CMD-06, TC-CMD-08 |
+| WAN recovery | 9 | TC-OFF-03, TC-OFF-04, TC-CMD-03, TC-CMD-04, TC-CMD-06, TC-CMD-08, TC-CMD-09 |
 | UI recovery and stale-value check | 11 | TC-NFR-10, TC-UI-06 |
 | Edge gateway replacement | 7.3 | TC-COMM-08 |
 | Backend restart | 10.1 | No dedicated test case yet |

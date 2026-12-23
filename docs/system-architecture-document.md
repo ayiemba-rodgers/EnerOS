@@ -370,7 +370,7 @@ When WAN connectivity returns:
 - Buffered telemetry shall be replayed by the EnerOS buffer module. Edge shall keep each record until Backend confirms it is stored, and then for the period in Section 15.
 - Backend shall store and expose reconciled historical data.
 - Site connection state shall return to available.
-- Locally applied configuration shall remain authoritative unless a valid remote update is received.
+- The active configuration at the Edge shall stay in force until a valid remote update is applied, as defined in Section 12.8.
  
 ### 12.3 Device Communication Failure
  
@@ -409,7 +409,7 @@ A remote command is a setpoint or operating mode change sent through the Backend
 - Edge shall reject any command that has expired or whose expiry it cannot check.
 - Every remote setpoint shall carry an end time, which Edge enforces locally even without the WAN.
  
-Configuration and schedule updates may wait in the Backend. Edge shall validate them after reconnection and reject updates based on an outdated configuration version.
+Configuration and schedule updates may wait in the Backend, as defined in Section 12.8.
  
 ### 12.7 Edge Failure
  
@@ -420,6 +420,17 @@ Each site has one Edge, so local EnerOS control stops while the Edge is down. Th
 - Backend shall raise the site offline alarm when the connection is lost.
  
 The [EnerOS Detailed Design Document](detailed-design-document.md), Sections 14.5 to 14.7, defines the restart rules and the acceptable downtime.
+ 
+### 12.8 Conflicting Configuration Changes
+ 
+A site can be changed on site while a remote configuration or schedule update waits in the Backend.
+ 
+- Every applied change shall create a new configuration version, whether it was made on site or remotely.
+- A remote update shall be valid only if it is authorized, passes validation, and is based on the active version.
+- The first applied change wins. Edge shall reject an update based on an older version, and EnerOS shall not merge or retry it.
+- After reconnection, Edge shall report its active configuration before Backend delivers waiting updates.
+ 
+The version check shall be a separate EnerOS module on Edge, because OpenEMS applies updates without comparing versions. The [EnerOS Detailed Design Document](detailed-design-document.md), Section 11.4, defines the full rule.
  
 ## 13. Security Architecture
  
@@ -549,6 +560,7 @@ Detailed capacity targets shall be derived from pilot deployment observations.
 | Conflicting controller commands | Use the Scheduler, priority order, one effective setpoint per controlled channel, and hardware boundary checks. |
 | WAN loss | Keep control, schedules, and telemetry buffering local to Edge. |
 | Edge failure stops local control at the site | Restart a stopped or hung Edge service automatically, use a hardware watchdog where the gateway has one, and set an acceptable downtime. No standby Edge in the MVP. |
+| A remote update overwrites a change made on site | Reject updates that are not based on the active configuration version. |
 | Buffered telemetry lost during replay | Use the EnerOS buffer module, which keeps each record until Backend confirms it is stored. |
 | Telemetry lost when Backend is restored from an older backup | Back up Backend at least daily, keep confirmed records on Edge for 7 days by default, and send them again after the restore. |
 | Remote commands delayed by an outage | Give every command an expiry time and every remote setpoint an end time, with no queueing or automatic resending. |

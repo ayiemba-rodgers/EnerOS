@@ -495,9 +495,13 @@ Configuration data shall include:
  
 EnerOS shall support configuration version or snapshot identification.
  
+Every applied change shall create a new version, whether it was made on site or remotely.
+ 
 Configuration versions shall record:
  
 - Version identifier.
+- Version it is based on.
+- Origin: on-site change, remote update, or restored snapshot.
 - Creation or modification timestamp.
 - Source or responsible user.
 - Target site and Edge.

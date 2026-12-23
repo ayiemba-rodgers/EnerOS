@@ -211,7 +211,11 @@ Edge shall return:
 - Applied configuration version.
 - Rejection reason where applicable.
  
-Updates for an offline site may wait in the Backend and be delivered after reconnection. Edge shall reject an update based on a configuration version that is no longer active.
+Updates for an offline site may wait in the Backend and be delivered after reconnection. Edge shall reject an update based on a configuration version that is no longer active, and return the state `SUPERSEDED` with the active version.
+ 
+After each reconnection and each change made on site, Edge shall report its active configuration version and configuration, without secrets. Backend shall not deliver waiting updates until it has received the report that follows a reconnection.
+ 
+The [EnerOS Detailed Design Document](detailed-design-document.md), Section 11.4, defines the conflict rule.
  
 ### 6.5 State Operation
  
@@ -418,6 +422,8 @@ A configuration package shall identify:
 - `REJECTED`
 - `SUPERSEDED`
  
+`SUPERSEDED` means that the update was not applied, because the version it is based on is no longer active. `REJECTED` means that the Edge refused the update for any other reason. Both are final, and neither update shall be sent again automatically.
+ 
 ### 9.3 Configuration Snapshot
  
 A configuration snapshot shall:
@@ -611,7 +617,7 @@ The table links each interface test to the corresponding test cases in the [Ener
 | Submit command to offline site | Backend refuses the command and does not deliver it later. | TC-CMD-03 |
 | Reconnect with an unknown command result | Edge reports the original result and the command is not run again. | TC-CMD-04 |
 | Reach setpoint end timestamp | Edge returns the Channel to local control. | TC-CMD-01, TC-CMD-06, TC-CMD-07 |
-| Deliver outdated configuration update | Edge rejects the update with a reason. | TC-CMD-08 |
+| Deliver outdated configuration update | Edge rejects the update as superseded and returns the active version. | TC-CMD-08 to TC-CMD-10 |
 | Push buffered telemetry | Backend acknowledges replayed records after storing them. | TC-OFF-04, TC-OFF-10 to TC-OFF-12 |
 | Request a resend after a Backend restore | Edge sends again the records acknowledged since the backup, and Backend stores each one once. | TC-REC-08 |
 | Report a lost time range | Backend stores the range and historical charts show a gap. | TC-OFF-09 |
