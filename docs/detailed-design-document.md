@@ -722,12 +722,23 @@ When Backend is unavailable:
  
 ### 14.5 Edge Service Failure
  
-When the Edge service fails:
+When the Edge service stops unexpectedly, the gateway shall restart it automatically, without engineer approval, so that the site does not stay without local control.
  
-- Recover according to the gateway startup process.
-- Restore configuration and local state.
-- Resume control only after communication and Channel validation.
-- Escalate persistent crashes without repeatedly resetting power electronics.
+- The restart shall be done and counted outside the Edge service, by the gateway operating system or an EnerOS service on the gateway.
+- The limit shall be three automatic restarts in any 15-minute period by default, configurable per site.
+- If the service stops again after the limit is reached, it shall stay stopped until the responsible engineer approves a restart. This shall also hold after the gateway itself restarts.
+- Each automatic restart, and reaching the limit, shall be recorded on the gateway with its time and the available crash information.
+ 
+After each automatic restart, the Edge shall:
+ 
+- Restore configuration and local state, including an active safe state.
+- Verify hardware limits, device communication, and Channel validity.
+- Resume automatic control of an asset only after these checks pass for that asset. If they do not pass, keep the asset out of automatic control and raise an alarm.
+- Send the recorded restarts to the Backend as events.
+ 
+An automatic restart shall apply to Edge software only. It shall not reset power electronics or clear a hardware fault. Any restart or reset of power electronics shall need approval from the responsible engineer.
+ 
+While the service is stopped, the Edge cannot send an alarm itself. The Backend shall raise the site offline alarm when the connection is lost.
  
 ## 15. Commissioning and Handover Design
  
@@ -759,6 +770,7 @@ Edge logs shall capture:
 - Hardware boundary events.
 - WAN connection state.
 - Replay and buffer events.
+- Automatic restarts of the Edge service, and reaching the restart limit.
  
 ### 16.2 Backend Logs
  
@@ -816,6 +828,7 @@ The implementation shall expose testable states for:
 - WAN interruption and reconnection.
 - Remote command expiry and setpoint end time.
 - Local buffer replay and storage acknowledgement.
+- Automatic restart of the Edge service, and the restart limit.
 - Backend and UI visibility.
 - Configuration export and restore.
  
@@ -847,6 +860,8 @@ The following decisions remain implementation choices:
 - Default and maximum duration of remote setpoints.
 - Whether remote operating mode changes also need an end time.
 - Clock tolerance for checking command expiry.
+- Confirmation of the default restart limit from testing.
+- Detection of an Edge service that stops responding without stopping.
 - Exact scheduler priority for each pilot profile.
 - Local buffer storage size and retention.
 - Default replay rate limit.

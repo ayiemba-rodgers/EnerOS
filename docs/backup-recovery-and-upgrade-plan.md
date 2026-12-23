@@ -170,6 +170,8 @@ Before restore:
  
 ### 7.1 Edge Service Restart
  
+The gateway restarts a failed Edge service automatically, within the restart limit, without approval. The [EnerOS Detailed Design Document](detailed-design-document.md), Section 14.5, defines the limit and the checks that the Edge makes before it resumes automatic control. The steps below apply to a restart by a person, including a restart after the limit was reached.
+ 
 Before restart:
  
 - Record current control state.
@@ -490,7 +492,7 @@ The table links each recovery procedure to the test cases in the [EnerOS Test an
 |---|---|---|
 | Configuration snapshot export | 6 | TC-COMM-03 |
 | Configuration restore | 6, 7.3 | TC-COMM-04, TC-COMM-08 |
-| Edge service and gateway restart | 7.1, 7.2 | TC-NFR-07 |
+| Edge service and gateway restart | 7.1, 7.2 | TC-NFR-07, TC-REC-09, TC-REC-10 |
 | Local telemetry recovery and replay | 8 | TC-OFF-02 to TC-OFF-05, TC-OFF-10 to TC-OFF-14, TC-NFR-03, TC-NFR-09 |
 | WAN recovery | 9 | TC-OFF-03, TC-OFF-04, TC-CMD-03, TC-CMD-04, TC-CMD-06, TC-CMD-08 |
 | UI recovery and stale-value check | 11 | TC-NFR-10, TC-UI-06 |

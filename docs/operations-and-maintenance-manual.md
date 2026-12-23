@@ -256,18 +256,25 @@ Each controlled Channel shall have exactly one effective setpoint per control cy
  
 **Steps**
  
+The gateway restarts a failed Edge service automatically, up to three times in 15 minutes by default. If the service still fails, it stays stopped and the site has no EnerOS control until an engineer restarts it.
+ 
 1. Verify Edge power and gateway status.
 2. Check gateway storage and system resources.
-3. Check Edge process or service state.
-4. Review startup logs.
-5. Restore local configuration after validation.
-6. Verify local control and Channels before reconnecting remote operation.
+3. Check Edge process or service state, and whether the restart limit was reached.
+4. Review startup logs and the recorded restarts.
+5. If the limit was reached, find the cause, then follow Section 7.1.
+6. Restore local configuration after validation.
+7. Verify local control and Channels before reconnecting remote operation.
+ 
+If the service recovered by itself, review the recorded restarts and report repeated failures.
  
 ## 7. Recovery Procedures
  
 ### 7.1 Restart an Edge Service
  
-A service restart shall occur only when:
+The gateway may restart a failed Edge service automatically, within the restart limit, without approval. The [EnerOS Detailed Design Document](detailed-design-document.md), Section 14.5, defines this rule. Any restart or reset of power electronics needs approval from the responsible engineer.
+ 
+A restart by a person, including a restart after the limit was reached, shall occur only when:
  
 - Local configuration is backed up.
 - Hardware limits are known.
@@ -468,7 +475,7 @@ The table links each operations procedure to the test cases in the [EnerOS Test 
 | Controller conflict or oscillation | 6.5 | TC-CTRL-02, TC-NFR-15 |
 | Hardware safety trip | 6.6 | TC-CTRL-03, TC-CTRL-06, TC-NFR-14 |
 | Go-safe rules | 14 | TC-REC-06, TC-REC-07 |
-| Edge service failure and restart | 6.7, 7.1 | TC-NFR-07 |
+| Edge service failure and restart | 6.7, 7.1 | TC-NFR-07, TC-REC-09, TC-REC-10 |
 | Restore a configuration | 7.2 | TC-COMM-04 |
 | Recover from WAN outage | 7.3 | TC-OFF-03 to TC-OFF-05, TC-OFF-10 to TC-OFF-14, TC-CMD-04, TC-NFR-09 |
 | After a Backend restore | 7.4 | TC-REC-01, TC-REC-08 |
@@ -486,7 +493,7 @@ The following shall be established per deployment:
 - Approved maintenance window.
 - Software and firmware update policy.
 - Backup retention responsibility.
-- Repeated restart threshold.
+- Restart limit for the Edge service, if the site needs a value other than the default.
  
 ## 17. Operations Summary
  
