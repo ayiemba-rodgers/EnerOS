@@ -200,6 +200,7 @@ After gateway restart:
 - Verify local storage and telemetry buffer.
 - Verify network and field-interface availability.
 - Verify NTP time synchronization.
+- Verify that the Edge operating system uses the site timezone.
 - Verify all required assets.
 - Verify local control behavior.
  
@@ -210,7 +211,7 @@ For hardware replacement:
 1. Record the failed gateway and replacement asset.
 2. Preserve the old gateway configuration and logs.
 3. Prepare the replacement gateway.
-4. Install approved software and firmware.
+4. Install approved software and firmware, and set the operating system to the site timezone.
 5. Restore the approved configuration snapshot.
 6. Issue a new Edge identity key, revoke the old one, and enter the other secrets, following Section 12.
 7. Revalidate network and field interfaces.

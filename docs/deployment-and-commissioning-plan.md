@@ -110,6 +110,7 @@ Planning
 Before deployment, collect:
  
 - Site name and location.
+- Site timezone, such as `Africa/Nairobi`.
 - Site responsible person.
 - Single-line diagram.
 - Asset inventory.
@@ -260,6 +261,7 @@ Every device with a communication failure shall remain under diagnostic review b
 Load:
  
 - Site configuration.
+- Site timezone, in the EnerOS configuration and in the Edge operating system.
 - Asset Components.
 - Bridge Components.
 - Channel mappings.
@@ -289,6 +291,7 @@ Before activation, confirm:
 - Controller dependencies exist.
 - Setpoint Channels are writable.
 - Safety limits are present.
+- The site timezone in the configuration matches the timezone of the Edge operating system.
 - No duplicate incompatible setpoint write exists.
 - Credentials and secrets are protected.
  
@@ -359,7 +362,7 @@ Test:
 - Self-consumption mode.
 - Peak-demand or grid-limit mode.
 - Backup coordination mode.
-- Time-of-Use schedule transition.
+- Time-of-Use schedule transition at the correct site time.
  
 Tests shall use safe, controlled conditions and observed equipment response.
  
@@ -438,6 +441,7 @@ Verify:
 - Live power flow matches the actual site.
 - Equipment status is correct.
 - Historical charts populate.
+- Times are shown in the site timezone, and the timezone is named.
 - Communication states are visible.
 - Alarm test paths work.
 - Authorized configuration controls operate correctly.

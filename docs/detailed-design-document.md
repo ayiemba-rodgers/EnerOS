@@ -237,6 +237,7 @@ A complete site configuration shall include:
  
 - Site identifier.
 - Edge identifier.
+- Site timezone.
 - Asset inventory.
 - Device models and firmware references.
 - Protocol parameters.
@@ -257,6 +258,7 @@ Before activation, configuration shall validate:
 - Controller dependencies are available.
 - Writability is supported for required setpoints.
 - Hardware limits are present for controlled assets.
+- The site timezone is a valid named timezone and matches the timezone of the Edge operating system.
 - No duplicate component writes are configured.
  
 Invalid configuration shall remain inactive and shall be logged.
@@ -360,6 +362,8 @@ The Time-of-Use Controller shall:
 5. Return the active schedule period and state.
  
 Schedule changes shall be configurable per site.
+ 
+Schedule periods shall follow the site timezone, as defined in the [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md), Section 6.1.
  
 ## 8. Scheduler Design
  
@@ -684,6 +688,7 @@ The historical view shall allow selection of:
 - Component.
 - Channel.
 - Time period.
+- Timezone, with the site timezone as the default.
  
 Historical records shall indicate communication gaps or unavailable telemetry rather than presenting missing values as measured values.
  
@@ -938,6 +943,7 @@ The following decisions remain implementation choices:
 - Method for giving every on-site change a new configuration version and checking remote updates before OpenEMS applies them, to be tested on the pinned release.
 - Method for rejecting a revoked Edge key immediately, either with an EnerOS Edge listener module or with a recorded change to OpenEMS.
 - Method for protecting secrets stored on the Edge.
+- Method for showing site time in the UI and using it for historical queries and exports, because the UI of the pinned OpenEMS release always uses the timezone of the browser.
 - Alarm notification mechanism.
 - Numerical MVP performance targets.
  
