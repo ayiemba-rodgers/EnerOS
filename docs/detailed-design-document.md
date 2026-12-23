@@ -566,7 +566,26 @@ The configuration service shall:
 - Preserve an audit history for configuration changes.
 - Hold updates for an offline site and deliver them after reconnection.
  
-Each update shall identify the configuration version it is based on. If that version is no longer active at the Edge, the Edge shall reject the update.
+Each site shall have one active configuration version, which covers its configuration and schedules. Every applied change shall create a new version. This includes changes made on site, remote updates, and restored snapshots.
+ 
+Each remote update shall identify the version it is based on. The Edge shall apply it only if:
+ 
+1. It is authorized.
+2. It passes validation.
+3. The version it is based on is still the active version.
+ 
+The Edge shall check the version and apply the update as one step, so no other change can be applied in between.
+ 
+The first applied change wins. If the active version has changed:
+ 
+- The Edge shall reject the update, even if the two changes affect different settings, and keep the active configuration.
+- The update shall be marked `SUPERSEDED`. EnerOS shall not merge it or send it again automatically.
+- The UI shall show the author the update, the active version, and what changed since the version the update was based on.
+- A user who still wants the change shall issue a new update based on the active version.
+ 
+After reconnection, the Edge shall first report its active version and configuration, without secrets. The Backend shall update its copy, and then deliver waiting updates one at a time, in the order they were submitted. The same applies after a Backend restore.
+ 
+The version check shall be a separate EnerOS module on the Edge. The pinned OpenEMS release records who changed a Component and when, but applies updates without comparing versions.
  
 ### 11.5 Alert Evaluation
  
@@ -894,6 +913,7 @@ The following decisions remain implementation choices:
 - Backend framework and deployment model.
 - Method for placing the permission check in front of the OpenEMS request handler, to be tested on the pinned release.
 - Method for passing Operator setpoints to Edge, because the pinned OpenEMS release allows direct Channel writes only to its Admin role.
+- Method for giving every on-site change a new configuration version and checking remote updates before OpenEMS applies them, to be tested on the pinned release.
 - Method for rejecting a revoked Edge key immediately, either with an EnerOS Edge listener module or with a recorded change to OpenEMS.
 - Method for protecting secrets stored on the Edge.
 - Alarm notification mechanism.

@@ -280,7 +280,7 @@ A remote configuration update shall:
 3. Be validated by Backend.
 4. Be recorded in audit history.
 5. Be delivered to the target Edge.
-6. Be validated against local configuration dependencies.
+6. Be validated against local configuration dependencies and the active configuration version.
 7. Be applied or rejected locally.
 8. Return application or rejection state.
  
