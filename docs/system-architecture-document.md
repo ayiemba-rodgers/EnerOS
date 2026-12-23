@@ -528,6 +528,7 @@ Detailed capacity targets shall be derived from pilot deployment observations.
 | Stale telemetry | Mark communication and Channel state invalid and prevent unsafe dispatch. |
 | Security exposure | Use a Backend-mediated control path and secure Edge transport. |
 | Vendor firmware differences | Treat compatibility as an integration profile and retain model/firmware-specific mappings. |
+| OpenEMS changes between monthly releases | Build on one pinned OpenEMS release and move the pin only under the rule in Section 20.1. |
 | Scope growth | Preserve MVP boundaries and defer advanced optimization and integrations. |
  
 ## 20. Technology and Design Constraints
@@ -541,7 +542,18 @@ The architecture shall remain based on:
 - Local-first execution for critical control.
 - Standardized field protocols and vendor API integration profiles.
  
-Specific programming languages, frameworks, databases, message transports, and gateway operating systems shall follow the selected OpenEMS implementation and the project's implementation decisions.
+Specific programming languages, frameworks, databases, message transports, and gateway operating systems shall follow the pinned OpenEMS release and the project's implementation decisions.
+ 
+### 20.1 OpenEMS Release and EnerOS Modules
+ 
+EnerOS shall be built on one pinned OpenEMS release for Edge, Backend, and UI: **2026.12.0**, commit `126d9dbe7`.
+ 
+- EnerOS features shall live in separate EnerOS modules on top of the pinned release.
+- Changes to OpenEMS code shall be a last resort, and each one shall be recorded in the Decisions Log.
+- Where EnerOS needs a modified copy of OpenEMS UI code, that code shall stay in the UI and shall not be moved into Edge or Backend modules.
+- The pin shall move only for a security fix or for a feature EnerOS needs. Each move shall be recorded in the Decisions Log.
+- Edge, Backend, and UI shall move to a new release together, following the software upgrade process in the [EnerOS Backup, Recovery, and Upgrade Plan](backup-recovery-and-upgrade-plan.md), Section 14.
+- Before the pin moves, the OpenEMS behavior that EnerOS design rules depend on shall be checked again in the new release, including the resend function and the marking of secret fields.
  
 ## 21. Requirements Traceability
  

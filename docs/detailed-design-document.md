@@ -746,7 +746,8 @@ Backend logs shall capture:
  
 The Edge gateway shall:
  
-- Run a supported OpenEMS Edge runtime.
+- Run the pinned OpenEMS Edge release.
+- Support the Java version of the pinned OpenEMS release.
 - Have sufficient power and local storage.
 - Have supported field-network or serial interfaces.
 - Have outbound WAN access.
@@ -754,7 +755,7 @@ The Edge gateway shall:
  
 The Backend shall:
  
-- Run supported OpenEMS Backend components.
+- Run the pinned OpenEMS Backend release.
 - Have persistent time-series storage.
 - Accept multiple decentralized Edge connections.
 - Serve the EnerOS UI.
@@ -764,6 +765,15 @@ The UI shall:
 - Use the OpenEMS UI as a foundation.
 - Provide mobile-friendly or responsive views.
 - Present EnerOS-specific labels and workflows.
+ 
+### 17.1 Pinned OpenEMS Release
+ 
+The pinned release and the rule for changing it are defined in the [EnerOS System Architecture Document](system-architecture-document.md), Section 20.1. For release 2026.12.0:
+ 
+- Edge and Backend require Java 25. The gateway hardware and operating system shall support it.
+- EnerOS shall keep its own list of the modules to run and their start order, instead of changing the OpenEMS list.
+- The EnerOS start order shall start the OpenEMS power distribution service (`Ess.Power`) before battery clusters and device modules. In the start order supplied with 2026.12.0, the service and a battery cluster can block each other on a cold start.
+- The secret field list in Section 6.4 shall include the secret fields that this release does not mark as passwords: the MQTT private key, the WAGO and Kostal Piko passwords, and the InfluxDB API key on the Edge, and the Prometheus token and InfluxDB API keys on the Backend.
  
 ## 18. Testability Design
  
