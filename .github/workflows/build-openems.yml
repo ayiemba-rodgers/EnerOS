@@ -94,6 +94,6 @@ jobs:
       - name: Build the UI
         working-directory: ui
         run: |
-          npm ci
+          npm ci --ignore-scripts
           node_modules/.bin/ng build -c "openems,openems-${{ matrix.target }}-prod,prod"
           test -f target/index.html
