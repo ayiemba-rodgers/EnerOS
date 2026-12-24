@@ -22,7 +22,6 @@ The MVP targets commercial, industrial, and mini-grid sites using solar PV, batt
 
 - [EnerOS Problem Statement](problem-statement.md)
 - [EnerOS Product Concept](product-concept.md)
-- [EnerOS Knowledge Base](../EnerOS%20Knowledge%20Base%2043881a5589b380cfa99cf8bd283f0476.md)
 
 ### 1.4 Definitions
 

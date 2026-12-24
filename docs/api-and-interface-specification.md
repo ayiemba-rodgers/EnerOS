@@ -733,11 +733,11 @@ The table links each interface test to the corresponding test cases in the [Ener
  
 The following interface decisions shall be completed during implementation:
  
-- HTTP, WebSocket, message queue, or other transport selection.
+- Transport for interfaces other than the Edge-to-Backend connection, which uses `wss://`.
 - Exact API endpoint or service method names.
-- Authentication and session protocol.
+- Session handling after the Keycloak login, including logout and login expiry.
 - API schema and serialization format.
-- Edge-to-Backend protocol.
+- Edge-to-Backend message protocol.
 - Configuration payload format.
 - API pagination and sampling format.
 - Alarm notification mechanism.
