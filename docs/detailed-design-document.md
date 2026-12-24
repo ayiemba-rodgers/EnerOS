@@ -743,6 +743,7 @@ While a remote setpoint is active, the Edge shall:
  
 - Count its remaining time locally, so that WAN loss or a clock change does not extend it.
 - End it at its end time and return the Channel to local schedules and Controllers.
+- End it when a newer remote setpoint for the same Channel is applied, without returning the Channel to local control in between.
 - Not restore it after an Edge restart if its end time has passed or cannot be checked.
  
 Hardware limits and higher-priority safety Controllers shall apply throughout.

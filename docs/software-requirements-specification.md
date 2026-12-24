@@ -22,7 +22,6 @@ The MVP targets commercial, industrial, and mini-grid sites using solar PV, batt
 
 - [EnerOS Problem Statement](problem-statement.md)
 - [EnerOS Product Concept](product-concept.md)
-- [EnerOS Knowledge Base](../EnerOS%20Knowledge%20Base%2043881a5589b380cfa99cf8bd283f0476.md)
 
 ### 1.4 Definitions
 
@@ -267,6 +266,7 @@ Where a numerical target is not yet available in the knowledge base, the require
 
 ### 7.1 In Scope
 
+- Sites in Kenya only, as defined in Section 17.1 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
 - OpenEMS-based Edge, Backend, and UI customization.
 - Inverters, BESS, grid/load meters, and backup gensets.
 - Modbus TCP/RTU, SunSpec, CAN, and applicable vendor APIs for core assets.

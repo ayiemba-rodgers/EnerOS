@@ -390,7 +390,7 @@ Commands shall use explicit states:
 - `LIMITED`: Edge applied an allowed hardware-boundary value rather than the requested value.
 - `EXPIRED`: The command reached its expiry timestamp before Edge accepted it.
 - `UNKNOWN`: The connection was lost before Edge reported the result.
-- `ENDED`: An applied or limited setpoint reached its end timestamp and Edge returned the Channel to local control, or it was ended because its asset entered the safe state.
+- `ENDED`: An applied or limited setpoint reached its end timestamp and Edge returned the Channel to local control, a newer remote setpoint for the same Channel replaced it, or its asset entered the safe state.
  
 After reconnection, Edge shall report the actual result of each command shown as `UNKNOWN`. If Edge has no record of the command, Backend shall set it to `EXPIRED`.
  
@@ -420,11 +420,15 @@ UNKNOWN
                  Actual result after reconnection
  
 APPLIED or LIMITED
-  -> ENDED       A setpoint reached its end timestamp, or its asset
-                 entered the safe state
+  -> ENDED       A setpoint reached its end timestamp, was replaced by a
+                 newer one, or its asset entered the safe state
 ```
  
 `REJECTED`, `EXPIRED`, and `ENDED` are final. `APPLIED` and `LIMITED` are final for operating mode changes. `APPLIED` is also final for safe state requests, which never use `LIMITED`.
+ 
+A setpoint is replaced only when Edge applies the newer one, in full or limited. If the newer setpoint is rejected or expires, the active setpoint stays in effect until its own end timestamp. A replaced setpoint shall not resume when the newer one ends.
+ 
+When a setpoint ends, Edge shall report the reason: end timestamp reached, replaced, or safe state.
  
 ### 8.6 Safe State Operation
  
@@ -701,6 +705,7 @@ The table links each interface test to the corresponding test cases in the [Ener
 | Submit command to offline site | Backend refuses the command and does not deliver it later. | TC-CMD-03 |
 | Reconnect with an unknown command result | Edge reports the original result and the command is not run again. | TC-CMD-04 |
 | Reach setpoint end timestamp | Edge returns the Channel to local control. | TC-CMD-01, TC-CMD-06, TC-CMD-07 |
+| Replace an active setpoint with a newer one | Edge applies the newer setpoint and reports the earlier one as ended, with the reason. | TC-CMD-11 |
 | Enter and end the safe state, from the UI and from the local page | Edge stops and resumes automatic control of the selected assets only, and reports the state of each one. | TC-REC-06, TC-REC-07 |
 | Deliver outdated configuration update | Edge rejects the update as superseded and returns the active version. | TC-CMD-08 to TC-CMD-10 |
 | Push buffered telemetry | Backend acknowledges replayed records after storing them. | TC-OFF-04, TC-OFF-10 to TC-OFF-12 |
@@ -733,11 +738,11 @@ The table links each interface test to the corresponding test cases in the [Ener
  
 The following interface decisions shall be completed during implementation:
  
-- HTTP, WebSocket, message queue, or other transport selection.
+- Transport for interfaces other than the Edge-to-Backend connection, which uses `wss://`.
 - Exact API endpoint or service method names.
-- Authentication and session protocol.
+- Session handling after the Keycloak login, including logout and login expiry.
 - API schema and serialization format.
-- Edge-to-Backend protocol.
+- Edge-to-Backend message protocol.
 - Configuration payload format.
 - API pagination and sampling format.
 - Alarm notification mechanism.
