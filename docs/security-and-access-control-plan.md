@@ -361,7 +361,7 @@ A remote command or configuration update shall not:
 - Write conflicting setpoints.
 - Replace local fault or safety state.
 - Require WAN round trips for critical protection.
-- Take effect after its expiry time, or be resent automatically after an outage.
+- Take effect after its expiry time, or be resent automatically after an outage. The only exception is a request to enter the safe state while the Edge clock is not synchronized, because Edge cannot check its expiry.
  
 ## 12. Backend Security
  

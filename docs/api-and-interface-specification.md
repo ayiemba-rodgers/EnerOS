@@ -366,7 +366,7 @@ Edge shall validate:
  
 Each controlled Channel shall have exactly one effective setpoint per control cycle. A command accepted by the Edge is a request to the Scheduler, not a direct field write. Where Scheduler or Controller state prevents the command, the response shall use the Conflict error category.
  
-Edge shall reject a command that has expired, using the Expired error category. If the Edge clock is not synchronized, Edge shall reject the command, using the Validation error category.
+Edge shall reject a command that has expired, using the Expired error category. If the Edge clock is not synchronized, Edge shall reject the command, using the Validation error category. A request to enter the safe state is the only exception, as defined in Section 8.6.
  
 ### 8.4 Command Response
  
@@ -445,6 +445,7 @@ A request sent through Backend is a command. Its expiry, validation, and states 
  
 - It shall have no end timestamp.
 - A request to enter shall not be refused because of stale telemetry, Controller state, or device communication state.
+- If the Edge clock is not synchronized, Edge shall accept a request to enter without checking its expiry, and shall state this in the response. It shall reject a request to end.
 - `APPLIED` for a request to enter means that automatic control has stopped. It does not mean that the safe condition is confirmed. The asset safe state reports that separately.
 - A request to end shall be rejected with the Conflict category if the checks do not pass or the entry ID is no longer the active one.
 - The response to a site request shall give the result for each asset. A request to end is `APPLIED` if at least one asset returned to automatic control, and `REJECTED` if none did.

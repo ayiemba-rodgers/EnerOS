@@ -744,10 +744,12 @@ Before sending a command, the Backend shall:
  
 Before passing a command to the Scheduler, the Edge shall:
  
-1. Reject the command if its expiry time has passed.
-2. Reject the command if the Edge clock is not synchronized, because its expiry cannot be checked.
+1. Check that the Edge clock is synchronized. If it is not, the expiry cannot be checked, and the Edge shall reject the command unless it is a request to enter the safe state.
+2. If the clock is synchronized, reject the command if its expiry time has passed.
 3. Reject a setpoint whose end time is missing or has passed.
 4. Apply the validation in Section 13.
+ 
+A request to enter the safe state is accepted without the expiry check because it only stops automatic control, and a late stop is safer than no stop. A request to end the safe state has no such exception. The control event shall state that the expiry was not checked.
  
 While a remote setpoint is active, the Edge shall:
  

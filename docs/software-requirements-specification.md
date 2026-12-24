@@ -224,7 +224,7 @@ A remote command is a setpoint, an operating mode change, or a safe state reques
 
 | ID | Requirement | Verification |
 |---|---|---|
-| FR-68 | Every remote command shall carry an expiry time, 60 seconds after the request by default and configurable per site. EnerOS shall not queue commands for an offline site or resend them automatically, and EnerOS Edge shall reject any command that has expired or whose expiry it cannot check. | Expired, offline, and reconnection command tests. |
+| FR-68 | Every remote command shall carry an expiry time, 60 seconds after the request by default and configurable per site. EnerOS shall not queue commands for an offline site or resend them automatically, and EnerOS Edge shall reject any command that has expired or whose expiry it cannot check. The only exception is a request to enter the safe state, which EnerOS Edge shall accept when it cannot check the expiry. | Expired, offline, and reconnection command tests. |
 | FR-69 | Every remote setpoint shall carry an end time. When it is reached, EnerOS Edge shall end the setpoint and return the Channel to local schedules and Controllers, without requiring the WAN. | Setpoint end time and WAN loss tests. |
 
 ### 5.11 Recovery, Audit, and Safe State

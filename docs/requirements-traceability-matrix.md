@@ -127,7 +127,7 @@ The traceability rules in this document protect one effective setpoint per contr
 | FR-71 | SRS | Upgrade and rollback | TC-REC-02, TC-REC-03 | Planned |
 | FR-72 | SRS | Audit records | TC-REC-04, TC-REC-05 | Planned |
 | FR-73 | SRS | Credential replacement and revocation | TC-REC-01, TC-REC-03, TC-REC-05, TC-COMM-08 | Planned |
-| FR-74 | SRS | Safe state for controlled assets | TC-REC-06, TC-REC-07 | Planned |
+| FR-74 | SRS | Safe state for controlled assets | TC-REC-06, TC-REC-07, TC-CMD-05 | Planned |
 | FR-75 | SRS | Telemetry history export | TC-UI-10 | Planned |
  
 ## 4. Non-Functional Traceability
