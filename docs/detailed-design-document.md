@@ -50,7 +50,7 @@ The table maps each operating-system service to the design areas that implement 
 |---|---|---|
 | Device drivers and hardware abstraction | Bridge Components, Device Components, and standardized Channels | 4, 5 |
 | Process scheduler | Scheduler priority order and conflict resolution into one effective setpoint | 3.2, 8 |
-| Memory and resource protection | Hardware limit enforcement before field writes; Channel quality states for stale or invalid data | 3.2, 4.3, 9.3 |
+| Memory and resource protection | Hardware limit enforcement before field writes; Channel quality states for stale or invalid data; safe state for controlled assets | 3.2, 4.3, 8.4, 9.3 |
 | Persistent storage and recovery | Configuration snapshot, persistent telemetry buffer, replay, and Edge service recovery | 6.4, 10, 14.5 |
 | System interfaces | Backend services, UI workflows, and security and authorization boundaries | 11, 12, 13 |
 | Applications | Self-consumption, peak-limit, backup coordination, and Time-of-Use Controllers | 7 |
@@ -104,7 +104,7 @@ Each cycle shall expose one state sufficient for local diagnosis:
  
 - `RUNNING`: Cycle completed normally.
 - `DEGRADED`: One or more devices cannot be reached, or one or more configured Channels have no valid value.
-- `SAFE_LIMITED`: Control is limited by configured boundaries or fallback behavior.
+- `SAFE_LIMITED`: Control is limited by configured boundaries or fallback behavior, or at least one asset is in the safe state.
 - `FAULT`: A persistent hardware or service fault requires escalation.
  
 If more than one state applies, the cycle shall report the most severe one, in this order: `FAULT`, `SAFE_LIMITED`, `DEGRADED`, `RUNNING`.
@@ -122,6 +122,7 @@ EnerOS uses several state models. Each one describes a different thing, and none
 | Cycle state | Health of the Edge control cycle | `RUNNING`, `DEGRADED`, `SAFE_LIMITED`, `FAULT` | Section 3.3 |
 | Controller mode | How a Controller is set to operate | Automatic, manual, off | Section 7.1 |
 | Controller active state | Whether the setpoint of a Controller is the one in effect | Active, not active | Section 7.1 |
+| Asset safe state | Whether an asset is under automatic control or held in its safe condition | `NORMAL`, `ENTERING`, `SAFE`, `UNCONFIRMED` | Section 8.4 |
 | Channel quality | Whether one value can be used | `VALID`, `STALE`, `INVALID`, `COMMUNICATION_FAILED`, `UNAVAILABLE` | Section 4.3 |
 | Communication state | Whether the source device can be reached | Reported for each device | [Data and Telemetry Specification](data-and-telemetry-specification.md), Section 10.6 |
 | Site connection state | Whether the Edge is connected to the Backend | Online, offline | [API and Interface Specification](api-and-interface-specification.md), Section 6.5 |
@@ -245,6 +246,7 @@ A complete site configuration shall include:
 - Controller enablement.
 - Scheduler priority.
 - Operating limits.
+- Safe condition of each controlled asset.
 - Backup rules.
 - Time-of-Use periods.
 - Export and handover metadata.
@@ -258,6 +260,7 @@ Before activation, configuration shall validate:
 - Controller dependencies are available.
 - Writability is supported for required setpoints.
 - Hardware limits are present for controlled assets.
+- A safe condition is recorded for each controlled asset and is within its hardware limits.
 - The site timezone is a valid named timezone and matches the timezone of the Edge operating system.
 - No duplicate component writes are configured.
  
@@ -397,12 +400,100 @@ A conceptual priority order is:
  
 1. Asset protection and communication fallback.
 2. Hardware limits.
-3. Grid-limit control.
-4. Backup coordination.
-5. Time-of-Use schedule.
-6. Self-consumption optimization.
+3. Safe state.
+4. Grid-limit control.
+5. Backup coordination.
+6. Time-of-Use schedule.
+7. Self-consumption optimization.
  
-A site-specific priority configuration shall remain explicit rather than hidden in implementation code.
+A site-specific priority configuration shall remain explicit rather than hidden in implementation code. It shall not place any operating Controller above the safe state.
+ 
+### 8.4 Safe State
+ 
+The safe state stops automatic control of an asset and leaves the asset in the safe condition recorded for it (FR-74). It applies to one asset or to all controlled assets of a site. Each asset has its own safe state, so a request for a site is a request for each of its controlled assets.
+ 
+The safe state is a control function. It does not isolate equipment electrically, and shall not be used in place of isolation when people work on equipment.
+ 
+**Safe condition**
+ 
+The safe condition of each controlled asset shall be recorded in the site configuration as one of these types:
+ 
+- **Stopped:** the asset is commanded to stop or to zero power.
+- **Fixed value:** the asset is held at a recorded setpoint.
+- **Device control:** EnerOS stops writing, and the asset follows its own settings.
+ 
+The type and value for each asset shall be set with the pilot hardware. A configuration change shall not alter the safe condition of an asset while that asset is in the safe state.
+ 
+**States**
+ 
+- `NORMAL`: The asset is not in the safe state.
+- `ENTERING`: Automatic control has stopped, and the safe condition is not confirmed yet.
+- `SAFE`: Automatic control has stopped, and the safe condition is confirmed by reading the asset.
+- `UNCONFIRMED`: Automatic control has stopped, but the safe condition cannot be confirmed.
+ 
+For the device control type, the safe condition is confirmed when the asset can be read and EnerOS has stopped writing to it.
+ 
+Only these transitions are allowed:
+ 
+```text
+NORMAL
+  -> ENTERING      An authorized user entered the safe state
+ 
+ENTERING
+  -> SAFE          The safe condition was confirmed
+  -> UNCONFIRMED   The confirmation time passed
+ 
+SAFE
+  -> UNCONFIRMED   The asset left its safe condition or cannot be read
+ 
+UNCONFIRMED
+  -> SAFE          The safe condition was confirmed
+ 
+ENTERING, SAFE, or UNCONFIRMED
+  -> NORMAL        An authorized user ended the safe state, and the checks passed
+```
+ 
+The confirmation time shall be configured for each asset. `UNCONFIRMED` shall raise an alarm. EnerOS shall never show an unconfirmed asset as safe.
+ 
+**Entering**
+ 
+When an authorized user enters the safe state, the Edge shall:
+ 
+1. Store the safe state before confirming the request, so that it survives a restart.
+2. Stop automatic control of the asset from the next control cycle.
+3. End any active remote setpoint on the asset.
+4. Apply the safe condition of the asset.
+ 
+Entering shall not depend on the asset being reachable. If the asset cannot be reached, automatic control shall still stop, and the Edge shall keep trying to apply the safe condition.
+ 
+**While active**
+ 
+- A separate EnerOS Safe State Controller shall request the safe condition through the Scheduler, and the Scheduler shall ignore requests from operating Controllers for that asset. For the device control type, nothing shall be written to the asset.
+- Asset protection and hardware limits shall still apply. They shall not return the asset to automatic control.
+- Setpoint and operating mode commands for the asset shall be rejected. Schedules and other configuration may change, but shall not act on the asset until the safe state ends.
+- Controllers that use several assets shall treat the asset as unavailable and continue with the others.
+- The safe state shall have no time limit. It shall not end after a restart, an upgrade, a rollback, a configuration restore, or a WAN reconnection.
+- Entering the safe state again shall change nothing and shall be reported as successful.
+ 
+**Ending**
+ 
+An authorized user shall give a reason to end the safe state. Before automatic control resumes, the Edge shall verify hardware limits, device communication, and Channel validity for the asset, as in Section 14.5.
+ 
+- If the checks pass, the asset shall return to its local schedules and Controllers. An ended remote setpoint shall not be restored.
+- If they do not pass, the request shall be refused with the failed check, and the asset shall stay in the safe state.
+- For a site, each asset shall be checked separately. Assets that pass shall return to automatic control, and the others shall stay in the safe state.
+- A request shall name the safe state entry it ends. The Edge shall refuse it if the safe state was ended and entered again since then.
+ 
+**Where it can be used**
+ 
+- **UI:** through the Backend, while the site is online.
+- **Local safe state page:** on site, with or without the WAN. It is served by a separate EnerOS module on the Edge. Section 8.6 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md) defines who may use it and how they sign in.
+ 
+Both shall use the same Edge function, so the rules in this section apply to both. The [EnerOS API and Interface Specification](api-and-interface-specification.md), Section 8.6, defines the operation. The local page works only while the Edge service is running. When the service is stopped, EnerOS does not control any asset.
+ 
+**Records**
+ 
+Each entry, end, refused request, and change to `UNCONFIRMED` shall be recorded as a control event (Section 10.5) with the user, asset, time, place of the request (UI or local page), reason, and result. Events recorded without the WAN shall be sent to the Backend after reconnection.
  
 ## 9. Telemetry Processing Design
  
@@ -627,7 +718,7 @@ Notifications and recipient routing shall be configurable during implementation.
  
 ### 11.6 Remote Command Handling
  
-A remote command is a setpoint or operating mode change. Unlike configuration and schedule updates, it is only valid for a short time.
+A remote command is a setpoint, an operating mode change, or a safe state request. Unlike configuration and schedule updates, it is only valid for a short time.
  
 Every command shall carry an expiry time. The default is 60 seconds after the request, configurable per site. Every setpoint shall also carry an end time.
  
@@ -667,6 +758,7 @@ The UI shall provide:
 - Historical chart view.
 - Alarm view.
 - Operating mode and schedule view.
+- Safe state of each controlled asset, with who entered it, when, and where.
 - Configuration or commissioning view for authorized users.
  
 ### 12.2 Live Power-Flow View
@@ -708,6 +800,13 @@ Before submitting a configuration or setpoint change, the UI shall:
 - Show an unknown result as unknown, never as applied or failed.
  
 The UI shall not directly write field registers.
+ 
+For a safe state request, the UI shall also:
+ 
+- List the assets that the request affects.
+- Require a reason to end the safe state.
+- Show who entered the safe state and whether it was entered on site, and ask the user to confirm before ending it.
+- Direct the user to the local safe state page when the site is offline.
  
 ## 13. Security and Authorization Design
  
@@ -777,7 +876,7 @@ When the Edge service stops unexpectedly, the gateway shall restart it automatic
  
 After each automatic restart, the Edge shall:
  
-- Restore configuration and local state, including an active safe state.
+- Restore configuration and local state, including an active safe state, before the first write to any asset. If the stored safe state cannot be read, treat every controlled asset as in the safe state and raise an alarm.
 - Verify hardware limits, device communication, and Channel validity.
 - Resume automatic control of an asset only after these checks pass for that asset. If they do not pass, keep the asset out of automatic control and raise an alarm.
 - Send the recorded restarts to the Backend as events.
@@ -832,6 +931,7 @@ Edge logs shall capture:
 - Controller state transitions.
 - Scheduler decisions.
 - Setpoint writes.
+- Safe state entries, ends, refused requests, and unconfirmed safe conditions.
 - Remote command results, including expired commands and ended setpoints.
 - Hardware boundary events.
 - WAN connection state.
@@ -893,6 +993,7 @@ The implementation shall expose testable states for:
 - Scheduler priority.
 - Setpoint conflict resolution, including one effective setpoint per controlled Channel per control cycle.
 - Hardware limit enforcement.
+- Safe state of each asset, and the checks before it ends.
 - WAN interruption and reconnection.
 - Remote command expiry and setpoint end time.
 - Local buffer replay and storage acknowledgement.
@@ -932,6 +1033,8 @@ The following decisions remain implementation choices:
 - Confirmation from testing of the default restart limit, the 60-second hang detection time, and the 5-minute downtime target.
 - Time limit for the start of the Edge service.
 - Exact scheduler priority for each pilot profile.
+- Safe condition and confirmation time of each controlled asset.
+- Method for holding the safe state above every operating Controller and for serving the local safe state page, to be tested on the pinned release.
 - Local buffer storage size and retention.
 - Default replay rate limit.
 - Channels that need a buffer interval shorter than 5 minutes.

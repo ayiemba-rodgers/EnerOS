@@ -221,7 +221,7 @@ The MVP shall use the history export of the pinned OpenEMS release for FR-75. Th
 
 ### 5.10 Remote Commands
 
-A remote command is a setpoint or operating mode change sent to EnerOS Edge through the Backend. Configuration and schedule updates are covered by FR-50.
+A remote command is a setpoint, an operating mode change, or a safe state request sent to EnerOS Edge through the Backend. Configuration and schedule updates are covered by FR-50.
 
 | ID | Requirement | Verification |
 |---|---|---|
@@ -428,7 +428,7 @@ The following detailed decisions shall be resolved during architecture and detai
 - Controller-specific priority and fallback behavior.
 - Default and maximum duration of remote setpoints, and whether remote operating mode changes also need an end time.
 - Numeric battery, inverter, generator, and grid operating boundaries.
-- Safe condition of each controlled asset, and the steps and roles for entering and ending the safe state.
+- Safe condition of each controlled asset, and the step-by-step procedure for entering and ending the safe state.
 - Numerical acceptance thresholds for pilot performance.
 - Pilot site type, baseline data, and targets for the Problem Statement outcome measures.
 - Grid-connection and electrical safety requirements for each deployment.
