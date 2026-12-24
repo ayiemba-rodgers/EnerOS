@@ -46,7 +46,9 @@ EnerOS testing shall establish that:
 - Local telemetry buffering and replay.
 - Backend ingestion and multi-site monitoring.
 - UI live, historical, alarm, and control views.
+- Telemetry history export.
 - Configuration export and restore.
+- Backend backup and restore, upgrade and rollback, audit records, credential replacement, and the safe state.
 - Commissioning and operational troubleshooting.
  
 ### 3.2 Out of Scope for Initial MVP Testing
@@ -171,12 +173,12 @@ Test data shall cover:
 | TC-FDI-01 | Poll a supported inverter | Telemetry reaches standardized Channels without communication failure. | FR-01, FR-11, FR-17 |
 | TC-FDI-02 | Poll a supported battery or BMS | Battery telemetry and state of charge are available. | FR-02, FR-13 |
 | TC-FDI-03 | Poll a grid/load meter | Grid and load values match physical meter measurements. | FR-03, FR-12 |
-| TC-FDI-04 | Poll a backup generator controller | Generator status and active power are available where supported. | FR-04 |
+| TC-FDI-04 | Poll a backup generator controller and the generator meter | Generator status is available where supported. Generator active power and energy match the meter. | FR-04 |
 | TC-FDI-05 | Test Modbus TCP communication | Bridge reads and writes configured data successfully. | FR-05 |
 | TC-FDI-06 | Test Modbus RTU communication | Serial polling completes with valid register mapping. | FR-05 |
 | TC-FDI-07 | Test SunSpec communication | Supported SunSpec data maps to Channels. | FR-06 |
 | TC-FDI-08 | Test CAN communication | CAN telemetry and commands operate on supported hardware. | FR-07 |
-| TC-FDI-09 | Disconnect a field device | Communication state changes and stale Channels are identified. | FR-09, FR-19 |
+| TC-FDI-09 | Disconnect a field device | Communication state changes, and the Channels of the device become communication failed. | FR-09, FR-19 |
 | TC-FDI-10 | Test an applicable vendor API integration | Vendor API data maps to Channels and supported commands are accepted by the device. | FR-08 |
 | TC-FDI-11 | Configure a field protocol and register mapping in an Edge component | The configured mapping is applied and the resulting Channel values match the source device values. | FR-10 |
  
@@ -211,10 +213,10 @@ Test data shall cover:
 |---|---|---|---|
 | TC-MODE-01 | Excess PV with low grid demand | Self-consumption behavior charges battery or follows configured mode. | FR-30, FR-31 |
 | TC-MODE-02 | Load demand exceeds PV | Battery or grid behavior follows configured rules. | FR-30, FR-31 |
-| TC-MODE-03 | Grid demand reaches peak limit | Peak-limit Controller requests a safe corrective setpoint. | FR-32 |
+| TC-MODE-03 | Grid demand reaches peak limit. Repeat with a generator running, once on-grid where the site allows it and once off-grid | Peak-limit Controller requests a safe corrective setpoint. Generator power does not count towards the limit, and the limit does not apply while the site is off-grid. | FR-32 |
 | TC-MODE-04 | Grid loss is simulated | Backup coordination enters the configured outage state. | FR-33, FR-34 |
 | TC-MODE-05 | Generator start condition occurs | Generator rule executes only within configured limits. | FR-34 |
-| TC-MODE-06 | ToU period changes | Active schedule switches at the configured period. | FR-35, FR-37 |
+| TC-MODE-06 | ToU period changes at a site whose timezone is not UTC. Repeat across a daylight saving change, using a simulated clock and a timezone that has one | Active schedule switches at the configured period in the site timezone, including after the daylight saving change. | FR-35, FR-37 |
 | TC-MODE-07 | ToU schedule is reconfigured | New schedule applies locally after validation. | FR-36, FR-37 |
  
 ### 7.5 Offline Operation and Replay
@@ -222,13 +224,19 @@ Test data shall cover:
 | Test ID | Test | Expected Result | Related Requirements |
 |---|---|---|---|
 | TC-OFF-01 | Disconnect WAN from a running site | Local control and telemetry polling continue. | FR-38, FR-39 |
-| TC-OFF-02 | Generate telemetry while WAN is offline | Records remain in persistent local storage. | FR-40 |
+| TC-OFF-02 | Generate telemetry while WAN is offline | Every Channel with Backend history has records in persistent local storage at its configured buffer interval (default 5 minutes), with quality state. | FR-40 |
 | TC-OFF-03 | Reconnect WAN | Edge reconnects and resumes synchronization. | FR-41 |
 | TC-OFF-04 | Replay buffered telemetry | Backend receives chronological buffered records. | FR-41, FR-42 |
 | TC-OFF-05 | View historical gap after replay | Historical charts show complete reconciled data. | FR-42 |
 | TC-OFF-06 | Apply local schedule while offline | Schedule operates using stored configuration. | FR-43 |
 | TC-OFF-07 | Reconnect and receive remote configuration | Edge acknowledges and applies valid authorized changes. | FR-50 |
-| TC-OFF-08 | Fill the local buffer toward its configured storage threshold while WAN is offline | The operator is alerted when local buffering approaches or reaches the storage constraint, where configured. | FR-44 |
+| TC-OFF-08 | Fill the local buffer past its warning and alarm thresholds while WAN is offline | A storage warning is recorded at the warning threshold (default 80%), and a high-severity alarm is raised at the alarm threshold (default 95%). Records that the Backend has already acknowledged do not count towards either threshold. | FR-44 |
+| TC-OFF-09 | Record alarms and events, fill the local buffer beyond its capacity while WAN is offline, then reconnect WAN | The oldest records are deleted first, new telemetry is still recorded, and local control continues without interruption. The lost time range is logged, reported to the Backend after reconnection, and shown as a gap in historical charts. All recorded alarms and events are preserved with their original timestamps and reach the Backend after reconnection. | FR-38, FR-39, FR-40, FR-44 |
+| TC-OFF-10 | Interrupt the WAN during replay so that a storage acknowledgement is lost, then reconnect | The Edge keeps the unacknowledged records and sends them again. The Backend stores each record once and acknowledges it. Historical charts show no missing or duplicate values. | FR-41, FR-42 |
+| TC-OFF-11 | Stop the Backend time-series database while the Edge stays connected, then restore it | The Backend does not acknowledge records it has not stored. The Edge keeps them and replays them after the database recovers, leaving no gap in historical charts. | FR-42 |
+| TC-OFF-12 | Build up a large backlog while WAN is offline, reconnect over a limited connection, then raise an alarm and send a remote command during replay | Live telemetry resumes on reconnection, and the alarm and the command are handled without waiting for replay. Buffered records arrive in chronological order, and replay stays within the configured rate limit. | FR-41 |
+| TC-OFF-13 | Replay a record for a Channel and interval that already has a stored record with a different sequence identifier and a different value | The Backend keeps the first stored record, acknowledges the new one, and logs the difference. The Edge does not send the new record again. | FR-42 |
+| TC-OFF-14 | Replay buffered records for a period where some intervals already have live values and others have none | The Backend keeps the live values, stores buffered records only for the intervals with none, and acknowledges every record. Historical charts and exports show no interval twice. | FR-42 |
  
 ### 7.6 Backend and UI
  
@@ -241,8 +249,8 @@ Test data shall cover:
 | TC-BACK-05 | Trigger threshold alert | Backend and UI show the configured alert. | FR-49, FR-57 |
 | TC-BACK-06 | Send remote schedule update | Target Edge applies the update and acknowledges it. | FR-50 |
 | TC-BACK-07 | Request live and historical data from the UI through the Backend | Backend serves current and historical values to the UI end to end. | FR-51 |
-| TC-UI-01 | Open live power-flow view | Solar, grid, battery, load, and generator values match site state. | FR-54 |
-| TC-UI-02 | Open historical chart | Selected Channel and period display correctly. | FR-56 |
+| TC-UI-01 | Open live power-flow view. Repeat with a generator running, then view the energy totals for that period | Solar, grid, battery, load, and generator values match site state. Grid power and grid import energy do not include the generator, whose power and energy are shown separately. | FR-54 |
+| TC-UI-02 | Open historical chart on a device set to a different timezone from the site. Then select another timezone | Selected Channel and period display correctly. Times and daily totals use the site timezone by default, then the selected one, and the UI names the timezone in use. | FR-56 |
 | TC-UI-03 | Trigger communication alarm | Alarm state is visible and actionable. | FR-55, FR-57 |
 | TC-UI-04 | Submit authorized setpoint | Setpoint reaches Edge and returns state. | FR-58 |
 | TC-UI-05 | Submit unauthorized setpoint | Change is rejected or not exposed. | NFR-12 |
@@ -250,6 +258,7 @@ Test data shall cover:
 | TC-UI-07 | Open live site data in a supported web browser | Live site data is accessible and current in the browser. | FR-52, NFR-16 |
 | TC-UI-08 | Open live and historical data on a mobile device | Live and historical data are accessible and usable on a mobile viewport. | FR-53, NFR-16 |
 | TC-UI-09 | View and manage Time-of-Use schedules as an authorized user | Configured schedules are displayed and an authorized change is applied; an unauthorized user cannot change them. | FR-59, NFR-12 |
+| TC-UI-10 | Export the history of an assigned site for a period with a known communication gap, once with each role. Then request an export for a site that is not assigned to the user | Each role receives an Excel file for the selected site and period. Its values match the stored history, its times are in the site timezone, and the gap is marked as missing or left out, never shown as zero. The export for the unassigned site is refused. | FR-75, NFR-12 |
  
 ### 7.7 Commissioning and Handover
  
@@ -257,11 +266,12 @@ Test data shall cover:
 |---|---|---|---|
 | TC-COMM-01 | Load a site configuration template | Device and protocol Components activate correctly. | FR-61 |
 | TC-COMM-02 | Map a physical asset | Channel values correspond to the asset. | FR-62 |
-| TC-COMM-03 | Export Edge configuration | Snapshot contains the active configuration without unprotected credentials. | FR-63, FR-67 |
-| TC-COMM-04 | Restore Edge configuration | Edge recovers mapped configuration and known operating state. | FR-63 |
+| TC-COMM-03 | Export Edge configuration from a site with known test secrets. Repeat with a secret in a field that is not marked as a password | Snapshot contains the active configuration and names the secrets the site needs. No test secret appears in it, in plain or encrypted form. An export that would reveal a secret is blocked and names the field. | FR-63, FR-67 |
+| TC-COMM-04 | Restore Edge configuration | Components that need a secret stay inactive until it is entered, and no masked value is stored as a secret. Edge then recovers mapped configuration and known operating state. | FR-63, FR-67 |
 | TC-COMM-05 | Validate meter signs | UI direction matches physical flow. | FR-65 |
 | TC-COMM-06 | Complete commissioning checklist | All commissioning checks have evidence and sign-off. | FR-66 |
 | TC-COMM-07 | Compare live telemetry against physical meter and equipment values | Live telemetry matches configured physical meter and equipment values within the commissioning tolerance. | FR-64 |
+| TC-COMM-08 | Replace an Edge gateway and recover its secrets | The Platform Administrator or the named backup approver approves the release. The new gateway connects with a new Edge identity key, and the Backend rejects the old key without a restart. The other secrets are entered on site and the components activate. The release and the entry are recorded without secret values. | FR-67, NFR-11, NFR-13 |
  
 ### 7.8 Operating-System Service Coverage
  
@@ -271,10 +281,43 @@ The table maps each operating-system service to the test cases that verify it. I
 |---|---|
 | Device drivers and hardware abstraction | TC-FDI-01 to TC-FDI-11, TC-CH-01 to TC-CH-06, TC-NFR-04 |
 | Process scheduler | TC-CTRL-01, TC-CTRL-02, TC-NFR-02, TC-NFR-15 |
-| Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-NFR-10, TC-NFR-14 |
-| Persistent storage and recovery | TC-OFF-01 to TC-OFF-08, TC-COMM-03, TC-COMM-04, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
-| System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-09, TC-NFR-11, TC-NFR-12 |
+| Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-REC-06, TC-REC-07, TC-NFR-10, TC-NFR-14 |
+| Persistent storage and recovery | TC-OFF-01 to TC-OFF-14, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-REC-08 to TC-REC-12, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-10, TC-CMD-01 to TC-CMD-11, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12 |
 | Applications | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
+ 
+### 7.9 Remote Commands
+ 
+| Test ID | Test | Expected Result | Related Requirements |
+|---|---|---|---|
+| TC-CMD-01 | Send a setpoint with a valid expiry and end time, and keep WAN connected until the end time passes | The setpoint is applied. At its end time the Edge ends it, returns the Channel to local schedules and Controllers, and reports it as ended. | FR-69 |
+| TC-CMD-02 | Deliver a command to the Edge after its expiry time | The Edge rejects the command as expired and writes nothing to the field device. | FR-68 |
+| TC-CMD-03 | Submit a command while the site is known to be offline, then reconnect WAN | The Backend refuses the command and tells the operator. Nothing is delivered after reconnection. | FR-68 |
+| TC-CMD-04 | Disconnect WAN after a command is sent but before the Edge replies, then reconnect. Repeat for a command that reached the Edge and one that did not | The result shows as unknown during the outage. A command that reached the Edge reports its original result without a second field write. A command that did not is marked expired and is not resent. | FR-68 |
+| TC-CMD-05 | While the Edge clock is not synchronized, send a setpoint, an operating mode change, a request to enter the safe state, and a request to end it. Repeat with the Edge clock ahead of and behind the correct time | The Edge accepts only the request to enter the safe state, and records that its expiry was not checked. It rejects the other commands and reports the reason. | FR-68, FR-74 |
+| TC-CMD-06 | Disconnect WAN while a remote setpoint is active | The Edge ends the setpoint at its end time and returns to local control without WAN. | FR-38, FR-69 |
+| TC-CMD-07 | Restart the Edge while a remote setpoint is active, and bring it back after the end time | The setpoint is not restored. | FR-69 |
+| TC-CMD-08 | Submit two configuration updates while the site is offline, one of them based on an outdated configuration version, then reconnect WAN | The Edge validates and applies the current update, and rejects the outdated one as superseded. | FR-50 |
+| TC-CMD-09 | While the site is offline, submit a remote configuration update and change a different setting on site, then reconnect WAN | The on-site change stays active under a new configuration version. The Edge reports it, rejects the remote update as superseded, and the update is not merged or sent again. The author sees what changed on site. | FR-43, FR-50 |
+| TC-CMD-10 | With WAN connected, prepare two updates from the same configuration version and submit both. Repeat with one remote update and one change made on site | Only the first change to reach the Edge is applied. The second is rejected as superseded, and the active configuration contains no part of it. | FR-50 |
+| TC-CMD-11 | While a remote setpoint is active, send a newer one for the same Channel that Edge rejects, then one that it applies. Let the applied one reach its end time before the end time of the first | The rejected setpoint changes nothing. The applied one takes effect with no return to local control in between, and the first is reported as ended because it was replaced. When the applied one ends, the Channel returns to local control and the first does not resume. | FR-69 |
+ 
+### 7.10 Recovery, Audit, and Safe State
+ 
+| Test ID | Test | Expected Result | Related Requirements |
+|---|---|---|---|
+| TC-REC-01 | Back up the Backend, restore it to a clean environment, and reconnect an Edge | Telemetry history, the site and Edge directory, user accounts and roles, configuration history, and alarm and audit records match the backup. An Edge identity key revoked before the restore is still rejected, including one revoked after the backup was taken. | FR-70, FR-73 |
+| TC-REC-02 | Upgrade Edge, Backend, and UI to a newer approved release | The configuration and the buffered telemetry are kept. Automatic control resumes only after configuration, communication, and hardware limits are verified. | FR-71 |
+| TC-REC-03 | Make an upgrade fail, then roll back | The previous release and the known-good configuration are active again. A credential revoked before the rollback stays invalid. Automatic control resumes only after verification. | FR-71, FR-73 |
+| TC-REC-04 | Perform each type of action listed in FR-72, including a failed login and a refused action, then try to change an audit record | Each action has a record with the user or system identity, action, site, time, and result. No secret value appears. The change to the audit record is refused. | FR-72 |
+| TC-REC-05 | Replace one credential of each type that EnerOS uses, and revoke an Edge identity key while its Edge is connected | The replacements work and the old credentials do not. The Backend closes the open connection and rejects the old key without a restart. Each change is recorded without the value. | FR-72, FR-73 |
+| TC-REC-06 | Put one asset, then the whole site, into the safe state from the UI. Repeat from the local safe state page with the WAN disconnected, and with one device disconnected | EnerOS stops automatic control of the selected assets, and each one is in its recorded safe condition. Assets that were not selected stay under control. The asset with the disconnected device is shown as unconfirmed, not as safe, and an alarm is raised. Requests made without the WAN appear in the Backend after reconnection. | FR-74 |
+| TC-REC-07 | Restart the Edge while the safe state is active, then try to end the safe state as an unauthorized user, as an authorized user without a reason, and as an authorized user with a reason. Do this from the UI and from the local safe state page. Repeat with one device disconnected | The safe state is still active after the restart. The unauthorized attempt and the attempt without a reason are refused. Automatic control resumes only after the authorized user ends the safe state with a reason. The asset with the disconnected device stays in the safe state. Each attempt is recorded with the user. | FR-74, NFR-12 |
+| TC-REC-08 | Back up the Backend, let connected Edges store more telemetry, and replay one outage that began before the backup. Restore the backup with one Edge offline, then reconnect it. Repeat with a kept period shorter than the age of the backup | Each Edge sends again the records stored since the backup, including the replayed ones. The offline Edge does so after it reconnects. Each record is stored once with its original timestamp, and historical charts show no gap. No remote command is repeated. In the repeat, the range the Edge no longer holds is reported and shown as a gap. | FR-42, FR-70 |
+| TC-REC-09 | Make the Edge service stop unexpectedly. Repeat with one device disconnected, and with the safe state active | The gateway restarts the service without approval and records the restart. Each asset returns to automatic control only after its hardware limits, communication, and Channels are verified. The asset with the disconnected device stays out of automatic control and an alarm is raised. An active safe state stays active. No power electronics are reset. The restart appears in the Backend. Except for the asset with the disconnected device, and while no safe state is active, local control is back within 5 minutes of the failure. | FR-23, FR-29 |
+| TC-REC-10 | Make the Edge service stop repeatedly until it passes the restart limit, then restart the gateway. Repeat with a different limit configured for the site | The service restarts up to the limit (default three times in 15 minutes), then stays stopped, also after the gateway restarts. The limit event is recorded, and the Backend raises the site offline alarm. The service runs again only after an approved restart. No power electronics are reset. | FR-29 |
+| TC-REC-11 | Stop the control cycle of a running Edge service without stopping the service. Repeat with a service that does not finish starting, and with a different detection time configured for the site | The gateway detects the hang after the configured time (default 60 seconds), restarts the service, and records the cause. The restart counts towards the restart limit. Local control is back within 5 minutes of the failure. No power electronics are reset. | FR-23, FR-29 |
+| TC-REC-12 | On a gateway with a hardware watchdog, freeze the operating system. Repeat after the restart limit was reached | The hardware watchdog restarts the gateway. The Edge service starts, and each asset returns to automatic control only after its checks pass. In the repeat, the Edge service stays stopped. No power electronics are reset. | FR-23, FR-29 |
  
 ## 8. Non-Functional Test Areas
  
@@ -287,11 +330,11 @@ The table maps each operating-system service to the test cases that verify it. I
 | TC-NFR-05 | Deploy a similar site template | Configuration reuse works with site-specific values. | NFR-05 |
 | TC-NFR-06 | Add a modular Component | Core system remains operational. | NFR-06 |
 | TC-NFR-07 | Restart Edge with buffered data | Stored configuration and records recover safely. | NFR-07 |
-| TC-NFR-08 | Compare system time and telemetry timestamps | Time values remain synchronized and accurate. | NFR-08 |
+| TC-NFR-08 | Compare system time and telemetry timestamps, and inspect stored and exchanged timestamps | Time values remain synchronized and accurate. Stored and exchanged timestamps are in UTC. | NFR-08 |
 | TC-NFR-09 | Query data after reconnection | Backend retains historical records. | NFR-09 |
 | TC-NFR-10 | Introduce stale telemetry | UI does not present stale values as live current values. | NFR-10 |
-| TC-NFR-11 | Inspect transport and credentials | Telemetry and configuration use secure connections and protected credentials. | NFR-11 |
-| TC-NFR-12 | Test unauthorized access | Unauthorized configuration and commands are rejected. | NFR-12 |
+| TC-NFR-11 | Inspect transport and credentials. Try an unencrypted connection to Backend, and a connection with an invalid certificate | Telemetry and configuration use secure connections and protected credentials. The unencrypted connection and the invalid certificate are refused. | NFR-11 |
+| TC-NFR-12 | Test unauthorized access, including default passwords, a user with no role on the site, each action that the role table does not allow for each role, a Commissioning Engineer after handover, access to the admin consoles from another machine, and the REST and Modbus write interfaces | Unauthorized configuration and commands are rejected. Default passwords do not work, the admin consoles cannot be reached, and write interfaces without a documented need are off. | NFR-12 |
 | TC-NFR-13 | Review logs after a fault | Logs identify site, Channel, timestamp, and failure context. | NFR-13 |
 | TC-NFR-14 | Attempt command beyond hardware limit | Command is rejected or limited locally. | NFR-14 |
 | TC-NFR-15 | Run conflicting Controllers over repeated cycles | No oscillation occurs, and each controlled channel receives one effective setpoint per cycle with no incompatible setpoint writes. | NFR-15 |

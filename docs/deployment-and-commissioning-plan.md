@@ -110,6 +110,8 @@ Planning
 Before deployment, collect:
  
 - Site name and location.
+- Site timezone, such as `Africa/Nairobi`.
+- Results of the data-protection checks in Section 17.4 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
 - Site responsible person.
 - Single-line diagram.
 - Asset inventory.
@@ -134,6 +136,8 @@ Record for each inverter, battery, meter, and generator:
 - Network address or bus ID.
 - Supported commands and limits.
 - Fault or protection behavior.
+ 
+For each generator, also record the meter that measures its power and energy.
  
 ### 5.3 Tariff and Operating Parameters
  
@@ -170,6 +174,7 @@ Verify:
 - Mounting and environmental suitability.
 - Reliable backup or UPS power.
 - Local persistent storage.
+- Hardware watchdog enabled, where the gateway has one.
 - Required serial or network interfaces.
 - Remote access process.
 - Credential protection.
@@ -184,8 +189,10 @@ Before shipment or on-site work:
 - Verify OpenEMS Edge components and dependencies.
 - Prepare the site configuration template.
 - Prepare hardware profile mappings.
+- Verify that the Edge image and configuration template contain no site secrets.
 - Verify configuration export and restore.
 - Apply required security credentials.
+- Replace all default passwords and apply the secure setup rule in Section 15.1 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
 - Record software and firmware versions.
  
 ### 6.2 Factory Checks
@@ -257,6 +264,7 @@ Every device with a communication failure shall remain under diagnostic review b
 Load:
  
 - Site configuration.
+- Site timezone, in the EnerOS configuration and in the Edge operating system.
 - Asset Components.
 - Bridge Components.
 - Channel mappings.
@@ -286,6 +294,7 @@ Before activation, confirm:
 - Controller dependencies exist.
 - Setpoint Channels are writable.
 - Safety limits are present.
+- The site timezone in the configuration matches the timezone of the Edge operating system.
 - No duplicate incompatible setpoint write exists.
 - Credentials and secrets are protected.
  
@@ -299,7 +308,7 @@ Verify live readings for:
 - Load active power.
 - PV active power.
 - Battery active power and state of charge.
-- Generator state.
+- Generator state, active power, and energy.
 - Voltage.
 - Current.
 - Frequency.
@@ -315,6 +324,7 @@ Confirm:
 - Battery charge is negative.
 - Load consumption is positive.
 - PV generation is reported as positive production.
+- Generator power is positive, and the utility grid meter does not include it.
  
 Where readings disagree with physical measurements:
  
@@ -356,7 +366,7 @@ Test:
 - Self-consumption mode.
 - Peak-demand or grid-limit mode.
 - Backup coordination mode.
-- Time-of-Use schedule transition.
+- Time-of-Use schedule transition at the correct site time.
  
 Tests shall use safe, controlled conditions and observed equipment response.
  
@@ -435,6 +445,7 @@ Verify:
 - Live power flow matches the actual site.
 - Equipment status is correct.
 - Historical charts populate.
+- Times are shown in the site timezone, and the timezone is named.
 - Communication states are visible.
 - Alarm test paths work.
 - Authorized configuration controls operate correctly.
@@ -455,10 +466,17 @@ Verify:
 - UI authentication works.
 - Unauthorized users cannot change configuration or setpoints.
 - Edge uses registered identity.
-- Secure transport is active.
+- Secure transport is active, and unencrypted connections are refused.
+- No default password works on Edge or the admin consoles.
+- The admin consoles cannot be reached from another machine.
+- The Backend and its backups are hosted in Kenya, and access from outside Kenya is off unless approved.
+- The REST and Modbus write interfaces are off, or the site need is documented.
 - Credentials are protected.
-- Configuration export excludes protected secrets.
-- Audit events are recorded where supported.
+- Configuration export contains no secrets and names the secrets the site needs.
+- Site secrets are stored in the approved vault.
+- The Platform Administrator and backup approver are named.
+- Audit events are recorded.
+- The Commissioning Engineer role on the site is removed at handover.
  
 ## 15. Configuration Export and Backup
  
@@ -468,7 +486,7 @@ At the end of commissioning:
 2. Export the active Edge configuration snapshot.
 3. Record configuration version and timestamp.
 4. Store the snapshot in the approved location.
-5. Protect credentials and secrets.
+5. Confirm that the snapshot contains no secrets and that the vault holds the current recovery copy of each secret it names, except the Edge identity key.
 6. Record software and firmware versions.
 7. Record test evidence and sign-off.
  
@@ -484,6 +502,7 @@ Handover shall include:
 - Escalation contacts.
 - Incident runbook.
 - Configuration backup location.
+- Vault location and the named approvers for secret recovery, without any secret values.
 - Known site limitations.
  
 The facility manager or operator shall confirm that they understand:
@@ -562,8 +581,10 @@ After handover:
 | Telemetry validation | FR-11 to FR-22 |
 | Control validation | FR-23 to FR-37 |
 | Offline failover | FR-38 to FR-44 |
-| Backend and UI | FR-45 to FR-60 |
+| Backend and UI | FR-45 to FR-60, FR-75 |
 | Configuration and handover | FR-61 to FR-67 |
+| Audit records and credentials | FR-72, FR-73 |
+| Safe state | FR-74 |
 | Safety and resilience | NFR-01 to NFR-18 |
 | One effective setpoint per controlled Channel per control cycle | FR-26 |
 | Operating-system services (Section 2.1) | SRS Section 2.1 |
@@ -576,13 +597,13 @@ The table links each commissioning area to the test cases in the [EnerOS Test an
 |---|---|---|
 | Device reachability and Edge configuration | 8, 9 | TC-FDI-01 to TC-FDI-11, TC-COMM-01, TC-COMM-02 |
 | Telemetry sign, scaling, and units | 10 | TC-CH-01 to TC-CH-03, TC-COMM-05, TC-COMM-07 |
-| Controller, Scheduler, and safety boundaries | 11.1, 11.3, 11.4 | TC-CTRL-01 to TC-CTRL-06, TC-NFR-14, TC-NFR-15 |
+| Controller, Scheduler, and safety boundaries | 11.1, 11.3, 11.4 | TC-CTRL-01 to TC-CTRL-06, TC-REC-06, TC-REC-07, TC-NFR-14, TC-NFR-15 |
 | Operating modes and Time-of-Use schedules | 11.2 | TC-MODE-01 to TC-MODE-07 |
-| Offline failover | 12 | TC-OFF-01 to TC-OFF-07, TC-NFR-01, TC-NFR-03 |
+| Offline failover | 12 | TC-OFF-01 to TC-OFF-14, TC-NFR-01, TC-NFR-03 |
 | Backend and UI verification | 13.1, 13.2 | TC-BACK-01 to TC-BACK-07, TC-UI-01, TC-UI-02, TC-UI-06 |
 | Alarm test | 13.3 | TC-UI-03, TC-BACK-05, TC-NFR-17 |
-| Security commissioning | 14 | TC-UI-05, TC-NFR-11, TC-NFR-12, TC-NFR-13 |
-| Configuration export and backup | 15 | TC-COMM-03, TC-COMM-04 |
+| Security commissioning | 14 | TC-UI-05, TC-REC-04, TC-NFR-11, TC-NFR-12, TC-NFR-13 |
+| Configuration export, backup, and secret recovery | 15 | TC-COMM-03, TC-COMM-04, TC-COMM-08 |
 | Handover, acceptance, and evidence | 16, 17, 18 | TC-COMM-06, TC-NFR-18 |
  
 ## 22. Open Deployment Decisions
@@ -594,6 +615,7 @@ The following deployment details shall be completed for each site:
 - Numerical operating limits.
 - Controller priority profile.
 - Gateway hardware and storage profile.
+- Acceptable downtime for an Edge failure that needs an engineer.
 - WAN backhaul type.
 - Backend and UI credentials.
 - Notification and alarm route.

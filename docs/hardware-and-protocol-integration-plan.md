@@ -113,6 +113,9 @@ Generator integration shall provide:
 - Active power and frequency.
 - Fault state.
 - Start and stop command, where supported.
+- Active power and energy from a meter of its own.
+ 
+Each generator shall have its own meter, or a generator controller that measures power and energy. It shall be set up in OpenEMS with the meter type `GRID_GENSET`. The utility grid meter shall not measure generator power.
  
 Generator control shall remain subject to local operating rules and hardware protections.
  
@@ -378,7 +381,7 @@ EnerOS shall detect:
  
 Upon failure:
  
-- Mark affected Channels stale or unavailable.
+- Mark affected Channels `COMMUNICATION_FAILED` if the device cannot be reached, `INVALID` if a value is received but cannot be decoded, and `STALE` if the last value is older than the configured update threshold.
 - Mark the communication status.
 - Record the event in logs.
 - Prevent unsafe dispatch based on the failed Channel.
@@ -492,6 +495,7 @@ Each hardware profile shall include:
 | Operating modes | FR-30 to FR-37 |
 | Offline operation | FR-38 to FR-44 |
 | Commissioning | FR-61 to FR-67 |
+| Safe state | FR-74 |
 | Safety and resilience | NFR-01 to NFR-18 |
 | Operating-system services (Section 2.1) | SRS Section 2.1 |
  
@@ -506,8 +510,9 @@ The integration areas are verified by the following test cases in the EnerOS Tes
 | Polling and telemetry quality | TC-CH-04, TC-CH-07 to TC-CH-09 |
 | Control and setpoints | TC-CTRL-01 to TC-CTRL-06 |
 | Operating modes | TC-MODE-01 to TC-MODE-07 |
-| Offline operation | TC-OFF-01 to TC-OFF-08 |
-| Commissioning | TC-COMM-01 to TC-COMM-07 |
+| Offline operation | TC-OFF-01 to TC-OFF-14 |
+| Commissioning | TC-COMM-01 to TC-COMM-08 |
+| Safe state | TC-REC-06, TC-REC-07 |
 | Safety and resilience | TC-NFR-01 to TC-NFR-18 |
  
 ## 19. Open Hardware Decisions
@@ -523,6 +528,7 @@ The following decisions shall be completed as pilot hardware is selected:
 - Required writable setpoints.
 - Device-specific limits and fallback rules.
 - Core compatibility matrix entries.
+- Edge gateway model. A hardware watchdog is a selection criterion.
  
 These decisions shall be recorded in hardware profiles and compatibility documentation.
  

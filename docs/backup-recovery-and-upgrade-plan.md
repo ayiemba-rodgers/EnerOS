@@ -69,6 +69,7 @@ For each site, preserve:
 - Controller and Scheduler priority.
 - Hardware limit configuration.
 - Schedule and Time-of-Use settings.
+- Names of the secrets the site needs, without values.
 - Export timestamp.
  
 ### 4.2 Edge Telemetry Buffer
@@ -88,6 +89,8 @@ Preserve:
 - Time-series telemetry.
 - Site metadata.
 - Edge registration and status metadata.
+- The EnerOS directory of sites, Edge identity keys, and user roles, stored as protected data.
+- Keycloak user accounts and settings, stored as protected data.
 - Channel and Component metadata.
 - Configuration history.
 - Alarm and audit records.
@@ -105,19 +108,42 @@ Preserve:
 - Upgrade packages and checksums.
 - Compatibility and release notes.
  
+Stored gateway images shall contain no site secrets.
+ 
+### 4.5 Secret Recovery Copy
+ 
+Preserve the current site secrets in the approved vault outside EnerOS, as defined in Section 16.3 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md). The Edge identity key is not copied, because it is replaced instead of recovered.
+ 
 ## 5. Backup Frequency
  
 | Asset | Backup Trigger |
 |---|---|
 | Edge configuration | Before and after approved configuration change. |
 | Edge telemetry buffer | Continuous persistent local storage. |
-| Backend metadata | According to deployment backup policy. |
-| Backend time-series data | According to deployment retention and backup policy. |
+| Backend metadata | At least once a day. |
+| Backend time-series data | At least once a day. |
 | Software packages | Before every approved upgrade. |
-| Credential configuration | Before credential changes or revocation. |
+| Secret recovery copy | Whenever a secret is created, changed, or revoked. |
 | Commissioning evidence | At acceptance and after major site changes. |
  
-Exact backup intervals and retention durations shall be defined during implementation.
+Each Backend backup shall record the time it started. All parts of the Backend shall be backed up together, so that they can be restored to the same point.
+ 
+Backend backups shall be stored in Kenya, in a different data centre from the Backend, as defined in Section 17.2 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
+ 
+The Edge keeps confirmed telemetry for 7 days by default. This period shall always be longer than the age of any backup that may be restored. A failed Backend backup shall be corrected before the newest good backup reaches that age.
+ 
+Other backup intervals and retention durations shall be defined during implementation.
+ 
+### 5.1 What a Backend Restore Can Lose
+ 
+| Data changed since the backup | After the restore |
+|---|---|
+| Telemetry | Sent again by each Edge, if the Edge still holds it, at the buffer interval (5 minutes by default). Finer live values are not recovered. |
+| Sites, user accounts, and roles | Lost, up to one day with daily backups. Changes shall be made again. |
+| Configuration history and audit records | Lost, up to one day with daily backups. |
+| Alarms and events | Lost unless the Edge still holds them. How long the Edge keeps them is still to be decided. |
+ 
+Revoked Edge identity keys shall stay rejected after a restore, as required by FR-73.
  
 ## 6. Configuration Snapshot Procedure
  
@@ -128,7 +154,7 @@ Before export:
 3. Record configuration version.
 4. Verify active hardware limits.
 5. Export the configuration snapshot.
-6. Exclude protected secrets where possible.
+6. Confirm that the snapshot contains no secrets and names the secrets the site needs.
 7. Store the snapshot in an approved location.
 8. Record the export timestamp and responsible user.
  
@@ -139,11 +165,14 @@ Before restore:
 3. Validate protocol and Channel mappings.
 4. Validate hardware limits.
 5. Restore in an inactive or controlled state.
-6. Test telemetry and control before returning to automatic operation.
+6. Enter the secrets named in the snapshot, following Section 12. Components that need them stay inactive until then.
+7. Test telemetry and control before returning to automatic operation.
  
 ## 7. Edge Recovery
  
 ### 7.1 Edge Service Restart
+ 
+The gateway restarts a failed Edge service automatically, within the restart limit, without approval. The [EnerOS Detailed Design Document](detailed-design-document.md), Sections 14.5 to 14.7, defines the limit, the detection of a hung service, the checks that the Edge makes before it resumes automatic control, and the acceptable downtime. The steps below apply to a restart by a person, including a restart after the limit was reached.
  
 Before restart:
  
@@ -173,6 +202,7 @@ After gateway restart:
 - Verify local storage and telemetry buffer.
 - Verify network and field-interface availability.
 - Verify NTP time synchronization.
+- Verify that the Edge operating system uses the site timezone.
 - Verify all required assets.
 - Verify local control behavior.
  
@@ -183,9 +213,9 @@ For hardware replacement:
 1. Record the failed gateway and replacement asset.
 2. Preserve the old gateway configuration and logs.
 3. Prepare the replacement gateway.
-4. Install approved software and firmware.
+4. Install approved software and firmware, and set the operating system to the site timezone.
 5. Restore the approved configuration snapshot.
-6. Reapply protected credentials securely.
+6. Issue a new Edge identity key, revoke the old one, and enter the other secrets, following Section 12.
 7. Revalidate network and field interfaces.
 8. Repeat telemetry and offline failover tests.
 9. Sign off before automatic control resumes.
@@ -200,8 +230,8 @@ When Edge telemetry storage is available:
 4. Preserve original timestamps.
 5. Reconnect to Backend.
 6. Replay records in chronological order.
-7. Receive acknowledgement.
-8. Remove acknowledged records.
+7. Receive acknowledgement that the Backend has stored the records.
+8. Keep acknowledged records for the configured period, 7 days by default, then remove them.
 9. Reconcile historical data in UI.
  
 If buffer data is lost:
@@ -222,7 +252,12 @@ On WAN recovery:
 - Preserve locally applied configuration.
 - Review for duplicated or missing records.
  
-WAN recovery shall not automatically reset or reissue control commands that could disrupt local equipment.
+WAN recovery shall not automatically reset, resend, or reissue any remote command. This also applies after a Backend restart.
+ 
+- Commands interrupted by the outage shall show their actual result once Edge reports it.
+- An operator who still wants a command that did not take effect shall issue a new one.
+- Remote setpoints whose end time passed during the outage shall already have ended at the Edge.
+- Configuration and schedule updates that waited in the Backend shall be validated by the Edge before activation. Updates based on an outdated configuration version shall be rejected, so a change made on site during the outage is kept.
  
 ## 10. Backend Recovery
  
@@ -237,6 +272,7 @@ After restart:
 5. Verify recent telemetry ingestion.
 6. Verify alarm evaluation.
 7. Review replay acknowledgements.
+8. Verify that no pending remote command was resent.
  
 ### 10.2 Backend Database or Storage Recovery
  
@@ -247,9 +283,11 @@ For database or storage recovery:
 3. Verify site and Edge metadata.
 4. Verify historical telemetry integrity.
 5. Reconnect Edge instances.
-6. Replay buffered telemetry where applicable.
-7. Monitor duplicate or missing records.
-8. Document recovery completion.
+6. Request a resend from each Edge, using the time the restored backup started.
+7. Replay buffered telemetry, including the records sent again.
+8. Monitor duplicate or missing records.
+9. Make again any site, user, or role change lost since the backup.
+10. Document recovery completion, including any data that could not be recovered.
  
 ### 10.3 Backend Rebuild
  
@@ -258,10 +296,11 @@ For full reconstruction:
 1. Restore application and configuration packages.
 2. Restore database and metadata backups.
 3. Restore UI configuration.
-4. Restore registered Edge identities securely.
+4. Restore the EnerOS directory and Keycloak securely, and confirm that revoked Edge identity keys are still rejected.
 5. Reconnect or approve Edges.
-6. Resume telemetry ingestion.
-7. Verify live and historical data.
+6. Request a resend from each Edge, using the time the restored backup started.
+7. Resume telemetry ingestion.
+8. Verify live and historical data.
  
 ## 11. UI Recovery
  
@@ -285,6 +324,16 @@ Credential recovery shall:
 - Remove exposed credentials from logs or exports.
 - Record credential revocation and replacement.
 - Test authentication and authorization.
+ 
+To recover the secrets of a site:
+ 
+1. Request the release, naming the site, the reason, and the secrets needed.
+2. Obtain approval from the Platform Administrator, or from the named backup approver when the Platform Administrator is unavailable.
+3. If the gateway was replaced, issue a new Edge identity key and revoke the old one.
+4. Reissue any secret that may have been exposed. Take the others from the vault.
+5. Have the Commissioning Engineer enter the secrets on site.
+6. Update the vault with any reissued secret.
+7. Record the approval, release, and entry without secret values.
  
 Credential changes shall not be distributed through ordinary email or incident logs.
  
@@ -342,7 +391,7 @@ Rollback shall restore:
  
 - Previous software package.
 - Known-good configuration.
-- Previous credentials or registered identity.
+- Previous registered identity and credentials, unless revoked. A revoked credential shall be replaced and never restored.
 - Previous data and storage state where applicable.
  
 ## 15. Field-Device Firmware Upgrade
@@ -428,7 +477,10 @@ Recovery tests shall be performed:
 |---|---|
 | Local buffering and replay | FR-38 to FR-44 |
 | Configuration export and restore | FR-63 |
-| Credential handling | FR-67 |
+| Backend backup and restore | FR-70 |
+| Software upgrade and rollback | FR-71 |
+| Remote commands after an outage | FR-68, FR-69 |
+| Credential handling | FR-67, FR-73 |
 | Extended offline operation | NFR-03 |
 | Restart and recovery | NFR-07 |
 | Historical data retention | NFR-09 |
@@ -442,16 +494,17 @@ The table links each recovery procedure to the test cases in the [EnerOS Test an
 | Recovery procedure | Section | Test Plan Cases |
 |---|---|---|
 | Configuration snapshot export | 6 | TC-COMM-03 |
-| Configuration restore | 6, 7.3 | TC-COMM-04 |
-| Edge service and gateway restart | 7.1, 7.2 | TC-NFR-07 |
-| Local telemetry recovery and replay | 8 | TC-OFF-02 to TC-OFF-05, TC-NFR-03, TC-NFR-09 |
-| WAN recovery | 9 | TC-OFF-03, TC-OFF-04 |
+| Configuration restore | 6, 7.3 | TC-COMM-04, TC-COMM-08 |
+| Edge service and gateway restart | 7.1, 7.2 | TC-NFR-07, TC-REC-09 to TC-REC-12 |
+| Local telemetry recovery and replay | 8 | TC-OFF-02 to TC-OFF-05, TC-OFF-10 to TC-OFF-14, TC-NFR-03, TC-NFR-09 |
+| WAN recovery | 9 | TC-OFF-03, TC-OFF-04, TC-CMD-03, TC-CMD-04, TC-CMD-06, TC-CMD-08, TC-CMD-09 |
 | UI recovery and stale-value check | 11 | TC-NFR-10, TC-UI-06 |
-| Edge gateway replacement | 7.3 | No dedicated test case yet |
-| Backend restart, database recovery, and rebuild | 10 | No dedicated test case yet |
-| Credential recovery and replacement | 12 | No dedicated test case yet |
+| Edge gateway replacement | 7.3 | TC-COMM-08 |
+| Backend restart | 10.1 | No dedicated test case yet |
+| Backend database recovery and rebuild | 10.2, 10.3 | TC-REC-01, TC-REC-08 |
+| Credential recovery and replacement | 12 | TC-COMM-08, TC-REC-05 |
 | Configuration update failure | 13 | No dedicated test case yet |
-| Software upgrade and rollback | 14 | No dedicated test case yet |
+| Software upgrade and rollback | 14 | TC-REC-02, TC-REC-03 |
 | Field-device firmware upgrade | 15 | No dedicated test case yet |
 | Disaster recovery | 16, 17 | No dedicated test case yet |
  
@@ -459,14 +512,14 @@ The table links each recovery procedure to the test cases in the [EnerOS Test an
  
 The following shall be established during implementation:
  
-- Backup location and retention period.
-- Backup frequency for each system layer.
+- Data centre in Kenya for Backend backups, and backup retention period.
+- Backup frequency for each system layer other than the Backend.
 - Backend database backup technology.
 - Local buffer capacity and retention.
 - Edge gateway replacement process.
-- Credential recovery authority.
+- Names of the Platform Administrator and backup approver for each deployment.
 - Upgrade approval authority.
-- Maximum acceptable recovery time.
+- Maximum acceptable recovery time, other than for an automatic restart of the Edge service.
  
 ## 22. Recovery Summary
  

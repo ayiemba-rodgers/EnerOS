@@ -89,7 +89,7 @@ The table maps each operating-system service to the architecture elements that p
 |---|---|---|
 | Device drivers and hardware abstraction | Bridge Components, Device Components, and the Channel Registry | 5, 6, 8 |
 | Process scheduler | Scheduler that ranks Controllers and resolves conflicts into one effective setpoint | 5.3, 7 |
-| Memory and resource protection | Hardware boundary checks before field writes; stale or invalid Channel state never treated as live | 5.3, 12.3, 12.5 |
+| Memory and resource protection | Hardware boundary checks before field writes; stale or invalid Channel state never treated as live; safe state for controlled assets | 5.3, 7.1, 12.3, 12.5 |
 | Persistent storage and recovery | Configuration Manager, Telemetry Buffer, and offline replay | 12, 15 |
 | System interfaces | Backend, UI, and configuration interfaces with authorization and Edge validation | 9, 10, 11 |
 | Applications | Controller Components for self-consumption, peak limiting, backup coordination, and Time-of-Use scheduling | 6.4 |
@@ -107,8 +107,10 @@ EnerOS Edge runs on an industrial gateway or controller at the facility.
 | Channel Registry | Provides standardized live and writable values for telemetry and setpoints. |
 | Controller Components | Implement self-consumption, peak limiting, backup, and schedule behavior. |
 | Scheduler | Executes Controllers in a deterministic priority order. |
+| Safe State Module | Holds an asset or site in its safe condition, and serves the local safe state page. |
 | Configuration Manager | Loads and stores site configuration and operating parameters. |
 | Telemetry Buffer | Stores live and historical telemetry during WAN loss. |
+| Alarm and Event Store | Keeps alarms and events separately from the telemetry buffer. |
 | Transport Client | Sends telemetry and configuration acknowledgements to Backend. |
 | Local Diagnostics | Records communication, control, and system events. |
  
@@ -196,14 +198,25 @@ A conceptual priority order is:
  
 1. Communication and asset protection checks.
 2. Hardware boundary and safety controls.
-3. Grid-limit and outage controls.
-4. Generator and backup rules.
-5. Time-of-Use schedules.
-6. Self-consumption and economic optimization.
+3. Safe state.
+4. Grid-limit and outage controls.
+5. Generator and backup rules.
+6. Time-of-Use schedules.
+7. Self-consumption and economic optimization.
  
-The exact priority order for each controller shall be configurable and validated for every site.
+The exact priority order for each controller shall be configurable and validated for every site. No operating Controller shall be placed above the safe state.
  
 The Scheduler shall ensure that each controlled channel receives exactly one effective setpoint per control cycle, with no conflicting writes, when one active Controller supersedes another. Any unresolved conflict shall fail safely rather than force conflicting field writes.
+ 
+### 7.1 Safe State
+ 
+An authorized user can put one asset, or all controlled assets of a site, into the safe state. Automatic control of the asset stops, and the asset stays in its recorded safe condition until an authorized user ends the safe state.
+ 
+- The safe state shall be held on Edge, so it does not depend on Backend or the WAN and survives a restart.
+- It can be used from the UI through Backend, or on site from a local page served by Edge.
+- It shall be a separate EnerOS module on top of the pinned OpenEMS release.
+ 
+The [EnerOS Detailed Design Document](detailed-design-document.md), Section 8.4, defines the full behavior. The [EnerOS Security and Access Control Plan](security-and-access-control-plan.md), Section 8.6, defines access to the local page.
  
 ## 8. Device Abstraction and Data Model
  
@@ -248,7 +261,7 @@ A conceptual telemetry record shall identify:
 - Unit.
 - Data quality or communication state.
  
-Detailed database and time-series schemas shall be defined in a later data design document.
+The [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md), Sections 8 and 9, defines the units and the full telemetry record. Database and time-series schemas shall be defined during implementation.
  
 ## 9. EnerOS Backend Architecture
  
@@ -278,11 +291,11 @@ A suitable logical decomposition is:
 | Site Service | Represents site, asset, component, and channel state. |
 | Alert Service | Evaluates communication and threshold conditions. |
 | Configuration Service | Stores and forwards remote configuration. |
-| History Service | Provides historical time-series queries. |
+| History Service | Provides historical time-series queries and the telemetry history export. |
 | UI/API Service | Provides web and mobile data access. |
 | Audit and Diagnostics | Records important configuration and system events. |
  
-Implementation frameworks and deployment technologies shall be selected during detailed design.
+Implementation frameworks and deployment technologies shall be selected during implementation.
  
 ## 10. EnerOS UI Architecture
  
@@ -295,6 +308,7 @@ The UI shall:
 - Display live site power flows.
 - Display equipment status and communication state.
 - Display historical Channel data.
+- Export telemetry history.
 - Display alarms and threshold states.
 - Present active operating modes and schedules.
 - Provide approved configuration workflows.
@@ -334,6 +348,8 @@ UI
   -> Physical Asset
 ```
  
+Setpoint and operating mode commands follow the same path, but the Edge checks their expiry before they reach the Scheduler. Section 12.6 defines how they behave during a WAN outage.
+ 
 ### 11.3 Offline Telemetry Flow
  
 ```text
@@ -356,17 +372,19 @@ When WAN connectivity is lost:
 - Edge shall continue collecting telemetry.
 - Edge shall store telemetry locally.
 - UI and Backend shall mark the site unavailable.
-- Remote configuration shall remain unavailable until connectivity returns.
+- Remote configuration shall remain unavailable until connectivity returns. Updates submitted during the outage shall wait in the Backend.
+- Remote commands shall be refused, as defined in Section 12.6.
+- The safe state shall stay available on site, as defined in Section 7.1.
  
 ### 12.2 WAN Recovery
  
 When WAN connectivity returns:
  
 - Edge shall reconnect to Backend.
-- Buffered telemetry shall be replayed.
+- Buffered telemetry shall be replayed by the EnerOS buffer module. Edge shall keep each record until Backend confirms it is stored, and then for the period in Section 15.
 - Backend shall store and expose reconciled historical data.
 - Site connection state shall return to available.
-- Locally applied configuration shall remain authoritative unless a valid remote update is received.
+- The active configuration at the Edge shall stay in force until a valid remote update is applied, as defined in Section 12.8.
  
 ### 12.3 Device Communication Failure
  
@@ -395,6 +413,39 @@ When an asset reports a safety trip or persistent fault:
 - EnerOS shall not repeatedly force-reset power electronics.
 - Incident procedures shall escalate through the documented runbook.
  
+### 12.6 Remote Commands During an Outage
+ 
+A remote command is a setpoint, an operating mode change, or a safe state request sent through the Backend.
+ 
+- Every command shall carry an expiry time.
+- The Backend shall refuse commands for a site known to be offline. It shall not queue them.
+- Commands shall never be resent automatically after reconnection.
+- Edge shall reject any command that has expired or whose expiry it cannot check. The only exception is a request to enter the safe state, which Edge shall accept when it cannot check the expiry.
+- Every remote setpoint shall carry an end time, which Edge enforces locally even without the WAN.
+ 
+Configuration and schedule updates may wait in the Backend, as defined in Section 12.8.
+ 
+### 12.7 Edge Failure
+ 
+Each site has one Edge, so local EnerOS control stops while the Edge is down. The MVP accepts this limit and has no standby Edge.
+ 
+- The gateway shall restart an Edge service that stops or hangs, within a limit.
+- A hardware watchdog shall restart a frozen gateway, where the gateway has one.
+- Backend shall raise the site offline alarm when the connection is lost.
+ 
+The [EnerOS Detailed Design Document](detailed-design-document.md), Sections 14.5 to 14.7, defines the restart rules and the acceptable downtime.
+ 
+### 12.8 Conflicting Configuration Changes
+ 
+A site can be changed on site while a remote configuration or schedule update waits in the Backend.
+ 
+- Every applied change shall create a new configuration version, whether it was made on site or remotely.
+- A remote update shall be valid only if it is authorized, passes validation, and is based on the active version.
+- The first applied change wins. Edge shall reject an update based on an older version, and EnerOS shall not merge or retry it.
+- After reconnection, Edge shall report its active configuration before Backend delivers waiting updates.
+ 
+The version check shall be a separate EnerOS module on Edge, because OpenEMS applies updates without comparing versions. The [EnerOS Detailed Design Document](detailed-design-document.md), Section 11.4, defines the full rule.
+ 
 ## 13. Security Architecture
  
 ### 13.1 Security Principles
@@ -408,7 +459,7 @@ The architecture shall:
 - Protect stored credentials and configuration snapshots.
 - Log significant configuration and control events.
  
-Detailed authentication methods, roles, encryption settings, certificate handling, and audit requirements shall use the capabilities available in the selected OpenEMS deployment and shall be defined during implementation.
+User login, the user directory, and the secure setup rule are defined in Section 13.3 and in the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md), Sections 7 and 15.1. The role list is defined in Section 8 of that plan. Certificate handling and audit storage shall be defined during implementation.
  
 ### 13.2 Trust Boundaries
  
@@ -419,6 +470,16 @@ Important trust boundaries are:
 - UI user versus Backend service.
 - Backend control command versus Edge safety validation.
 - Edge software versus manufacturer-controlled hardware protection.
+ 
+### 13.3 User Login and Directory
+ 
+- **Login:** Keycloak shall authenticate UI users. It runs as a separate service beside EnerOS Backend.
+- **Directory:** a separate EnerOS module on Backend shall hold the sites, the Edge identity keys, and the role of each user on each site. It shall use the OpenEMS interface for user and site data (`Metadata`), without changing OpenEMS code.
+- **Permission check:** a separate EnerOS module on Backend shall check every UI request against the EnerOS role table before the request reaches OpenEMS or Edge.
+ 
+The user directories supplied with OpenEMS 2026.12.0 shall not be used in a deployment. The file and test directories give every user full access, and the Odoo directory needs a separate business system.
+ 
+The directory module shall cover only what the MVP needs. It shall not add multi-tenancy or complex role hierarchies.
  
 ## 14. Network and Deployment Architecture
  
@@ -442,7 +503,9 @@ The Edge gateway shall have:
 - Local persistent storage.
 - NTP time synchronization.
  
-The Backend may run on server or cloud infrastructure and shall be capable of connecting multiple decentralized Edge instances.
+The Backend may run on server or cloud infrastructure and shall be capable of connecting multiple decentralized Edge instances. For the MVP, it shall be hosted in Kenya, as defined in Section 17.2 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
+ 
+OpenEMS does not encrypt its own network listeners. A TLS proxy shall therefore stand in front of every Backend listener that is reachable over a network, including the listener for Edge connections.
  
 ## 15. Data Storage Architecture
  
@@ -450,11 +513,20 @@ EnerOS shall use separate storage concepts:
  
 - Edge configuration and local operating state.
 - Edge telemetry buffer.
+- Edge alarm and event store.
 - Backend time-series telemetry.
 - Backend site and configuration metadata.
+- Backend directory of sites, Edge identity keys, and user roles.
+- Backend alarm, event, and audit records.
 - UI session and presentation state.
  
-Storage technology and retention decisions shall be made during detailed design.
+The Edge telemetry buffer shall be a separate EnerOS module on Edge, with a matching EnerOS module on Backend that stores and acknowledges replayed records. Neither shall change OpenEMS code. The OpenEMS resend function shall not be used to recover history, because it does not confirm storage or keep quality state.
+ 
+After Backend confirms a record, Edge shall keep it for 7 days by default, configurable per site. If Backend is restored from a backup, its EnerOS module shall ask each Edge to send again the records stored since that backup.
+ 
+The Edge alarm and event store shall be separate from the telemetry buffer and have its own reserved capacity, so a full buffer never deletes alarms or events. The [EnerOS Detailed Design Document](detailed-design-document.md), Section 10.5, defines its behavior.
+ 
+Storage technology, capacity, and Backend retention shall be decided during implementation and deployment planning.
  
 ## 16. Deployment and Commissioning Model
  
@@ -505,10 +577,17 @@ Detailed capacity targets shall be derived from pilot deployment observations.
 | Field protocol variability | Use bridge and device Components behind standardized Channels. |
 | Conflicting controller commands | Use the Scheduler, priority order, one effective setpoint per controlled channel, and hardware boundary checks. |
 | WAN loss | Keep control, schedules, and telemetry buffering local to Edge. |
+| Edge failure stops local control at the site | Restart a stopped or hung Edge service automatically, use a hardware watchdog where the gateway has one, and set an acceptable downtime. No standby Edge in the MVP. |
+| A remote update overwrites a change made on site | Reject updates that are not based on the active configuration version. |
+| Buffered telemetry lost during replay | Use the EnerOS buffer module, which keeps each record until Backend confirms it is stored. |
+| Telemetry lost when Backend is restored from an older backup | Back up Backend at least daily, keep confirmed records on Edge for 7 days by default, and send them again after the restore. |
+| Remote commands delayed by an outage | Give every command an expiry time and every remote setpoint an end time, with no queueing or automatic resending. |
 | Incorrect telemetry mapping | Validate sign, units, scaling, and physical meter values during commissioning. |
 | Stale telemetry | Mark communication and Channel state invalid and prevent unsafe dispatch. |
 | Security exposure | Use a Backend-mediated control path and secure Edge transport. |
+| Unsafe OpenEMS default settings | Apply the secure setup rule in the Security and Access Control Plan, Section 15.1, before commissioning. |
 | Vendor firmware differences | Treat compatibility as an integration profile and retain model/firmware-specific mappings. |
+| OpenEMS changes between monthly releases | Build on one pinned OpenEMS release and move the pin only under the rule in Section 20.1. |
 | Scope growth | Preserve MVP boundaries and defer advanced optimization and integrations. |
  
 ## 20. Technology and Design Constraints
@@ -522,7 +601,18 @@ The architecture shall remain based on:
 - Local-first execution for critical control.
 - Standardized field protocols and vendor API integration profiles.
  
-Specific programming languages, frameworks, databases, message transports, and gateway operating systems shall follow the selected OpenEMS implementation and the project's implementation decisions.
+Specific programming languages, frameworks, databases, message transports, and gateway operating systems shall follow the pinned OpenEMS release and the project's implementation decisions.
+ 
+### 20.1 OpenEMS Release and EnerOS Modules
+ 
+EnerOS shall be built on one pinned OpenEMS release for Edge, Backend, and UI: **2026.12.0**, commit `126d9dbe7`.
+ 
+- EnerOS features shall live in separate EnerOS modules on top of the pinned release.
+- Changes to OpenEMS code shall be a last resort, and each one shall be recorded in the Decisions Log.
+- Where EnerOS needs a modified copy of OpenEMS UI code, that code shall stay in the UI and shall not be moved into Edge or Backend modules.
+- The pin shall move only for a security fix or for a feature EnerOS needs. Each move shall be recorded in the Decisions Log.
+- Edge, Backend, and UI shall move to a new release together, following the software upgrade process in the [EnerOS Backup, Recovery, and Upgrade Plan](backup-recovery-and-upgrade-plan.md), Section 14.
+- Before the pin moves, the OpenEMS behavior that EnerOS design rules depend on shall be checked again in the new release, including the resend function, the watchdog signal, the marking of secret fields, and the login, role, and Edge key checks.
  
 ## 21. Requirements Traceability
  
@@ -533,8 +623,10 @@ Specific programming languages, frameworks, databases, message transports, and g
 | Controller and Scheduler behavior | FR-23 to FR-37 |
 | Offline operation and buffering | FR-38 to FR-44 |
 | Backend aggregation | FR-45 to FR-51 |
-| UI monitoring and control | FR-52 to FR-60 |
+| UI monitoring and control | FR-52 to FR-60, FR-75 |
 | Commissioning | FR-61 to FR-67 |
+| Remote commands | FR-68, FR-69 |
+| Recovery, audit, and safe state | FR-70 to FR-74 |
 | Resilience and local-first behavior | NFR-01 to NFR-18 |
 | Operating-system services (Section 4.1) | SRS Section 2.1 |
  

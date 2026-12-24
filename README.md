@@ -70,3 +70,14 @@ The documentation set is complete for the MVP planning stage. All 15 documents a
  
 The MVP does not initially include specialized electrolyser or EV-depot automation, forecasting and machine-learning optimization, billing or ERP integration, market participation, bespoke legacy hardware drivers, or complex enterprise multi-tenancy. These are later applications that can run on the operating layer.
  
+## Licence
+ 
+Copyright (C) 2026 Ayiemba Rodgers
+ 
+| Part of EnerOS | Licence |
+|---|---|
+| Edge and Backend code | [Eclipse Public License 2.0](LICENSE-EPL-2.0) (EPL-2.0) |
+| UI code | [GNU Affero General Public License 3.0](LICENSE-AGPL-3.0) (AGPL-3.0) |
+| Documentation: this README and everything in `docs/` | [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0) (CC BY 4.0) |
+ 
+The code licences match those of OpenEMS, which EnerOS is built on: OpenEMS Edge and Backend are EPL-2.0, and OpenEMS UI is AGPL-3.0. OpenEMS code remains under the copyright of its owners, and its copyright and licence notices are kept wherever EnerOS uses it. UI code is never moved into Edge or Backend modules.

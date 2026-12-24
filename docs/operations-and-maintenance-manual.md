@@ -98,7 +98,8 @@ An unexpected value shall be compared with physical site readings before it is u
 2. Select relevant Channels.
 3. Check for communication gaps or invalid data.
 4. Confirm sign and unit conventions.
-5. Export or record abnormal periods if needed.
+5. Export the period as an Excel file from the history page in a web browser, if needed.
+6. Record abnormal periods. The export does not show data quality states, so note invalid data separately. Its grid import also includes generator energy, so use the energy totals in EnerOS for periods when a generator ran.
  
 ### 4.3 Respond to an Alarm
  
@@ -114,7 +115,7 @@ An unexpected value shall be compared with physical site readings before it is u
 | Severity | Description | Initial Action |
 |---|---|---|
 | Critical | Safety hazard, hardware trip, loss of critical control, or persistent dispatch failure. | Stop affected control work and escalate immediately. |
-| High | Device or site unavailable, offline control failure, or core monitoring loss. | Investigate promptly and isolate fault cause. |
+| High | Device or site unavailable, offline control failure, core monitoring loss, or local buffer at its alarm threshold (default 95%). | Investigate promptly and isolate fault cause. |
 | Medium | Degraded telemetry or one noncritical asset unavailable. | Monitor and schedule corrective work. |
 | Low | Minor UI or reporting issue with no operational effect. | Log and resolve during normal maintenance. |
  
@@ -184,7 +185,7 @@ An unexpected value shall be compared with physical site readings before it is u
 4. Check APN, SIM, DNS, and WAN routing.
 5. Check Edge clock and NTP synchronization.
 6. Verify Backend endpoint reachability.
-7. Review local buffer and replay state.
+7. Review local buffer and replay state. At the alarm threshold (default 95%), prioritize restoring WAN, because a full buffer deletes its oldest records first.
 8. Restore WAN and verify buffered replay.
  
 Do not restart or reset power electronics merely because Backend is offline if local Edge operation remains healthy.
@@ -255,18 +256,25 @@ Each controlled Channel shall have exactly one effective setpoint per control cy
  
 **Steps**
  
+The gateway restarts an Edge service that stops or hangs automatically, up to three times in 15 minutes by default. Local control should be back within 5 minutes. If the service still fails, it stays stopped and the site has no EnerOS control until an engineer restarts it.
+ 
 1. Verify Edge power and gateway status.
 2. Check gateway storage and system resources.
-3. Check Edge process or service state.
-4. Review startup logs.
-5. Restore local configuration after validation.
-6. Verify local control and Channels before reconnecting remote operation.
+3. Check Edge process or service state, and whether the restart limit was reached.
+4. Review startup logs and the recorded restarts.
+5. If the limit was reached, find the cause, then follow Section 7.1.
+6. Restore local configuration after validation.
+7. Verify local control and Channels before reconnecting remote operation.
+ 
+If the service recovered by itself, review the recorded restarts and report repeated failures.
  
 ## 7. Recovery Procedures
  
 ### 7.1 Restart an Edge Service
  
-A service restart shall occur only when:
+The gateway may restart a failed Edge service automatically, within the restart limit, without approval. The [EnerOS Detailed Design Document](detailed-design-document.md), Sections 14.5 and 14.6, defines this rule. Any restart or reset of power electronics needs approval from the responsible engineer.
+ 
+A restart by a person, including a restart after the limit was reached, shall occur only when:
  
 - Local configuration is backed up.
 - Hardware limits are known.
@@ -287,10 +295,11 @@ After restart:
 1. Confirm the backup is approved and current.
 2. Validate site and Edge identity.
 3. Restore configuration in a controlled state.
-4. Verify Channel mappings.
-5. Verify Controller and Scheduler state.
-6. Test telemetry and control within safe limits.
-7. Export the restored configuration version.
+4. Have the Commissioning Engineer enter the site secrets, once their release is approved. The snapshot does not contain them, and components that need them stay inactive until then.
+5. Verify Channel mappings.
+6. Verify Controller and Scheduler state.
+7. Test telemetry and control within safe limits.
+8. Export the restored configuration version.
  
 ### 7.3 Recover from WAN Outage
  
@@ -300,6 +309,17 @@ After restart:
 4. Allow Edge to reconnect and replay buffered data.
 5. Verify no duplicate or missing historical records.
 6. Confirm site returns to online state.
+7. Check the result of any remote command sent around the time of the outage. Commands are not resent, so issue a new one if it is still needed.
+8. Check for configuration updates marked as superseded. Compare each one with the change made on site, and issue a new update if it is still needed.
+ 
+### 7.4 After a Backend Restore
+ 
+Local control continues during a Backend restore. After the Platform Administrator restores the Backend:
+ 
+1. Confirm each site returns to online state.
+2. Allow each Edge to send again the telemetry stored since the backup.
+3. Check historical charts for gaps from the time of the backup onwards, and report any gap.
+4. Report any configuration or user change made since the backup, because it may need to be made again.
  
 ## 8. Routine Maintenance
  
@@ -315,7 +335,7 @@ After restart:
 - Review communication reliability.
 - Review repeated alarm patterns.
 - Review telemetry gaps.
-- Review local storage and buffer state.
+- Review local storage and buffer state against the warning (default 80%) and alarm (default 95%) thresholds, and review any logged buffer overflow.
 - Review recent configuration changes.
  
 ### 8.3 Monthly
@@ -429,11 +449,14 @@ Then stop affected automatic control until verified. Preserve data and escalate 
 | Operations Area | SRS Requirements |
 |---|---|
 | Monitoring and diagnostics | FR-55 to FR-57 |
+| Historical performance review (Section 4.2) | FR-56, FR-75 |
 | Offline operation | FR-38 to FR-44 |
 | Communication loss | FR-09, FR-19 |
 | Controller operation | FR-23 to FR-37 |
 | Hardware safety | FR-27 to FR-29 |
 | Commissioning and handover | FR-61 to FR-67 |
+| Remote commands after an outage | FR-68, FR-69 |
+| Safe state (Sections 6.5 and 14) | FR-74 |
 | Logging and observability | NFR-13, NFR-18 |
 | One effective setpoint per controlled Channel per control cycle | FR-26 |
 | Operating-system services (Section 2.4) | SRS Section 2.1 |
@@ -445,17 +468,19 @@ The table links each operations procedure to the test cases in the [EnerOS Test 
 | Operations procedure | Section | Test Plan Cases |
 |---|---|---|
 | Daily monitoring and alarm response | 3, 4.1, 4.3 | TC-UI-01, TC-UI-03, TC-BACK-05, TC-NFR-17 |
-| Historical performance review | 4.2 | TC-UI-02, TC-BACK-03 |
+| Historical performance review | 4.2 | TC-UI-02, TC-UI-10, TC-BACK-03 |
 | Device communication loss | 6.1 | TC-FDI-09, TC-CH-04 |
 | Telemetry mismatch or inverted signs | 6.2 | TC-CH-01 to TC-CH-03, TC-COMM-05 |
 | Site offline in Backend | 6.3 | TC-BACK-04, TC-OFF-01, TC-OFF-03, TC-UI-06, TC-CH-08 |
 | Controller not dispatching | 6.4 | TC-CTRL-04, TC-CTRL-05, TC-MODE-01 to TC-MODE-05 |
 | Controller conflict or oscillation | 6.5 | TC-CTRL-02, TC-NFR-15 |
 | Hardware safety trip | 6.6 | TC-CTRL-03, TC-CTRL-06, TC-NFR-14 |
-| Edge service failure and restart | 6.7, 7.1 | TC-NFR-07 |
+| Go-safe rules | 14 | TC-REC-06, TC-REC-07 |
+| Edge service failure and restart | 6.7, 7.1 | TC-NFR-07, TC-REC-09 to TC-REC-12 |
 | Restore a configuration | 7.2 | TC-COMM-04 |
-| Recover from WAN outage | 7.3 | TC-OFF-03 to TC-OFF-05, TC-NFR-09 |
-| Buffer and storage review | 8.2, 8.3 | TC-OFF-08 |
+| Recover from WAN outage | 7.3 | TC-OFF-03 to TC-OFF-05, TC-OFF-10 to TC-OFF-14, TC-CMD-04, TC-CMD-09, TC-NFR-09 |
+| After a Backend restore | 7.4 | TC-REC-01, TC-REC-08 |
+| Buffer and storage review | 8.2, 8.3 | TC-OFF-08, TC-OFF-09 |
 | Logs and incident escalation | 11, 12 | TC-CH-09, TC-NFR-13, TC-NFR-18 |
  
 ## 16. Open Operational Decisions
@@ -469,7 +494,8 @@ The following shall be established per deployment:
 - Approved maintenance window.
 - Software and firmware update policy.
 - Backup retention responsibility.
-- Repeated restart threshold.
+- Restart limit and hang detection time for the Edge service, if the site needs values other than the defaults.
+- Acceptable downtime for an Edge failure that needs an engineer.
  
 ## 17. Operations Summary
  
