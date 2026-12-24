@@ -111,6 +111,7 @@ Before deployment, collect:
  
 - Site name and location.
 - Site timezone, such as `Africa/Nairobi`.
+- Results of the data-protection checks in Section 17.4 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
 - Site responsible person.
 - Single-line diagram.
 - Asset inventory.
@@ -465,6 +466,7 @@ Verify:
 - Secure transport is active, and unencrypted connections are refused.
 - No default password works on Edge or the admin consoles.
 - The admin consoles cannot be reached from another machine.
+- The Backend and its backups are hosted in Kenya, and access from outside Kenya is off unless approved.
 - The REST and Modbus write interfaces are off, or the site need is documented.
 - Credentials are protected.
 - Configuration export contains no secrets and names the secrets the site needs.

@@ -128,6 +128,8 @@ Preserve the current site secrets in the approved vault outside EnerOS, as defin
  
 Each Backend backup shall record the time it started. All parts of the Backend shall be backed up together, so that they can be restored to the same point.
  
+Backend backups shall be stored in Kenya, in a different data centre from the Backend, as defined in Section 17.2 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
+ 
 The Edge keeps confirmed telemetry for 7 days by default. This period shall always be longer than the age of any backup that may be restored. A failed Backend backup shall be corrected before the newest good backup reaches that age.
  
 Other backup intervals and retention durations shall be defined during implementation.
@@ -510,7 +512,7 @@ The table links each recovery procedure to the test cases in the [EnerOS Test an
  
 The following shall be established during implementation:
  
-- Backup location and retention period.
+- Data centre in Kenya for Backend backups, and backup retention period.
 - Backup frequency for each system layer other than the Backend.
 - Backend database backup technology.
 - Local buffer capacity and retention.
