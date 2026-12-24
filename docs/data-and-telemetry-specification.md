@@ -132,6 +132,8 @@ Conceptually:
 SiteID / EdgeID / ComponentID / ChannelName
 ```
  
+Channel names shall follow the pinned OpenEMS release, as defined in Section 8.2.
+ 
 Identifiers shall:
  
 - Be stable across device restarts.
@@ -189,21 +191,88 @@ Sign conventions shall be verified against physical meters before automatic cont
  
 ## 8. Unit Convention
  
-EnerOS shall standardize units for each Channel category.
+EnerOS shall use the Channel names and units of the pinned OpenEMS release in Edge, Backend, stored telemetry, and interfaces. Values shall be converted to larger units, such as kW and kWh, only for display in the UI and in reports.
  
-| Category | Standard Unit |
-|---|---|
-| Active power | kW |
-| Apparent power | kVA |
-| Energy | kWh |
-| Voltage | V |
-| Current | A |
-| Frequency | Hz |
-| State of charge | % |
-| Temperature | Celsius, where supported |
-| Time | UTC timestamp, as defined in Section 6.1 |
+The pinned release is defined in the [EnerOS System Architecture Document](system-architecture-document.md), Section 20.1. The names and units in this section were checked against the source code of release 2026.12.0. They shall be checked again whenever the pinned release changes.
  
-Alternative source units shall be converted during telemetry normalization.
+### 8.1 Units
+ 
+| Category | Unit in Edge, Backend, and interfaces | Unit in the UI and reports |
+|---|---|---|
+| Active power | W | kW |
+| Reactive power | var | kvar |
+| Apparent power | VA | kVA |
+| Energy | Wh, as a running total | kWh |
+| Battery capacity | Wh | kWh |
+| Voltage | mV on meters and DC solar chargers, V on batteries | V |
+| Current | mA on meters and DC solar chargers, A on batteries | A |
+| Frequency | mHz | Hz |
+| State of charge and state of health | % | % |
+| Temperature | Degrees Celsius | Degrees Celsius |
+| Time | UTC timestamp, as defined in Section 6.1 | Site timezone by default, as defined in Section 6.1 |
+ 
+The following rules apply:
+ 
+- Device Components shall convert source values to the Channel unit during telemetry normalization.
+- Controllers, limits, and setpoints shall use the Channel unit, so a 5 kW limit is held as 5000 W.
+- Conversion for display shall not change the stored value or its sign.
+- A battery and a meter use different units for voltage and current. Software shall read the unit of each Channel and shall not assume it from the category.
+- The telemetry history export is an exception. The pinned release writes power in W and energy totals in kWh, as described in Section 16.1.
+ 
+### 8.2 Channel Name Mapping
+ 
+A full Channel address in OpenEMS is the component ID and the Channel name, such as `_sum/GridActivePower`. The `_sum` component holds the site totals. Other component IDs, such as `meter0`, are set for each site.
+ 
+**Site totals (`_sum`)**
+ 
+| EnerOS measurement | OpenEMS Channel | Unit |
+|---|---|---|
+| Grid power | `GridActivePower` | W |
+| Grid import energy | `GridBuyActiveEnergy` | Wh |
+| Grid export energy | `GridSellActiveEnergy` | Wh |
+| Grid mode | `GridMode` | None (`ON_GRID`, `OFF_GRID`, `OFF_GRID_GENSET`, `UNDEFINED`) |
+| Solar power | `ProductionActivePower` | W |
+| Solar energy | `ProductionActiveEnergy` | Wh |
+| Load power | `ConsumptionActivePower` | W |
+| Load energy | `ConsumptionActiveEnergy` | Wh |
+| Battery power | `EssDischargePower` | W |
+| Battery system power on the AC side | `EssActivePower` | W |
+| Battery charge energy | `EssDcChargeEnergy` | Wh |
+| Battery discharge energy | `EssDcDischargeEnergy` | Wh |
+| Battery state of charge | `EssSoc` | % |
+| Generator power | `GridGensetActivePower` | W |
+ 
+**Single devices**
+ 
+| EnerOS measurement | OpenEMS component type | OpenEMS Channel | Unit |
+|---|---|---|---|
+| Meter power, import and export | Electricity meter | `ActivePower` | W |
+| Meter reactive power | Electricity meter | `ReactivePower` | var |
+| Energy measured while meter power is positive | Electricity meter | `ActiveProductionEnergy` | Wh |
+| Energy measured while meter power is negative | Electricity meter | `ActiveConsumptionEnergy` | Wh |
+| Meter voltage, current, and frequency | Electricity meter | `Voltage`, `Current`, `Frequency` | mV, mA, mHz |
+| Values of one phase | Electricity meter | The Channel name with `L1`, `L2`, or `L3`, such as `ActivePowerL1` | As above |
+| AC solar inverter values | Solar inverter, which is also an electricity meter | As for the electricity meter | As above |
+| DC solar power and energy | DC solar charger | `ActualPower`, `ActualEnergy` | W, Wh |
+| DC solar voltage and current | DC solar charger | `Voltage`, `Current` | mV, mA |
+| Battery voltage and current | Battery | `Voltage`, `Current` | V, A |
+| Battery state of charge and state of health | Battery | `Soc`, `Soh` | % |
+| Battery cell temperature | Battery | `MinCellTemperature`, `MaxCellTemperature` | Degrees Celsius |
+| Battery power setpoint | Controllable battery system | `SetActivePowerEquals` | W |
+| Solar power limit | Controllable solar inverter | `ActivePowerLimit` | W |
+| Fault state | Any component | `State` | None |
+| Communication failure | Modbus device | `ModbusCommunicationFailed` | None |
+ 
+The following points affect how the values are read:
+ 
+- `GridActivePower` and the grid energy totals include every generator meter set up with the type `GRID_GENSET`. `GridGensetActivePower` shows the generator part of that power. There is no separate site total for generator energy.
+- `ProductionActivePower` includes every meter set up as a production meter, not only solar. A generator shall not be set up as a production meter, because its power would then be shown as solar.
+- For a battery system with solar connected on its DC side, `EssActivePower` includes that solar power. `EssDischargePower` shows only the power of the battery.
+- `ConsumptionActivePower` is calculated from grid, solar, and battery system power. It is not measured by a load meter.
+- One meter Channel covers both import and export. The sign gives the direction, as defined in Section 7. On a grid meter, `ActiveProductionEnergy` is therefore the imported energy.
+- The electricity meter type has no Channel for apparent power or power factor. They shall be calculated for display, or read from a device that provides them.
+ 
+EnerOS shall define its own Channels where OpenEMS has no matching one, such as those for Controller mode, limit state, data quality, and generator status and runtime. Their names shall follow the OpenEMS style: words joined without spaces, each starting with a capital letter. Their units shall follow Section 8.1.
  
 ## 9. Telemetry Record
  
@@ -501,6 +570,7 @@ The following limits are accepted for the MVP:
  
 - Users cannot select Channels or the interval.
 - Generator meters have no column of their own.
+- Power is written in W, not kW. Energy totals are written in kWh.
 - Data quality states, such as stale or invalid, are not shown.
 - The file does not name the timezone of its dates and times. The UI shall show it when the user requests the export.
 - The export works in a web browser, but not in the OpenEMS mobile app.
@@ -618,7 +688,7 @@ The table links each telemetry test to the corresponding test cases in the EnerO
 | Test | Expected Result | Test Plan Cases |
 |---|---|---|
 | Sign conversion | Grid and battery signs match the physical direction. | TC-CH-01, TC-CH-02, TC-COMM-05 |
-| Unit conversion | UI values use the standardized unit. | TC-CH-03 |
+| Unit conversion | Channel values use the OpenEMS unit, and UI values use the display unit in Section 8.1. | TC-CH-03 |
 | Invalid source value | Channel becomes invalid. | TC-CH-04 |
 | Communication loss | Channel becomes communication failed. | TC-FDI-09, TC-CH-04 |
 | Offline buffering | Records remain stored with original timestamps. | TC-OFF-02 |
