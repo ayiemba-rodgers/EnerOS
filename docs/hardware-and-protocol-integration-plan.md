@@ -113,6 +113,9 @@ Generator integration shall provide:
 - Active power and frequency.
 - Fault state.
 - Start and stop command, where supported.
+- Active power and energy from a meter of its own.
+ 
+Each generator shall have its own meter, or a generator controller that measures power and energy. It shall be set up in OpenEMS with the meter type `GRID_GENSET`. The utility grid meter shall not measure generator power.
  
 Generator control shall remain subject to local operating rules and hardware protections.
  

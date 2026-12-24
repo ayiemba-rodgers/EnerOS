@@ -79,6 +79,7 @@ Every telemetry record shall be uniquely associated with:
 - Solar energy.
 - Battery energy.
 - Load energy.
+- Generator energy.
 - Meter import energy.
 - Meter export energy.
  
@@ -265,7 +266,7 @@ A full Channel address in OpenEMS is the component ID and the Channel name, such
  
 The following points affect how the values are read:
  
-- `GridActivePower` and the grid energy totals include every generator meter set up with the type `GRID_GENSET`. `GridGensetActivePower` shows the generator part of that power. There is no separate site total for generator energy.
+- `GridActivePower` and the grid energy totals include every generator meter set up with the type `GRID_GENSET`. `GridGensetActivePower` shows the generator part of that power. There is no separate site total for generator energy. Section 8.3 defines how EnerOS separates them.
 - `ProductionActivePower` includes every meter set up as a production meter, not only solar. A generator shall not be set up as a production meter, because its power would then be shown as solar.
 - For a battery system with solar connected on its DC side, `EssActivePower` includes that solar power. `EssDischargePower` shows only the power of the battery.
 - `ConsumptionActivePower` is calculated from grid, solar, and battery system power. It is not measured by a load meter.
@@ -273,6 +274,23 @@ The following points affect how the values are read:
 - The electricity meter type has no Channel for apparent power or power factor. They shall be calculated for display, or read from a device that provides them.
  
 EnerOS shall define its own Channels where OpenEMS has no matching one, such as those for Controller mode, limit state, data quality, and generator status and runtime. Their names shall follow the OpenEMS style: words joined without spaces, each starting with a capital letter. Their units shall follow Section 8.1.
+ 
+### 8.3 Grid and Generator Values
+ 
+Each generator shall have its own meter, set up with the type `GRID_GENSET`. At sites with a generator, the UI and reports shall use these values:
+ 
+| Value shown | How it is obtained |
+|---|---|
+| Grid power | `_sum/GridActivePower` minus `_sum/GridGensetActivePower` |
+| Generator power | `_sum/GridGensetActivePower` |
+| Grid import energy | `_sum/GridBuyActiveEnergy` minus the `ActiveProductionEnergy` of every generator meter |
+| Generator energy | The sum of the `ActiveProductionEnergy` of every generator meter |
+ 
+- Energy values shall be calculated for the same period from all meters involved.
+- If a generator value is missing or invalid, the grid value that depends on it shall be shown as unavailable. The combined total shall not be shown in its place.
+- The pilot baseline and results for grid import shall use the grid import energy in this table.
+- Controllers shall read the utility grid meter instead of these values, as defined in Section 7.3 of the [EnerOS Detailed Design Document](detailed-design-document.md).
+- The history export is the only exception. Section 16.1 defines its limits.
  
 ## 9. Telemetry Record
  
@@ -569,7 +587,7 @@ Missing values shall be marked as missing or left out, never shown as zero.
 The following limits are accepted for the MVP:
  
 - Users cannot select Channels or the interval.
-- Generator meters have no column of their own.
+- Generator meters have no column of their own. The grid power and grid import energy in the file include the generator, so they do not match the EnerOS screens and reports for periods when a generator ran.
 - Power is written in W, not kW. Energy totals are written in kWh.
 - Data quality states, such as stale or invalid, are not shown.
 - The file does not name the timezone of its dates and times. The UI shall show it when the user requests the export.

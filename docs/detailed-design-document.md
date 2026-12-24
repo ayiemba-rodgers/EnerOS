@@ -333,17 +333,25 @@ Example behaviors shall include:
  
 Exact charge and discharge targets remain site-configured.
  
+The Controller shall read grid power from the utility grid meter, as defined in Section 7.3.
+ 
 ### 7.3 Peak-Limit or Grid-Limit Controller
  
 The peak-limit Controller shall:
  
-1. Read grid power and configured grid limits.
+1. Read grid power from the utility grid meter, and the configured grid limits.
 2. Determine whether the site exceeds an import or export boundary.
 3. Request battery or load setpoint adjustments.
 4. Respect battery, inverter, and generator limits.
 5. Return active or inactive limit state.
  
 The controller shall not override higher-priority safety or hardware protection Controllers.
+ 
+In the pinned OpenEMS release, the site total `_sum/GridActivePower` includes generator power. The following rules keep the two apart:
+ 
+- The utility grid meter shall be set for each site with a grid connection, and the Controller shall read the `ActivePower` of that meter. It shall not use the site total.
+- Generator power shall not count towards a grid limit.
+- The grid limit shall not apply while the site is off-grid, including when a generator supplies it. Generator limits still apply.
  
 ### 7.4 Backup Coordination Controller
  
@@ -770,12 +778,15 @@ The UI shall provide:
  
 The power-flow view shall display:
  
-- Grid import or export.
+- Grid import or export, without generator power.
 - PV production.
 - Battery charge or discharge.
 - Load consumption.
+- Generator power, at sites with a generator.
 - Generator state, where available.
 - Data-quality and communication state.
+ 
+The [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md), Section 8.3, defines how grid and generator values are separated.
  
 ### 12.3 Historical View
  
@@ -786,6 +797,8 @@ The historical view shall allow selection of:
 - Channel.
 - Time period.
 - Timezone, with the site timezone as the default.
+ 
+Grid import and generator energy shall be shown as separate values.
  
 Historical records shall indicate communication gaps or unavailable telemetry rather than presenting missing values as measured values.
  
