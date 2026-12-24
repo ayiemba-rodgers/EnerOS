@@ -244,6 +244,7 @@ A complete site configuration shall include:
 - Edge identifier.
 - Site timezone.
 - Asset inventory.
+- Whether the site has a grid connection and, if it does, which meter is the utility grid meter.
 - Device models and firmware references.
 - Protocol parameters.
 - Channel mappings.
@@ -265,6 +266,7 @@ Before activation, configuration shall validate:
 - Writability is supported for required setpoints.
 - Hardware limits are present for controlled assets.
 - A safe condition is recorded for each controlled asset and is within its hardware limits.
+- The utility grid meter is set at a site with a grid connection, and it is not a generator meter.
 - The site timezone is a valid named timezone and matches the timezone of the Edge operating system.
 - No duplicate component writes are configured.
  
@@ -668,8 +670,8 @@ Edge connects
   -> Configuration updates remain available
   -> WAN loss detected
   -> Edge reconnects
-  -> Buffered telemetry replayed
-  -> Live telemetry resumes
+  -> Live telemetry resumes immediately
+  -> Buffered telemetry replayed alongside live traffic
 ```
  
 ### 11.3 Telemetry Ingestion
