@@ -283,7 +283,7 @@ The table maps each operating-system service to the test cases that verify it. I
 | Process scheduler | TC-CTRL-01, TC-CTRL-02, TC-NFR-02, TC-NFR-15 |
 | Memory and resource protection | TC-CH-04, TC-CTRL-03, TC-CTRL-06, TC-REC-06, TC-REC-07, TC-NFR-10, TC-NFR-14 |
 | Persistent storage and recovery | TC-OFF-01 to TC-OFF-14, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-REC-08 to TC-REC-12, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
-| System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-10, TC-CMD-01 to TC-CMD-10, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12 |
+| System interfaces | TC-BACK-01 to TC-BACK-07, TC-UI-01 to TC-UI-10, TC-CMD-01 to TC-CMD-11, TC-REC-04, TC-REC-05, TC-NFR-11, TC-NFR-12 |
 | Applications | TC-MODE-01 to TC-MODE-07, TC-NFR-06 |
  
 ### 7.9 Remote Commands
@@ -300,6 +300,7 @@ The table maps each operating-system service to the test cases that verify it. I
 | TC-CMD-08 | Submit two configuration updates while the site is offline, one of them based on an outdated configuration version, then reconnect WAN | The Edge validates and applies the current update, and rejects the outdated one as superseded. | FR-50 |
 | TC-CMD-09 | While the site is offline, submit a remote configuration update and change a different setting on site, then reconnect WAN | The on-site change stays active under a new configuration version. The Edge reports it, rejects the remote update as superseded, and the update is not merged or sent again. The author sees what changed on site. | FR-43, FR-50 |
 | TC-CMD-10 | With WAN connected, prepare two updates from the same configuration version and submit both. Repeat with one remote update and one change made on site | Only the first change to reach the Edge is applied. The second is rejected as superseded, and the active configuration contains no part of it. | FR-50 |
+| TC-CMD-11 | While a remote setpoint is active, send a newer one for the same Channel that Edge rejects, then one that it applies. Let the applied one reach its end time before the end time of the first | The rejected setpoint changes nothing. The applied one takes effect with no return to local control in between, and the first is reported as ended because it was replaced. When the applied one ends, the Channel returns to local control and the first does not resume. | FR-69 |
  
 ### 7.10 Recovery, Audit, and Safe State
  

@@ -452,7 +452,7 @@ The table links each readiness gate to the test cases in the [EnerOS Test and Ac
 | Gate 2: hardware compatibility | TC-FDI-01 to TC-FDI-11, TC-CH-06, TC-NFR-04 |
 | Gates 3 and 4: implementation and system test | Test cases of the full Test and Acceptance Plan, TC-FDI-01 to TC-NFR-18 |
 | Gate 5: pilot commissioning | TC-COMM-01, TC-COMM-02, TC-COMM-05, TC-COMM-06, TC-COMM-07, TC-REC-06, TC-REC-07 |
-| Gate 6: offline and recovery | TC-OFF-01 to TC-OFF-14, TC-CMD-01 to TC-CMD-10, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-REC-08 to TC-REC-12, TC-NFR-01, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
+| Gate 6: offline and recovery | TC-OFF-01 to TC-OFF-14, TC-CMD-01 to TC-CMD-11, TC-COMM-03, TC-COMM-04, TC-COMM-08, TC-REC-01 to TC-REC-03, TC-REC-08 to TC-REC-12, TC-NFR-01, TC-NFR-03, TC-NFR-07, TC-NFR-09 |
 | Gate 7: operational readiness | TC-UI-03, TC-NFR-17, TC-NFR-18, TC-COMM-06 |
 | Gate 8: MVP acceptance | All applicable test cases of the Test and Acceptance Plan |
  
