@@ -624,7 +624,7 @@ The UI shall convert timestamps for display. The rules are defined in the [EnerO
  
 Numeric values shall:
  
-- Use the standardized EnerOS unit.
+- Use the unit of the Channel, such as W or Wh, as defined in the [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md), Section 8. The UI shall convert values for display.
 - Preserve source precision according to configuration.
 - Apply sign and scaling before interface delivery.
 - Be marked invalid or unavailable instead of returning misleading sentinel values.

@@ -137,14 +137,18 @@ EnerOS uses several state models. Each one describes a different thing, and none
  
 | Category | Representative Channels |
 |---|---|
-| Grid | `GridActivePower`, `GridCurrent`, `GridVoltage`, `GridFrequency`, `GridMode` |
-| Solar | `PvActivePower`, `PvVoltage`, `PvCurrent`, `PvEnergy` |
-| Battery | `EssActivePower`, `BatterySoc`, `BatteryVoltage`, `BatteryCurrent`, `BatteryStatus` |
-| Load | `LoadActivePower`, `LoadEnergy`, `LoadCurrent` |
-| Generator | `GeneratorActivePower`, `GeneratorStatus`, `GeneratorRuntime` |
-| Meter | `MeterActivePower`, `MeterExportPower`, `MeterImportPower`, `MeterEnergy` |
-| Controller | `ControllerState`, `ControllerMode`, `ActiveSetpoint`, `LimitState` |
-| Communication | `CommunicationFailed`, `LastUpdate`, `DataQuality` |
+| Grid | `GridActivePower`, `GridBuyActiveEnergy`, `GridSellActiveEnergy`, `GridMode` |
+| Solar | `ProductionActivePower`, `ProductionActiveEnergy` |
+| Battery | `EssDischargePower`, `EssActivePower`, `EssSoc`, `EssDcChargeEnergy`, `EssDcDischargeEnergy` |
+| Load | `ConsumptionActivePower`, `ConsumptionActiveEnergy` |
+| Generator | `GridGensetActivePower`, `GeneratorStatus`\*, `GeneratorRuntime`\* |
+| Meter | `ActivePower`, `Voltage`, `Current`, `Frequency`, `ActiveProductionEnergy`, `ActiveConsumptionEnergy` |
+| Controller | `ControllerMode`\*, `ActiveSetpoint`\*, `LimitState`\* |
+| Component and communication | `State`, `ModbusCommunicationFailed`, `LastUpdate`\*, `DataQuality`\* |
+ 
+Channels marked \* are defined by EnerOS. All others are Channels of the pinned OpenEMS release.
+ 
+EnerOS shall use the OpenEMS Channel names and units in Edge and Backend, and shall convert values to kW and kWh only in the UI and reports. The [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md), Section 8, defines the units and maps each measurement to its OpenEMS Channel.
  
 ### 4.2 Channel Record
  
@@ -979,6 +983,7 @@ The UI shall:
 The pinned release and the rule for changing it are defined in the [EnerOS System Architecture Document](system-architecture-document.md), Section 20.1. For release 2026.12.0:
  
 - Edge and Backend require Java 25. The gateway hardware and operating system shall support it.
+- Channel names and units shall follow this release. They shall be checked again whenever the pinned release changes.
 - EnerOS shall keep its own list of the modules to run and their start order, instead of changing the OpenEMS list.
 - The EnerOS start order shall start the OpenEMS power distribution service (`Ess.Power`) before battery clusters and device modules. In the start order supplied with 2026.12.0, the service and a battery cluster can block each other on a cold start.
 - The secret field list in Section 6.4 shall include the secret fields that this release does not mark as passwords: the MQTT private key, the WAGO and Kostal Piko passwords, and the InfluxDB API key on the Edge, and the Prometheus token and InfluxDB API keys on the Backend.
