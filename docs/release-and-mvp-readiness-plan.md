@@ -235,6 +235,8 @@ Required:
 - Hardware limits documented.
 - Network and communication readiness confirmed.
 - Responsible engineering approvers assigned.
+- Hosting provider in Kenya chosen.
+- Data-protection checks recorded, as defined in Section 17.4 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
  
 Exit evidence:
  
@@ -459,6 +461,7 @@ The following decisions shall be completed for release:
  
 - Exact pilot hardware.
 - Pilot site count.
+- Hosting provider in Kenya.
 - Release version and build numbering.
 - Release approval authority.
 - Numerical acceptance thresholds.

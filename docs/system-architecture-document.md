@@ -489,7 +489,7 @@ The Edge gateway shall have:
 - Local persistent storage.
 - NTP time synchronization.
  
-The Backend may run on server or cloud infrastructure and shall be capable of connecting multiple decentralized Edge instances.
+The Backend may run on server or cloud infrastructure and shall be capable of connecting multiple decentralized Edge instances. For the MVP, it shall be hosted in Kenya, as defined in Section 17.2 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
  
 OpenEMS does not encrypt its own network listeners. A TLS proxy shall therefore stand in front of every Backend listener that is reachable over a network, including the listener for Edge connections.
  

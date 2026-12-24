@@ -483,6 +483,40 @@ Backend authorization shall limit access to authorized sites and roles.
  
 Stored telemetry shall remain traceable to site, Edge, component, Channel, and timestamp.
  
+### 17.1 Market and Applicable Rules
+ 
+The MVP and its pilot sites are limited to Kenya. The data-protection and hosting rules shall be checked again before EnerOS is used in another country.
+ 
+| Rule in Kenya | What it means for EnerOS |
+|---|---|
+| Data Protection Act, 2019, and Data Protection (General) Regulations, 2021 | Apply to personal data, such as user accounts and audit records. |
+| ODPC Guidance Notes for Cross-border Data Transfers, 2026 | Storing personal data outside Kenya, or opening it from outside Kenya, is a transfer that needs a legal basis. |
+| Data Protection (Registration of Data Controllers and Data Processors) Regulations, 2021 | Registration may be required, depending on annual turnover, number of employees, and sector. |
+| Gazette Notice No. 1043 of 2022, and the critical information infrastructure regulations, 2024 | Power generation, transmission, distribution, and billing systems are listed as critical infrastructure. Critical information shall not leave Kenya without approval. Whether this covers a small private site is not confirmed. |
+ 
+ODPC is the Office of the Data Protection Commissioner. This table supports design decisions and is not legal advice.
+ 
+### 17.2 Hosting Location
+ 
+- The Backend, its database, Keycloak, and their logs shall be hosted in a data centre in Kenya.
+- Backend backups shall be stored in Kenya, in a different data centre from the Backend.
+- Access to the Backend from outside Kenya shall be off by default. This includes the UI and administrator access.
+- The Platform Administrator may approve access from outside Kenya case by case. The approval shall name the person, the reason, and the end date, and shall be recorded.
+ 
+### 17.3 Personal Data
+ 
+- EnerOS shall store only the personal data needed for login, roles, and audit records.
+- Contact details collected for commissioning and support belong in the deployment records, not in the Backend.
+- Meter data of individual households shall not be collected in the MVP unless the project owner approves it. Total readings for a site or feeder are allowed.
+ 
+### 17.4 Checks Before the Pilot
+ 
+The following shall be confirmed and recorded before a pilot site is commissioned:
+ 
+- Whether registration with ODPC is required and, if so, that it is complete.
+- Whether the site or the Backend counts as critical infrastructure, confirmed by a Kenyan lawyer or by the National Computer and Cybercrimes Co-ordination Committee (NC4).
+- Who is responsible for the personal data as data controller, and who processes it on their behalf.
+ 
 ## 18. Audit and Logging
  
 ### 18.1 Security Events
@@ -604,6 +638,7 @@ Before handover, verify:
 - The Commissioning Engineer role on the site is removed at handover.
 - Edge connects with registered identity.
 - The secure setup rule in Section 15.1 is met.
+- The hosting rule in Section 17.2 is met, and the checks in Section 17.4 are recorded.
 - Backend rejects unregistered Edge identities.
 - Remote setpoints require authorization.
 - Edge rejects setpoints outside hardware boundaries.
@@ -672,6 +707,8 @@ The following decisions shall be completed during implementation:
 - Choice of password manager or vault for recovery copies.
 - Platform administrator responsibilities.
 - Security event notification route.
+- Hosting provider and the two data centres in Kenya, to be chosen before the pilot.
+- Method for blocking access from outside Kenya.
  
 ## 26. Security Summary
  
