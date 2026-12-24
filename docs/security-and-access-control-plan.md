@@ -144,6 +144,7 @@ Operators shall be able to:
 - View live and historical data.
 - Respond to alarms.
 - Apply authorized setpoints or operating modes.
+- Enter and end the safe state.
 - Review configuration and controller state.
  
 Operators shall not bypass Edge hardware boundaries.
@@ -221,6 +222,7 @@ EnerOS shall have four roles. Each role is assigned to a user for each site. "Ye
 | Export telemetry history | Yes | Yes | Yes | Yes |
 | Respond to alarms | No | Yes | Yes | Yes |
 | Change setpoints, operating modes, and schedules | No | Yes | Yes | No |
+| Enter the safe state, and end it with a recorded reason | No | Yes | Yes | No |
 | Configure devices and mappings, and export configuration snapshots | No | No | Yes | No |
 | Restart the gateway, update its software, or change its network settings | No | No | Yes | No |
 | Manage users, roles, and Edge identity keys | No | No | No | Yes |
@@ -263,13 +265,33 @@ A separate EnerOS module on Backend shall check every UI request against the tab
 | Commissioning Engineer | Admin | System commands |
 | Platform Administrator | Guest | Any change to the site |
  
-The check does not cover a login made directly on Edge. Local Edge logins shall be used only for commissioning and recovery.
+The check does not cover a login made directly on Edge. Local Edge logins shall be used only for commissioning and recovery. The local safe state page in Section 8.6 is not an Edge login and has its own check.
  
 The module shall be tested against the pinned OpenEMS release before a pilot site is commissioned.
  
 ### 8.5 Commissioning Access
  
 The Commissioning Engineer role on a site shall end at handover. A Platform Administrator may grant it again for approved work, and shall remove it when the work is complete.
+ 
+### 8.6 Local Safe State Page
+ 
+FR-74 requires the safe state to work without the WAN, when Keycloak and the permission check on Backend cannot be reached. A separate EnerOS module on Edge shall therefore serve a local page that shows the safe state of each controlled asset, and lets an authorized user enter and end it. The page shall offer no other data, setting, or command.
+ 
+Access to the page:
+ 
+- Only an Operator or Commissioning Engineer of that site may use it.
+- Each user shall sign in with a personal local credential, used only for this page. Shared credentials shall not be used.
+- Edge shall store only a salted hash of each credential, and only for users of its own site.
+- Edge shall receive the list of authorized users from Backend, and shall keep the last list for use without the WAN.
+- A removed role or replaced credential shall take effect on Edge as soon as it is connected. During a WAN outage, a removed user can still use the page until the WAN returns. The MVP accepts this limit, because the page can only enter or end the safe state.
+- Repeated wrong credentials shall be slowed down for that user, without blocking other users.
+- A session shall end after a short time without activity.
+ 
+The page shall be reachable only from the local site network, over an encrypted connection. It shall not be reachable from the WAN or the field-device network.
+ 
+Each sign-in, refused sign-in, and request shall be recorded with the user, and sent to Backend after reconnection.
+ 
+The page shall be written as EnerOS Edge code. It shall not reuse OpenEMS UI code, which has a different licence.
  
 ## 9. Remote Configuration Security
  
@@ -528,6 +550,7 @@ EnerOS shall record significant events such as:
 - Edge registration or connection.
 - Configuration activation or rejection.
 - Setpoint or operating-mode change.
+- Safe state entry, end, and refused request, from the UI or the local page.
 - Controller state change.
 - Hardware limit rejection.
 - Credential revocation or rotation.
@@ -607,6 +630,7 @@ WAN loss shall:
 - Not remove Edge safety controls.
 - Not expose remote field-control paths.
 - Continue local operation using local configuration.
+- Keep the local safe state page available to authorized users on site.
 - Prevent new unvalidated remote changes.
 - Resume secure communication after reconnect.
  
@@ -642,6 +666,7 @@ Before handover, verify:
 - Backend rejects unregistered Edge identities.
 - Remote setpoints require authorization.
 - Edge rejects setpoints outside hardware boundaries.
+- At least one Operator of the site has signed in to the local safe state page, and entered and ended the safe state with the WAN disconnected.
 - Credentials are protected.
 - Configuration snapshots contain no secrets.
 - A Platform Administrator and a backup approver are named, and the recovery copy is in the vault.
@@ -657,6 +682,7 @@ The table links each security test to the corresponding test cases in the [EnerO
 |---|---|---|
 | Unauthenticated UI access | Protected data and control are denied. | TC-NFR-12 |
 | Unauthorized role action | Any action that Section 8.1 does not allow is rejected. | TC-UI-05, TC-UI-09, TC-NFR-12 |
+| Unauthorized safe state request, from the UI or the local page | Request is refused and recorded, and the safe state does not change. | TC-REC-07 |
 | Default password on Edge or an admin console | Login is refused. | TC-NFR-12 |
 | Unencrypted connection to Backend | Connection is refused. | TC-NFR-11 |
 | Unregistered Edge identity | Backend rejects connection or telemetry. | No dedicated test case yet |
@@ -684,6 +710,7 @@ The table links each security test to the corresponding test cases in the [EnerO
 | Audit records | FR-72 |
 | Telemetry history export | FR-75 |
 | Credential replacement and revocation | FR-73 |
+| Safe state access | FR-74 |
 | Remote command expiry and end time | FR-68, FR-69 |
 | Alarm and fault observability | FR-55 to FR-57 |
 | One effective setpoint per controlled Channel per control cycle | FR-26 |
@@ -698,6 +725,8 @@ The following decisions shall be completed during implementation:
 - Method for ending sessions at logout and at login expiry.
 - Method for keeping login codes, tokens, and unmarked secrets out of logs and configuration views.
 - Password and session policy.
+- Method for issuing and replacing the local credentials for the safe state page, and for sending their hashes to Edge.
+- Limit on wrong credentials and the session time for the safe state page.
 - Edge identity and certificate model.
 - Transport encryption settings.
 - Audit storage and retention, including the user who made each Channel write.

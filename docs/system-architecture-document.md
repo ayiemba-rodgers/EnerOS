@@ -89,7 +89,7 @@ The table maps each operating-system service to the architecture elements that p
 |---|---|---|
 | Device drivers and hardware abstraction | Bridge Components, Device Components, and the Channel Registry | 5, 6, 8 |
 | Process scheduler | Scheduler that ranks Controllers and resolves conflicts into one effective setpoint | 5.3, 7 |
-| Memory and resource protection | Hardware boundary checks before field writes; stale or invalid Channel state never treated as live | 5.3, 12.3, 12.5 |
+| Memory and resource protection | Hardware boundary checks before field writes; stale or invalid Channel state never treated as live; safe state for controlled assets | 5.3, 7.1, 12.3, 12.5 |
 | Persistent storage and recovery | Configuration Manager, Telemetry Buffer, and offline replay | 12, 15 |
 | System interfaces | Backend, UI, and configuration interfaces with authorization and Edge validation | 9, 10, 11 |
 | Applications | Controller Components for self-consumption, peak limiting, backup coordination, and Time-of-Use scheduling | 6.4 |
@@ -107,6 +107,7 @@ EnerOS Edge runs on an industrial gateway or controller at the facility.
 | Channel Registry | Provides standardized live and writable values for telemetry and setpoints. |
 | Controller Components | Implement self-consumption, peak limiting, backup, and schedule behavior. |
 | Scheduler | Executes Controllers in a deterministic priority order. |
+| Safe State Module | Holds an asset or site in its safe condition, and serves the local safe state page. |
 | Configuration Manager | Loads and stores site configuration and operating parameters. |
 | Telemetry Buffer | Stores live and historical telemetry during WAN loss. |
 | Transport Client | Sends telemetry and configuration acknowledgements to Backend. |
@@ -196,14 +197,25 @@ A conceptual priority order is:
  
 1. Communication and asset protection checks.
 2. Hardware boundary and safety controls.
-3. Grid-limit and outage controls.
-4. Generator and backup rules.
-5. Time-of-Use schedules.
-6. Self-consumption and economic optimization.
+3. Safe state.
+4. Grid-limit and outage controls.
+5. Generator and backup rules.
+6. Time-of-Use schedules.
+7. Self-consumption and economic optimization.
  
-The exact priority order for each controller shall be configurable and validated for every site.
+The exact priority order for each controller shall be configurable and validated for every site. No operating Controller shall be placed above the safe state.
  
 The Scheduler shall ensure that each controlled channel receives exactly one effective setpoint per control cycle, with no conflicting writes, when one active Controller supersedes another. Any unresolved conflict shall fail safely rather than force conflicting field writes.
+ 
+### 7.1 Safe State
+ 
+An authorized user can put one asset, or all controlled assets of a site, into the safe state. Automatic control of the asset stops, and the asset stays in its recorded safe condition until an authorized user ends the safe state.
+ 
+- The safe state shall be held on Edge, so it does not depend on Backend or the WAN and survives a restart.
+- It can be used from the UI through Backend, or on site from a local page served by Edge.
+- It shall be a separate EnerOS module on top of the pinned OpenEMS release.
+ 
+The [EnerOS Detailed Design Document](detailed-design-document.md), Section 8.4, defines the full behavior. The [EnerOS Security and Access Control Plan](security-and-access-control-plan.md), Section 8.6, defines access to the local page.
  
 ## 8. Device Abstraction and Data Model
  
@@ -361,6 +373,7 @@ When WAN connectivity is lost:
 - UI and Backend shall mark the site unavailable.
 - Remote configuration shall remain unavailable until connectivity returns. Updates submitted during the outage shall wait in the Backend.
 - Remote commands shall be refused, as defined in Section 12.6.
+- The safe state shall stay available on site, as defined in Section 7.1.
  
 ### 12.2 WAN Recovery
  
@@ -401,7 +414,7 @@ When an asset reports a safety trip or persistent fault:
  
 ### 12.6 Remote Commands During an Outage
  
-A remote command is a setpoint or operating mode change sent through the Backend.
+A remote command is a setpoint, an operating mode change, or a safe state request sent through the Backend.
  
 - Every command shall carry an expiry time.
 - The Backend shall refuse commands for a site known to be offline. It shall not queue them.

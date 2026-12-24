@@ -226,6 +226,7 @@ Edge shall report:
 - Device communication state.
 - Controller state.
 - Scheduler state.
+- Safe state of each controlled asset, with the entry ID, user, time, and place of the request.
 - Buffer warning or replay state.
 - Persistent fault state.
  
@@ -389,7 +390,7 @@ Commands shall use explicit states:
 - `LIMITED`: Edge applied an allowed hardware-boundary value rather than the requested value.
 - `EXPIRED`: The command reached its expiry timestamp before Edge accepted it.
 - `UNKNOWN`: The connection was lost before Edge reported the result.
-- `ENDED`: An applied or limited setpoint reached its end timestamp and Edge returned the Channel to local control.
+- `ENDED`: An applied or limited setpoint reached its end timestamp and Edge returned the Channel to local control, or it was ended because its asset entered the safe state.
  
 After reconnection, Edge shall report the actual result of each command shown as `UNKNOWN`. If Edge has no record of the command, Backend shall set it to `EXPIRED`.
  
@@ -419,10 +420,34 @@ UNKNOWN
                  Actual result after reconnection
  
 APPLIED or LIMITED
-  -> ENDED       A setpoint reached its end timestamp
+  -> ENDED       A setpoint reached its end timestamp, or its asset
+                 entered the safe state
 ```
  
-`REJECTED`, `EXPIRED`, and `ENDED` are final. `APPLIED` and `LIMITED` are final for operating mode changes.
+`REJECTED`, `EXPIRED`, and `ENDED` are final. `APPLIED` and `LIMITED` are final for operating mode changes. `APPLIED` is also final for safe state requests, which never use `LIMITED`.
+ 
+### 8.6 Safe State Operation
+ 
+The safe state is defined in the [EnerOS Detailed Design Document](detailed-design-document.md), Section 8.4. A safe state request shall contain the fields in Section 8.1, except those for a setpoint or operating mode, and:
+ 
+- Action: enter or end.
+- Target: one controlled asset, or all controlled assets of the site.
+- Reason, required to end the safe state.
+- Entry ID of each safe state to end.
+ 
+Edge shall create an entry ID each time an asset enters the safe state.
+ 
+A request sent through Backend is a command. Its expiry, validation, and states follow Sections 8.1 to 8.5, with these differences:
+ 
+- It shall have no end timestamp.
+- A request to enter shall not be refused because of stale telemetry, Controller state, or device communication state.
+- `APPLIED` for a request to enter means that automatic control has stopped. It does not mean that the safe condition is confirmed. The asset safe state reports that separately.
+- A request to end shall be rejected with the Conflict category if the checks do not pass or the entry ID is no longer the active one.
+- The response to a site request shall give the result for each asset. A request to end is `APPLIED` if at least one asset returned to automatic control, and `REJECTED` if none did.
+ 
+Edge shall reject a setpoint or operating mode command for an asset in the safe state, using the Conflict category.
+ 
+The local safe state page shall call the same Edge function without Backend. Its requests act at once, so they need no expiry timestamp and do not depend on a synchronized Edge clock. Edge shall authorize them as defined in the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md), Section 8.6. The page shall offer no other operation.
  
 ## 9. Configuration Interface
  
@@ -519,6 +544,7 @@ The MVP shall support interface records for:
 - Telemetry stale or invalid.
 - Local buffer warning.
 - Persistent hardware or service fault.
+- Safe condition not confirmed.
  
 Alarm notification channels and recipient routing shall be configurable.
  
@@ -627,6 +653,7 @@ When WAN is unavailable:
 - Edge continues collecting telemetry and buffering records.
 - Backend marks the site offline.
 - Backend refuses new commands and does not queue them.
+- The local safe state page stays available on site. Edge reports its requests after reconnection.
 - Edge ends active remote setpoints at their end timestamps.
 - Replayed telemetry shall retain original timestamps and identifiers.
 - Commands shall never be replayed. Command results reported after reconnection shall retain original timestamps and identifiers.
@@ -674,6 +701,7 @@ The table links each interface test to the corresponding test cases in the [Ener
 | Submit command to offline site | Backend refuses the command and does not deliver it later. | TC-CMD-03 |
 | Reconnect with an unknown command result | Edge reports the original result and the command is not run again. | TC-CMD-04 |
 | Reach setpoint end timestamp | Edge returns the Channel to local control. | TC-CMD-01, TC-CMD-06, TC-CMD-07 |
+| Enter and end the safe state, from the UI and from the local page | Edge stops and resumes automatic control of the selected assets only, and reports the state of each one. | TC-REC-06, TC-REC-07 |
 | Deliver outdated configuration update | Edge rejects the update as superseded and returns the active version. | TC-CMD-08 to TC-CMD-10 |
 | Push buffered telemetry | Backend acknowledges replayed records after storing them. | TC-OFF-04, TC-OFF-10 to TC-OFF-12 |
 | Request a resend after a Backend restore | Edge sends again the records acknowledged since the backup, and Backend stores each one once. | TC-REC-08 |
