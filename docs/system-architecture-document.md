@@ -420,7 +420,7 @@ A remote command is a setpoint, an operating mode change, or a safe state reques
 - Every command shall carry an expiry time.
 - The Backend shall refuse commands for a site known to be offline. It shall not queue them.
 - Commands shall never be resent automatically after reconnection.
-- Edge shall reject any command that has expired or whose expiry it cannot check.
+- Edge shall reject any command that has expired or whose expiry it cannot check. The only exception is a request to enter the safe state, which Edge shall accept when it cannot check the expiry.
 - Every remote setpoint shall carry an end time, which Edge enforces locally even without the WAN.
  
 Configuration and schedule updates may wait in the Backend, as defined in Section 12.8.
