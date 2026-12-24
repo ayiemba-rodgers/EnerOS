@@ -110,6 +110,7 @@ EnerOS Edge runs on an industrial gateway or controller at the facility.
 | Safe State Module | Holds an asset or site in its safe condition, and serves the local safe state page. |
 | Configuration Manager | Loads and stores site configuration and operating parameters. |
 | Telemetry Buffer | Stores live and historical telemetry during WAN loss. |
+| Alarm and Event Store | Keeps alarms and events separately from the telemetry buffer. |
 | Transport Client | Sends telemetry and configuration acknowledgements to Backend. |
 | Local Diagnostics | Records communication, control, and system events. |
  
@@ -260,7 +261,7 @@ A conceptual telemetry record shall identify:
 - Unit.
 - Data quality or communication state.
  
-Detailed database and time-series schemas shall be defined in a later data design document.
+The [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md), Sections 8 and 9, defines the units and the full telemetry record. Database and time-series schemas shall be defined during implementation.
  
 ## 9. EnerOS Backend Architecture
  
@@ -294,7 +295,7 @@ A suitable logical decomposition is:
 | UI/API Service | Provides web and mobile data access. |
 | Audit and Diagnostics | Records important configuration and system events. |
  
-Implementation frameworks and deployment technologies shall be selected during detailed design.
+Implementation frameworks and deployment technologies shall be selected during implementation.
  
 ## 10. EnerOS UI Architecture
  
@@ -512,16 +513,20 @@ EnerOS shall use separate storage concepts:
  
 - Edge configuration and local operating state.
 - Edge telemetry buffer.
+- Edge alarm and event store.
 - Backend time-series telemetry.
 - Backend site and configuration metadata.
 - Backend directory of sites, Edge identity keys, and user roles.
+- Backend alarm, event, and audit records.
 - UI session and presentation state.
  
 The Edge telemetry buffer shall be a separate EnerOS module on Edge, with a matching EnerOS module on Backend that stores and acknowledges replayed records. Neither shall change OpenEMS code. The OpenEMS resend function shall not be used to recover history, because it does not confirm storage or keep quality state.
  
 After Backend confirms a record, Edge shall keep it for 7 days by default, configurable per site. If Backend is restored from a backup, its EnerOS module shall ask each Edge to send again the records stored since that backup.
  
-Storage technology and retention decisions shall be made during detailed design.
+The Edge alarm and event store shall be separate from the telemetry buffer and have its own reserved capacity, so a full buffer never deletes alarms or events. The [EnerOS Detailed Design Document](detailed-design-document.md), Section 10.5, defines its behavior.
+ 
+Storage technology, capacity, and Backend retention shall be decided during implementation and deployment planning.
  
 ## 16. Deployment and Commissioning Model
  

@@ -302,7 +302,7 @@ EnerOS Edge shall interface with supported field devices through local protocols
 
 ### 8.2 Backend Interface
 
-EnerOS Edge shall send live and historical telemetry securely to EnerOS Backend and receive target configuration and schedule updates.
+EnerOS Edge shall send live and historical telemetry securely to EnerOS Backend and receive configuration and schedule updates for its site, and remote commands as defined in Section 5.10.
 
 ### 8.3 User-Interface Interface
 
@@ -325,7 +325,7 @@ EnerOS shall support telemetry representing:
 - Controller state.
 - Active setpoints.
 
-Exact telemetry schema, units, storage format, and retention rules shall be defined during detailed design.
+The [EnerOS Data and Telemetry Specification](data-and-telemetry-specification.md) defines the telemetry record, the units, and how long the Edge keeps telemetry. Storage format and Backend retention shall be defined during implementation.
 
 ## 10. Safety and Operational Constraints
 
