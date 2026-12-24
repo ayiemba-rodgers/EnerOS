@@ -137,6 +137,8 @@ Record for each inverter, battery, meter, and generator:
 - Supported commands and limits.
 - Fault or protection behavior.
  
+For each generator, also record the meter that measures its power and energy.
+ 
 ### 5.3 Tariff and Operating Parameters
  
 Record:
@@ -306,7 +308,7 @@ Verify live readings for:
 - Load active power.
 - PV active power.
 - Battery active power and state of charge.
-- Generator state.
+- Generator state, active power, and energy.
 - Voltage.
 - Current.
 - Frequency.
@@ -322,6 +324,7 @@ Confirm:
 - Battery charge is negative.
 - Load consumption is positive.
 - PV generation is reported as positive production.
+- Generator power is positive, and the utility grid meter does not include it.
  
 Where readings disagree with physical measurements:
  

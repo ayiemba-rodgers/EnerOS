@@ -99,7 +99,7 @@ An unexpected value shall be compared with physical site readings before it is u
 3. Check for communication gaps or invalid data.
 4. Confirm sign and unit conventions.
 5. Export the period as an Excel file from the history page in a web browser, if needed.
-6. Record abnormal periods. The export does not show data quality states, so note invalid data separately.
+6. Record abnormal periods. The export does not show data quality states, so note invalid data separately. Its grid import also includes generator energy, so use the energy totals in EnerOS for periods when a generator ran.
  
 ### 4.3 Respond to an Alarm
  

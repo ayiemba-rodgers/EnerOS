@@ -404,7 +404,6 @@ The register lists the risks that are still open. Section 19 of the [EnerOS Syst
  
 | ID | Risk | Likelihood | Impact | Response | Close by | Issue |
 |---|---|---|---|---|---|---|
-| R-01 | Generator power is counted as grid power in the pinned OpenEMS release, so the grid limit and energy totals can be wrong while a generator runs. | High | High | Decide how EnerOS separates the two before the grid-limit Controller is built. | Gate 1 | EOS-46 |
 | R-02 | Pilot hardware is chosen late, which delays device profiles, hardware limits, and testing. | High | High | Select the asset and gateway models first (WP-03). | Gate 2 | EOS-9 |
 | R-03 | A device holds its last setpoint, or changes to an unknown one, when Edge stops writing. | Medium | High | Record and test this behavior for each device before it is marked as supported. | Gate 2 | EOS-6 |
 | R-04 | An EnerOS module cannot be added without changing OpenEMS code, because its method has not been tested on the pinned release. | Medium | High | Test each method before building on it (WP-02). Record any OpenEMS change in the Decisions Log. | Gate 3 | None |

@@ -173,7 +173,7 @@ Test data shall cover:
 | TC-FDI-01 | Poll a supported inverter | Telemetry reaches standardized Channels without communication failure. | FR-01, FR-11, FR-17 |
 | TC-FDI-02 | Poll a supported battery or BMS | Battery telemetry and state of charge are available. | FR-02, FR-13 |
 | TC-FDI-03 | Poll a grid/load meter | Grid and load values match physical meter measurements. | FR-03, FR-12 |
-| TC-FDI-04 | Poll a backup generator controller | Generator status and active power are available where supported. | FR-04 |
+| TC-FDI-04 | Poll a backup generator controller and the generator meter | Generator status is available where supported. Generator active power and energy match the meter. | FR-04 |
 | TC-FDI-05 | Test Modbus TCP communication | Bridge reads and writes configured data successfully. | FR-05 |
 | TC-FDI-06 | Test Modbus RTU communication | Serial polling completes with valid register mapping. | FR-05 |
 | TC-FDI-07 | Test SunSpec communication | Supported SunSpec data maps to Channels. | FR-06 |
@@ -213,7 +213,7 @@ Test data shall cover:
 |---|---|---|---|
 | TC-MODE-01 | Excess PV with low grid demand | Self-consumption behavior charges battery or follows configured mode. | FR-30, FR-31 |
 | TC-MODE-02 | Load demand exceeds PV | Battery or grid behavior follows configured rules. | FR-30, FR-31 |
-| TC-MODE-03 | Grid demand reaches peak limit | Peak-limit Controller requests a safe corrective setpoint. | FR-32 |
+| TC-MODE-03 | Grid demand reaches peak limit. Repeat with a generator running, once on-grid where the site allows it and once off-grid | Peak-limit Controller requests a safe corrective setpoint. Generator power does not count towards the limit, and the limit does not apply while the site is off-grid. | FR-32 |
 | TC-MODE-04 | Grid loss is simulated | Backup coordination enters the configured outage state. | FR-33, FR-34 |
 | TC-MODE-05 | Generator start condition occurs | Generator rule executes only within configured limits. | FR-34 |
 | TC-MODE-06 | ToU period changes at a site whose timezone is not UTC. Repeat across a daylight saving change, using a simulated clock and a timezone that has one | Active schedule switches at the configured period in the site timezone, including after the daylight saving change. | FR-35, FR-37 |
@@ -249,7 +249,7 @@ Test data shall cover:
 | TC-BACK-05 | Trigger threshold alert | Backend and UI show the configured alert. | FR-49, FR-57 |
 | TC-BACK-06 | Send remote schedule update | Target Edge applies the update and acknowledges it. | FR-50 |
 | TC-BACK-07 | Request live and historical data from the UI through the Backend | Backend serves current and historical values to the UI end to end. | FR-51 |
-| TC-UI-01 | Open live power-flow view | Solar, grid, battery, load, and generator values match site state. | FR-54 |
+| TC-UI-01 | Open live power-flow view. Repeat with a generator running, then view the energy totals for that period | Solar, grid, battery, load, and generator values match site state. Grid power and grid import energy do not include the generator, whose power and energy are shown separately. | FR-54 |
 | TC-UI-02 | Open historical chart on a device set to a different timezone from the site. Then select another timezone | Selected Channel and period display correctly. Times and daily totals use the site timezone by default, then the selected one, and the UI names the timezone in use. | FR-56 |
 | TC-UI-03 | Trigger communication alarm | Alarm state is visible and actionable. | FR-55, FR-57 |
 | TC-UI-04 | Submit authorized setpoint | Setpoint reaches Edge and returns state. | FR-58 |
