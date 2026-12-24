@@ -52,6 +52,7 @@ The table maps each operating-system service to the release areas of this plan t
  
 ### 3.1 Included
  
+- Sites in Kenya only, as defined in Section 17.1 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
 - OpenEMS-based EnerOS Edge, Backend, and UI.
 - Solar PV, battery storage, grid/load meters, and backup generators.
 - Modbus TCP, Modbus RTU, SunSpec, CAN, and applicable vendor APIs for core assets.

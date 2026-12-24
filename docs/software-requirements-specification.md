@@ -267,6 +267,7 @@ Where a numerical target is not yet available in the knowledge base, the require
 
 ### 7.1 In Scope
 
+- Sites in Kenya only, as defined in Section 17.1 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
 - OpenEMS-based Edge, Backend, and UI customization.
 - Inverters, BESS, grid/load meters, and backup gensets.
 - Modbus TCP/RTU, SunSpec, CAN, and applicable vendor APIs for core assets.
