@@ -463,10 +463,11 @@ Trigger a safe test communication or threshold alarm and verify:
  
 Verify:
  
-- UI authentication works.
+- UI authentication works on Keycloak's own login page.
 - Unauthorized users cannot change configuration or setpoints.
 - Edge uses registered identity.
 - Secure transport is active, and unencrypted connections are refused.
+- A port scan from another machine finds no unencrypted port behind the TLS proxy.
 - No default password works on Edge or the admin consoles.
 - The admin consoles cannot be reached from another machine.
 - The Backend and its backups are hosted in Kenya, and access from outside Kenya is off unless approved.

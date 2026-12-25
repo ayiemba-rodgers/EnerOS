@@ -557,7 +557,7 @@ Alarm notification channels and recipient routing shall be configurable.
  
 ### 11.1 UI Authentication
  
-The UI shall submit authentication credentials or a recognized identity to Backend.
+The UI shall send the user to Keycloak's own login page and shall not ask for a password itself. After the login, Keycloak returns the user to the UI with a short-lived login code. The UI shall pass this code to Backend, and Backend shall confirm the user's identity with Keycloak.
  
 Backend shall return:
  

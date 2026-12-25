@@ -161,7 +161,7 @@ The table divides the implementation into work packages. It adds no new requirem
 | WP-07 | Safe state | Safe State Controller and local safe state page | FR-74 | WP-02, WP-06, WP-10 | Gate 3 |
 | WP-08 | Telemetry buffer and replay | Buffer module on Edge, storage and acknowledgement module on Backend, and the separate alarm and event store | FR-38 to FR-44, NFR-03, NFR-07 | WP-05 | Gate 3 |
 | WP-09 | Configuration and secrets | Templates, versions, conflict check, snapshot export without secrets, and secret entry after a restore | FR-10, FR-36, FR-43, FR-50, FR-61 to FR-63, FR-67, NFR-05 | WP-02 | Gate 3 |
-| WP-10 | Login, roles, and audit | Directory module, permission check, credential replacement, and audit records | FR-72, FR-73, NFR-11, NFR-12 | WP-02 | Gate 3 |
+| WP-10 | Login, roles, and audit | Login on Keycloak's own page, directory module, permission check, credential replacement, and audit records | FR-72, FR-73, NFR-11, NFR-12 | WP-02 | Gate 3 |
 | WP-11 | Remote commands | Command expiry, setpoint end time, and command results | FR-58, FR-68, FR-69 | WP-06, WP-10 | Gate 3 |
 | WP-12 | Backend aggregation and alarms | Several sites, time-series storage, site state, and alarm evaluation | FR-45 to FR-49, FR-51, NFR-08, NFR-09, NFR-17 | WP-01 | Gate 3 |
 | WP-13 | UI views | Live, historical, alarm, schedule, and control views on web and mobile, and the history export | FR-52 to FR-60, FR-75, NFR-10, NFR-16 | WP-10, WP-11, WP-12 | Gate 3 |
