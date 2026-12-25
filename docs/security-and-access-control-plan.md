@@ -82,6 +82,7 @@ The default setup of the pinned OpenEMS release, 2026.12.0, does not meet NFR-11
 | Repeated wrong passwords on the local Edge login are not slowed or blocked. | Open, Section 25 |
 | Logging out of the local Edge UI does not end the session, and an open Backend connection is not checked again when its login expires. | Open, Section 25 |
 | The four OpenEMS roles do not match Section 8.1. Full site configuration needs the Admin role, which can also run system commands. | Permission check, Section 8.4 |
+| OpenEMS answers some UI requests itself, and uses its own request handler when no other module is bound to the UI connection. | Binding rule and directory module, Section 8.4 |
 | Channel writes do not record the user, and no audit store covers logins and refused actions. | Open, Section 25 |
 | The OAuth login component can write login codes and refresh tokens to the log. | Open, Section 25 |
 | The lowest role can read the full Edge configuration, including secrets in fields that OpenEMS does not mark as passwords. | Open, Section 25 |
@@ -210,6 +211,7 @@ The module shall:
  
 - Deny access when a user has no role on a site.
 - Apply a changed or removed role without a Backend restart.
+- Control the UI requests that do not pass through the permission check, as listed in Section 8.4.
 - Record who changed a role or an Edge identity key, and when, without the key value.
  
 Keycloak shall hold user accounts and passwords. The directory module shall not store user passwords.
@@ -260,18 +262,36 @@ Platform, site, and physical-control permissions shall remain separate where pos
  
 ### 8.4 Permission Check
  
-A separate EnerOS module on Backend shall check every UI request against the table in Section 8.1, and shall refuse any action that the table does not allow. This is needed because the OpenEMS roles allow more than the EnerOS roles.
+A separate EnerOS module on Backend shall check UI requests against the table in Section 8.1 before the OpenEMS request handler receives them, and shall refuse any action that the table does not allow. This is needed because the OpenEMS roles allow more than the EnerOS roles.
+ 
+The module shall use an allow-list: a request without a rule is refused. Each new EnerOS feature that adds a UI request shall add its rule.
  
 | EnerOS role | OpenEMS role on the site | What the permission check shall refuse |
 |---|---|---|
 | Viewer | Guest | Any change |
-| Operator | Owner | Gateway restart and update, network settings, and installing, changing, or deleting apps |
+| Operator | Owner | Gateway restart and update, network settings, installing, changing, or deleting apps, and any configuration change other than the operating settings below |
 | Commissioning Engineer | Admin | System commands |
 | Platform Administrator | Guest | Any change to the site |
  
+**Operator limits:** an Operator may change only approved operating settings, such as the mode, power setpoint, and schedule, on Controllers approved for the site. An Operator shall not rename a Component, or change the site timezone, charging from the grid, or the grid purchase limit. These changes need the Commissioning Engineer role.
+ 
+**Binding rule:** the UI connection of Backend shall be bound to the permission check by its settings, so that OpenEMS cannot use its own request handler instead. While the module is missing or stopped, the UI connection shall stay closed. At start, the module shall check that the binding is set, and shall raise an alarm if it is not. Any other Backend interface that uses the same request handler shall stay off, or be bound in the same way.
+ 
+**Requests outside the check:** OpenEMS answers some UI requests without the request handler. The directory module in Section 7.4 shall control them:
+ 
+| Request | Rule |
+|---|---|
+| Live value, schedule, and system log subscriptions | Refused when the user has no role on the site. |
+| List of sites | Shows only the sites on which the user has a role. |
+| Adding a site with a setup password, and submitting a setup protocol | Refused. Access to a site is given only through a role. |
+| Site settings, alert settings, and user details | Follow the table in Section 8.1. |
+| User registration | Off. User accounts are created in Keycloak. |
+ 
+The permission check is complete only when both modules pass their tests.
+ 
 The check does not cover a login made directly on Edge. Local Edge logins shall be used only for commissioning and recovery. The local safe state page in Section 8.6 is not an Edge login and has its own check.
  
-The module shall be tested against the pinned OpenEMS release before a pilot site is commissioned.
+Both modules shall be tested against the pinned OpenEMS release before a pilot site is commissioned. The role tests, including the requests outside the check, shall be repeated for every change of the OpenEMS release.
  
 ### 8.5 Commissioning Access
  
@@ -667,6 +687,7 @@ Before handover, verify:
 - The Commissioning Engineer role on the site is removed at handover.
 - Edge connects with registered identity.
 - The secure setup rule in Section 15.1 is met.
+- The UI connection of Backend is bound to the permission check, as defined in Section 8.4.
 - The hosting rule in Section 17.2 is met, and the checks in Section 17.4 are recorded.
 - Backend rejects unregistered Edge identities.
 - Remote setpoints require authorization.
@@ -688,6 +709,7 @@ The table links each security test to the corresponding test cases in the [EnerO
 | Unauthenticated UI access | Protected data and control are denied. | TC-NFR-12 |
 | Login that does not use Keycloak's own page | Keycloak refuses the login. | TC-NFR-12 |
 | Unauthorized role action | Any action that Section 8.1 does not allow is rejected. | TC-UI-05, TC-UI-09, TC-NFR-12 |
+| Permission check missing or stopped | The UI connection is closed, and no UI request reaches the OpenEMS request handler or Edge. | TC-NFR-12 |
 | Unauthorized safe state request, from the UI or the local page | Request is refused and recorded, and the safe state does not change. | TC-REC-07 |
 | Default password on Edge or an admin console | Login is refused. | TC-NFR-12 |
 | Unencrypted connection to Backend | Connection is refused. | TC-NFR-11 |
