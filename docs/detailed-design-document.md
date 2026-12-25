@@ -1002,7 +1002,7 @@ The pinned release and the rule for changing it are defined in the [EnerOS Syste
  
 - Edge and Backend require Java 25. The gateway hardware and operating system shall support it.
 - Channel names and units shall follow this release. They shall be checked again whenever the pinned release changes.
-- EnerOS shall keep its own list of the modules to run and their start order, instead of changing the OpenEMS list.
+- EnerOS shall keep its own list of the modules to run and their start order, instead of changing the OpenEMS list. The lists are in the [`openems`](../openems/README.md) folder. They hold all OpenEMS modules until the pilot hardware is chosen, and are then trimmed.
 - The EnerOS start order shall start the OpenEMS power distribution service (`Ess.Power`) before battery clusters and device modules. In the start order supplied with 2026.12.0, the service and a battery cluster can block each other on a cold start.
 - The secret field list in Section 6.4 shall include the secret fields that this release does not mark as passwords: the MQTT private key, the WAGO and Kostal Piko passwords, and the InfluxDB API key on the Edge, and the Prometheus token and InfluxDB API keys on the Backend.
  
