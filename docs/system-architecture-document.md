@@ -475,7 +475,7 @@ Important trust boundaries are:
  
 - **Login:** Keycloak shall authenticate UI users on its own login page, so that user passwords never pass through the EnerOS UI or Backend. It runs as a separate service beside EnerOS Backend.
 - **Directory:** a separate EnerOS module on Backend shall hold the sites, the Edge identity keys, and the role of each user on each site. It shall use the OpenEMS interface for user and site data (`Metadata`), without changing OpenEMS code.
-- **Permission check:** a separate EnerOS module on Backend shall check every UI request against the EnerOS role table before the request reaches OpenEMS or Edge.
+- **Permission check:** a separate EnerOS module on Backend shall check UI requests against the EnerOS role table before the OpenEMS request handler receives them. The UI connection shall stay closed without this module. The directory module shall control the requests that OpenEMS answers without that handler.
  
 The user directories supplied with OpenEMS 2026.12.0 shall not be used in a deployment. The file and test directories give every user full access, and the Odoo directory needs a separate business system.
  

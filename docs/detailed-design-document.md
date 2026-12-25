@@ -839,7 +839,9 @@ Minimum design boundaries are:
 - UI users are authenticated through Keycloak before access.
 - A separate EnerOS directory module on Backend holds the sites, the Edge identity keys, and the role of each user on each site.
 - The secure setup rule in Section 15.1 of the Security and Access Control Plan applies to every site and Backend.
-- A separate EnerOS module on Backend checks every UI request against the role table in Section 8.1 of the Security and Access Control Plan.
+- A separate EnerOS module on Backend checks UI requests against the role table in Section 8.1 of the Security and Access Control Plan. It provides the OpenEMS request handler service (`JsonRpcRequestHandler`), decides on each request, and passes only allowed requests to the OpenEMS handler. No OpenEMS code changes.
+- The UI connection of Backend (`Ui.Websocket`) is bound to that module with the setting `jsonRpcRequestHandler.target`. Without the module, the UI connection does not open.
+- The directory module controls the UI requests that OpenEMS answers without the request handler, as listed in Section 8.4 of the Security and Access Control Plan.
 - Only authorized roles may change operating modes or setpoints.
 - Edge-to-Backend connections use secure transport.
 - Backend protects its own credentials, the Edge identity records, and configuration snapshots. It holds no copy of the other secrets of a site.
@@ -1064,7 +1066,6 @@ The following decisions remain implementation choices:
 - Alarm and event store size, retention, and behavior at capacity.
 - Time-series database technology.
 - Backend framework and deployment model.
-- Method for placing the permission check in front of the OpenEMS request handler, to be tested on the pinned release.
 - Method for passing Operator setpoints to Edge, because the pinned OpenEMS release allows direct Channel writes only to its Admin role.
 - Method for giving every on-site change a new configuration version and checking remote updates before OpenEMS applies them, to be tested on the pinned release.
 - Method for rejecting a revoked Edge key immediately, either with an EnerOS Edge listener module or with a recorded change to OpenEMS.
