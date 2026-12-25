@@ -473,7 +473,7 @@ Important trust boundaries are:
  
 ### 13.3 User Login and Directory
  
-- **Login:** Keycloak shall authenticate UI users. It runs as a separate service beside EnerOS Backend.
+- **Login:** Keycloak shall authenticate UI users on its own login page, so that user passwords never pass through the EnerOS UI or Backend. It runs as a separate service beside EnerOS Backend.
 - **Directory:** a separate EnerOS module on Backend shall hold the sites, the Edge identity keys, and the role of each user on each site. It shall use the OpenEMS interface for user and site data (`Metadata`), without changing OpenEMS code.
 - **Permission check:** a separate EnerOS module on Backend shall check every UI request against the EnerOS role table before the request reaches OpenEMS or Edge.
  
@@ -505,7 +505,7 @@ The Edge gateway shall have:
  
 The Backend may run on server or cloud infrastructure and shall be capable of connecting multiple decentralized Edge instances. For the MVP, it shall be hosted in Kenya, as defined in Section 17.2 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
  
-OpenEMS does not encrypt its own network listeners. A TLS proxy shall therefore stand in front of every Backend listener that is reachable over a network, including the listener for Edge connections.
+OpenEMS does not encrypt its own network listeners. A TLS proxy shall therefore stand in front of every Backend listener that is reachable over a network, including the listener for Edge connections. The listeners open on every network interface, so their unencrypted ports shall also be blocked from other machines, as defined in Section 15.1 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
  
 ## 15. Data Storage Architecture
  

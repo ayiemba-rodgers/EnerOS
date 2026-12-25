@@ -73,8 +73,10 @@ The default setup of the pinned OpenEMS release, 2026.12.0, does not meet NFR-11
 |---|---|
 | The file and test directories give every user full access, and the file directory supplies no Edge keys to the Edge listener. | EnerOS directory module, Section 7.4 |
 | Backend UI requests need the OpenEMS OAuth login component, which is written for Keycloak. | Keycloak login, Section 7.1 |
+| The OpenEMS login form sends the user's password through Backend to Keycloak, and sends it a second time after a refused login. | Keycloak's own login page, Section 7.1 |
 | With the Odoo directory, a replaced Edge key stays valid until Backend restarts. | Immediate rejection, Section 7.2 |
 | OpenEMS listeners are not encrypted, and Edge accepts an unencrypted Backend address. | Secure setup rule, Section 15.1 |
+| The OpenEMS websocket listeners open on every network interface, so they can be reached without going through the TLS proxy. | Secure setup rule, Section 15.1 |
 | Edge and the admin consoles have known default passwords. | Secure setup rule, Section 15.1 |
 | The optional REST and Modbus interfaces can write to devices with weaker access checks than the UI. | Secure setup rule, Section 15.1 |
 | Repeated wrong passwords on the local Edge login are not slowed or blocked. | Open, Section 25 |
@@ -167,6 +169,8 @@ Administrative access shall be the most restricted role.
 ### 7.1 UI Users
  
 The EnerOS UI shall authenticate users before permitting access to live data, historical data, configuration, or control workflows. Keycloak shall provide the login for UI users connected to Backend.
+ 
+These users shall enter their password only on Keycloak's own login page. The EnerOS UI and Backend shall not ask for, receive, or pass on their passwords, and Keycloak shall refuse a login that does not use its page.
  
 Authentication shall:
  
@@ -436,6 +440,7 @@ The implementation shall define:
 Every EnerOS site and Backend shall follow this rule before commissioning:
  
 - **Encrypted connections only:** Edge shall connect to Backend with `wss://` and shall refuse an unencrypted address. A TLS proxy shall stand in front of every Backend listener that is reachable over a network. Connections to the UI, the local Edge UI, and Keycloak shall also be encrypted.
+- **Closed unencrypted ports:** the unencrypted ports behind the TLS proxy, including that of Keycloak, shall not be reachable from another machine. A firewall or a private network inside the Backend host shall block them.
 - **Certificate checks:** an invalid or expired certificate, or one for another host, shall stop the connection.
 - **Local admin consoles:** the OpenEMS admin consoles on Edge and Backend shall be reachable only from the machine itself.
 - **No default passwords:** the passwords of all four local Edge users and of the admin consoles shall be replaced. The new passwords shall be unique to each site or Backend and handled as secrets under Section 16.
@@ -657,7 +662,7 @@ Updates shall not be applied blindly to field hardware or control software while
  
 Before handover, verify:
  
-- UI users authenticate successfully.
+- UI users authenticate successfully on Keycloak's own login page.
 - Unauthorized users cannot access protected functions.
 - The Commissioning Engineer role on the site is removed at handover.
 - Edge connects with registered identity.
@@ -681,10 +686,12 @@ The table links each security test to the corresponding test cases in the [EnerO
 | Test | Expected Result | Test Plan Cases |
 |---|---|---|
 | Unauthenticated UI access | Protected data and control are denied. | TC-NFR-12 |
+| Login that does not use Keycloak's own page | Keycloak refuses the login. | TC-NFR-12 |
 | Unauthorized role action | Any action that Section 8.1 does not allow is rejected. | TC-UI-05, TC-UI-09, TC-NFR-12 |
 | Unauthorized safe state request, from the UI or the local page | Request is refused and recorded, and the safe state does not change. | TC-REC-07 |
 | Default password on Edge or an admin console | Login is refused. | TC-NFR-12 |
 | Unencrypted connection to Backend | Connection is refused. | TC-NFR-11 |
+| Port scan of the Backend host from another machine | No unencrypted port behind the TLS proxy can be reached. | TC-NFR-11 |
 | Unregistered Edge identity | Backend rejects connection or telemetry. | No dedicated test case yet |
 | Field setpoint outside limit | Edge rejects or limits the setpoint. | TC-CTRL-03, TC-NFR-14 |
 | Direct UI field write | UI cannot access field-device writes directly. | No dedicated test case yet |
