@@ -417,8 +417,9 @@ A conceptual priority order is:
 3. Safe state.
 4. Grid-limit control.
 5. Backup coordination.
-6. Time-of-Use schedule.
-7. Self-consumption optimization.
+6. Operator setpoints.
+7. Time-of-Use schedule.
+8. Self-consumption optimization.
  
 A site-specific priority configuration shall remain explicit rather than hidden in implementation code. It shall not place any operating Controller above the safe state.
  
