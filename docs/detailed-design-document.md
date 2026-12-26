@@ -756,9 +756,16 @@ While a remote setpoint is active, the Edge shall:
 - Count its remaining time locally, so that WAN loss or a clock change does not extend it.
 - End it at its end time and return the Channel to local schedules and Controllers.
 - End it when a newer remote setpoint for the same Channel is applied, without returning the Channel to local control in between.
-- Not restore it after an Edge restart if its end time has passed or cannot be checked.
+- Not restore it after an Edge restart, even if its end time has not passed. The Edge shall keep a record of the active command that survives the restart, and shall report the setpoint as ended because of the restart.
  
 Hardware limits and higher-priority safety Controllers shall apply throughout.
+ 
+Remote setpoints shall be handled by a separate EnerOS Controller on the Edge, without changing OpenEMS code:
+ 
+- The Controller defines its own request, which OpenEMS passes from the UI connection through Backend to the Edge (`componentJsonApi`). The request carries the command fields in Section 8.1 of the API and Interface Specification.
+- The Edge checks the role of the user again, as defined in Section 10 of the [EnerOS Security and Access Control Plan](security-and-access-control-plan.md).
+- The Controller holds the setpoint in memory and applies it in its place in the Scheduler order. It shall not write to a field-device Channel outside the Scheduler, and a setpoint shall not change the site configuration.
+- If the Controller is not in the Scheduler, or a Controller with higher priority prevents the setpoint, the command is rejected as a conflict.
  
 If the connection is lost before the Edge reports the result, the Backend shall mark the command `UNKNOWN`. The Edge shall record each command result as a control event (Section 10.5) and report it after reconnection, without running the command again. If the Edge has no record of the command, the Backend shall mark it `EXPIRED`. The [EnerOS API and Interface Specification](api-and-interface-specification.md), Section 8.5, defines the command states and their allowed transitions.
  
@@ -1066,7 +1073,6 @@ The following decisions remain implementation choices:
 - Alarm and event store size, retention, and behavior at capacity.
 - Time-series database technology.
 - Backend framework and deployment model.
-- Method for passing Operator setpoints to Edge, because the pinned OpenEMS release allows direct Channel writes only to its Admin role.
 - Method for giving every on-site change a new configuration version and checking remote updates before OpenEMS applies them, to be tested on the pinned release.
 - Method for rejecting a revoked Edge key immediately, either with an EnerOS Edge listener module or with a recorded change to OpenEMS.
 - Method for protecting secrets stored on the Edge.
