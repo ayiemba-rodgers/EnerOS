@@ -348,6 +348,10 @@ A field setpoint shall:
  
 Each controlled Channel shall have exactly one effective setpoint per control cycle. An authorized remote setpoint is a request to the Scheduler and shall not be written to the field device in parallel with another Controller's setpoint.
  
+Edge shall check the role again, so that a setpoint is refused even if the permission check in Section 8.4 fails. The request shall need at least the OpenEMS Owner role, which only the Operator and the Commissioning Engineer have on a site. The permission check shall allow the request only for the EnerOS setpoint Controller.
+ 
+An Operator shall not change the settings of that Controller, such as the longest allowed setpoint. These changes need the Commissioning Engineer role.
+ 
 The UI shall not issue direct register writes to field devices.
  
 ## 11. Edge Security
