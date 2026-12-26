@@ -275,6 +275,8 @@ The module shall use an allow-list: a request without a rule is refused. Each ne
  
 **Operator limits:** an Operator may change only approved operating settings, such as the mode, power setpoint, and schedule, on Controllers approved for the site. An Operator shall not rename a Component, or change the site timezone, charging from the grid, or the grid purchase limit. These changes need the Commissioning Engineer role.
  
+**Configuration changes:** the check shall refuse every remote configuration change that does not name the version it is based on, for every role. This includes the requests of the OpenEMS settings pages and app centre. A Commissioning Engineer sends configuration changes as versioned updates. An Operator may send a versioned update only for the approved operating settings above.
+ 
 **Binding rule:** the UI connection of Backend shall be bound to the permission check by its settings, so that OpenEMS cannot use its own request handler instead. While the module is missing or stopped, the UI connection shall stay closed. At start, the module shall check that the binding is set, and shall raise an alarm if it is not. Any other Backend interface that uses the same request handler shall stay off, or be bound in the same way.
  
 **Requests outside the check:** OpenEMS answers some UI requests without the request handler. The directory module in Section 7.4 shall control them:
@@ -323,12 +325,15 @@ A remote configuration update shall:
  
 1. Be submitted by an authorized UI user.
 2. Identify target site and Edge.
-3. Be validated by Backend.
-4. Be recorded in audit history.
-5. Be delivered to the target Edge.
-6. Be validated against local configuration dependencies and the active configuration version.
-7. Be applied or rejected locally.
-8. Return application or rejection state.
+3. Name the configuration version it is based on.
+4. Be validated by Backend.
+5. Be recorded in audit history.
+6. Be delivered to the target Edge.
+7. Be validated against local configuration dependencies and the active configuration version.
+8. Be applied or rejected locally, as a whole.
+9. Return application or rejection state.
+ 
+Edge shall refuse a remote configuration change that names no version, even if Backend has let it through. The [EnerOS Detailed Design Document](detailed-design-document.md), Section 11.4, defines the method.
  
 A remote update shall not bypass Edge hardware boundaries.
  

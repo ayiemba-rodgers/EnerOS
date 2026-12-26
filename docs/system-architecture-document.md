@@ -441,9 +441,11 @@ The [EnerOS Detailed Design Document](detailed-design-document.md), Sections 14.
  
 A site can be changed on site while a remote configuration or schedule update waits in the Backend.
  
-- Every applied change shall create a new configuration version, whether it was made on site or remotely.
+- Every applied change shall create a new configuration version, whether it was made on site, remotely, or by the software itself.
 - A remote update shall be valid only if it is authorized, passes validation, and is based on the active version.
 - The first applied change wins. Edge shall reject an update based on an older version, and EnerOS shall not merge or retry it.
+- A change made on site needs no version check. It is applied as a new version.
+- Edge itself shall refuse a remote configuration change that does not name the version it is based on.
 - After reconnection, Edge shall report its active configuration before Backend delivers waiting updates.
  
 The version check shall be a separate EnerOS module on Edge, because OpenEMS applies updates without comparing versions. The [EnerOS Detailed Design Document](detailed-design-document.md), Section 11.4, defines the full rule.

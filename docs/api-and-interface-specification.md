@@ -196,6 +196,7 @@ The Edge shall keep the report until the Backend acknowledges it. The Backend sh
  
 Backend shall deliver configuration operations containing:
  
+- Update ID.
 - Configuration version.
 - Configuration version the update is based on.
 - Target site and Edge.
@@ -210,10 +211,13 @@ Edge shall return:
 - Activation or rejection state.
 - Applied configuration version.
 - Rejection reason where applicable.
+- For an outdated update, the changes made since the version it is based on.
+ 
+Edge shall apply an operation as a whole or not at all. If it receives the same update ID again, it shall return the original result and not apply the update twice. It shall refuse a remote configuration change that names no version it is based on.
  
 Updates for an offline site may wait in the Backend and be delivered after reconnection. Edge shall reject an update based on a configuration version that is no longer active, and return the state `SUPERSEDED` with the active version.
  
-After each reconnection and each change made on site, Edge shall report its active configuration version and configuration, without secrets. Backend shall not deliver waiting updates until it has received the report that follows a reconnection.
+After each reconnection, and after each change made on site or by the software itself, Edge shall report its active configuration version and configuration, without secrets. Backend shall not deliver waiting updates until it has received the report that follows a reconnection.
  
 The [EnerOS Detailed Design Document](detailed-design-document.md), Section 11.4, defines the conflict rule.
  
@@ -485,7 +489,7 @@ A configuration package shall identify:
 - `ACTIVATING`: The update passed the Edge checks and is being applied.
 - `ACTIVE`: Edge applied the update as a new configuration version.
 - `REJECTED`: Edge refused the update or could not apply it, for any reason other than an outdated version.
-- `SUPERSEDED`: Edge did not apply the update, because the version it is based on is no longer active.
+- `SUPERSEDED`: The version the update is based on is no longer active. Edge did not apply the update, or undid it because of a delete made on site at the same time.
  
 Only these transitions are allowed:
  
@@ -505,6 +509,7 @@ DELIVERED
 ACTIVATING
   -> ACTIVE        Edge applied the update as a new version
   -> REJECTED      Edge could not apply the update, and the previous version stays active
+  -> SUPERSEDED    A delete made on site at the same time was kept, and the update was undone
 ```
  
 `INVALID`, `ACTIVE`, `REJECTED`, and `SUPERSEDED` are final. An update that was not applied shall not be sent again automatically.
@@ -711,7 +716,7 @@ The table links each interface test to the corresponding test cases in the [Ener
 | Restart Edge while a setpoint is active | Edge does not restore the setpoint, and reports it as ended, with the reason. | TC-CMD-07 |
 | Replace an active setpoint with a newer one | Edge applies the newer setpoint and reports the earlier one as ended, with the reason. | TC-CMD-11 |
 | Enter and end the safe state, from the UI and from the local page | Edge stops and resumes automatic control of the selected assets only, and reports the state of each one. | TC-REC-06, TC-REC-07 |
-| Deliver outdated configuration update | Edge rejects the update as superseded and returns the active version. | TC-CMD-08 to TC-CMD-10 |
+| Deliver outdated configuration update | Edge rejects the update as superseded and returns the active version and the changes since. | TC-CMD-08 to TC-CMD-10 |
 | Push buffered telemetry | Backend acknowledges replayed records after storing them. | TC-OFF-04, TC-OFF-10 to TC-OFF-12 |
 | Request a resend after a Backend restore | Edge sends again the records acknowledged since the backup, and Backend stores each one once. | TC-REC-08 |
 | Report a lost time range | Backend stores the range and historical charts show a gap. | TC-OFF-09 |

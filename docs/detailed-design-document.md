@@ -698,7 +698,7 @@ The configuration service shall:
 - Preserve an audit history for configuration changes.
 - Hold updates for an offline site and deliver them after reconnection.
  
-Each site shall have one active configuration version, which covers its configuration and schedules. Every applied change shall create a new version. This includes changes made on site, remote updates, and restored snapshots.
+Each site shall have one active configuration version, which covers its configuration and schedules. Every applied change shall create a new version. This includes changes made on site, remote updates, restored snapshots, automatic changes by the software, and changes found when the Edge starts. Values that are measurements, or that OpenEMS derives from other settings, are not settings and shall not create a version.
  
 Each remote update shall identify the version it is based on. The Edge shall apply it only if:
  
@@ -715,9 +715,25 @@ The first applied change wins. If the active version has changed:
 - The UI shall show the author the update, the active version, and what changed since the version the update was based on.
 - A user who still wants the change shall issue a new update based on the active version.
  
+An automatic change by the software counts as a change. It also makes a remote update based on the version before it outdated.
+ 
+A change made on site does not name the version it is based on, because the OpenEMS admin console and local requests cannot do so. The Edge shall apply it as a new version, even if a remote update was applied just before it. While the Edge is applying a remote update:
+ 
+- It shall refuse any other change, except a delete, and ask a user on site to try again.
+- It shall keep a delete made on site, undo the remote update, and mark the update `SUPERSEDED`.
+ 
 After reconnection, the Edge shall first report its active version and configuration, without secrets. The Backend shall update its copy, and then deliver waiting updates one at a time, in the order they were submitted. The same applies after a Backend restore.
  
-The version check shall be a separate EnerOS module on the Edge. The pinned OpenEMS release records who changed a Component and when, but applies updates without comparing versions.
+The version check shall be a separate EnerOS module on the Edge. The pinned OpenEMS release records who changed a Component and when, but applies updates without comparing versions. The module shall:
+ 
+- Provide the configuration store of the framework under OpenEMS (Apache Felix), so that every change passes through it before it takes effect. The configuration files stay where OpenEMS keeps them.
+- Take remote updates as its own request, with an update ID, the version the update is based on, and one or more changes.
+- Apply an update as a whole, as one new version. If any change in it fails, the module shall undo the others and keep the previous version.
+- Keep a journal while it applies an update, so that an update cut off by an Edge stop is undone at the next start.
+- Refuse a remote configuration change that names no version, before the change starts. The connection to Backend shall be bound to this check by its settings.
+- Compare the configuration with the last version when the Edge starts, to find changes made while the software was stopped.
+ 
+The Edge cannot load its configuration, and so cannot control the site, if it is set to use this store and the module is missing. If the setting is missing, changes get no version. The EnerOS Edge program shall therefore always contain both the module and the setting, and shall start the module before OpenEMS reads its configuration. At start, the module shall check the setting and the binding of the Backend connection, and shall raise an alarm if one is missing.
  
 ### 11.5 Alert Evaluation
  
@@ -1074,7 +1090,7 @@ The following decisions remain implementation choices:
 - Alarm and event store size, retention, and behavior at capacity.
 - Time-series database technology.
 - Backend framework and deployment model.
-- Method for giving every on-site change a new configuration version and checking remote updates before OpenEMS applies them, to be tested on the pinned release.
+- Number of configuration versions kept on the Edge.
 - Method for rejecting a revoked Edge key immediately, either with an EnerOS Edge listener module or with a recorded change to OpenEMS.
 - Method for protecting secrets stored on the Edge.
 - Method for showing site time in the UI and using it for historical queries and exports, because the UI of the pinned OpenEMS release always uses the timezone of the browser.

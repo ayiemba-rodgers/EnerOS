@@ -617,15 +617,15 @@ Configuration data shall include:
  
 EnerOS shall support configuration version or snapshot identification.
  
-Every applied change shall create a new version, whether it was made on site or remotely.
+Every applied change shall create a new version, whether it was made on site, remotely, or by the software itself. Values that are measurements, such as stored peak values, or that OpenEMS derives from other settings are not settings and shall not create a version.
  
 Configuration versions shall record:
  
 - Version identifier.
 - Version it is based on.
-- Origin: on-site change, remote update, or restored snapshot.
+- Origin: on-site change, remote update, restored snapshot, automatic change by the software, or change found at start.
 - Creation or modification timestamp.
-- Source or responsible user.
+- Source or responsible user, or "not recorded" when it is not known. OpenEMS records no user for a change made in the admin console, and none is known for a change found at start.
 - Target site and Edge.
 - Change summary.
 - Activation state.
