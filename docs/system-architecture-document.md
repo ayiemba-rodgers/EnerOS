@@ -201,8 +201,9 @@ A conceptual priority order is:
 3. Safe state.
 4. Grid-limit and outage controls.
 5. Generator and backup rules.
-6. Time-of-Use schedules.
-7. Self-consumption and economic optimization.
+6. Operator setpoints.
+7. Time-of-Use schedules.
+8. Self-consumption and economic optimization.
  
 The exact priority order for each controller shall be configurable and validated for every site. No operating Controller shall be placed above the safe state.
  
