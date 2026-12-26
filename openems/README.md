@@ -32,6 +32,27 @@ openems/cold-start-test.sh <OpenEMS source folder>/build/eneros/eneros-edge.jar 
 
 The test uses simulated batteries. It passes only if the batteries deliver the commanded power after every cold start.
 
+## Test a Module Without a Full Build
+
+A module can be tested on the released OpenEMS programs, without building OpenEMS. Use this for method tests only. Programs for release always use the full build above.
+
+1. Download the Edge and Backend programs of the pinned release from the OpenEMS releases page. The Edge listener is not included, so compile it from the pinned source if the test needs it.
+2. Compile the module with `javac` and Java 25, against the jars inside the program.
+3. If the OSGi packaging tool (bnd) is not available, write the component descriptors by hand.
+4. Load the module by starting the program with `-Dfelix.fileinstall.dir=<module folder>`.
+5. If the test needs Backend, wait until the Edge log shows `ctrlBackend0[Connected`.
+
+### If a Module or Its Settings Do Not Load
+
+| Problem | Cause and solution |
+|---|---|
+| The start blocks | A module that provides the configuration store cannot be loaded from a folder. Add it to the start list in `launcher.properties`, in a copy of the program jar ([issue #88](https://github.com/ayiemba-rodgers/EnerOS/issues/88)). |
+| An Edge module does not start | The ID of its settings descriptor (metatype) must be the full name of its settings class. |
+| OpenEMS restarts a part every 15 seconds | Register every configured part as an `OpenemsComponent` ([issue #92](https://github.com/ayiemba-rodgers/EnerOS/issues/92)). |
+| A settings file is ignored | In a settings folder written by hand, write the `~` in a file name as `%007e`. |
+| Edge does not answer a request | The request ID must be a UUID. |
+| A history or settings request fails | Wrap the request in `edgeRpc` with Edge-ID `0` ([issue #102](https://github.com/ayiemba-rodgers/EnerOS/issues/102)). |
+
 ## Start Order of the Programs
 
 1. Keycloak
