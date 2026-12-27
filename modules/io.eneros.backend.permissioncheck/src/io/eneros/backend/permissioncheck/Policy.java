@@ -50,6 +50,12 @@ final class Policy {
 			entry(new Request(UPDATES, "getUpdateState"), Action.MANAGE_GATEWAY), //
 			entry(new Request(UPDATES, "executeUpdate"), Action.MANAGE_GATEWAY), //
 
+			entry(site(DirectoryRequests.GET_ACCESS), Action.MANAGE_ACCESS), //
+			entry(site(DirectoryRequests.ADD_ROLE), Action.MANAGE_ACCESS), //
+			entry(site(DirectoryRequests.REMOVE_ROLE), Action.MANAGE_ACCESS), //
+			entry(site(DirectoryRequests.ISSUE_KEY), Action.MANAGE_ACCESS), //
+			entry(site(DirectoryRequests.REVOKE_KEY), Action.MANAGE_ACCESS), //
+
 			entry(new Request(HOST, "executeSystemCommand"), Action.SYSTEM_COMMAND));
 
 	/**

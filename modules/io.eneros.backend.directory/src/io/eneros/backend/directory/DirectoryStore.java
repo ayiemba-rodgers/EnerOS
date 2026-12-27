@@ -1,5 +1,6 @@
 package io.eneros.backend.directory;
 
+import static io.eneros.backend.directory.api.EnerosRole.PLATFORM_ADMINISTRATOR;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 import java.io.IOException;
@@ -29,6 +30,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import io.eneros.backend.directory.api.Directory.Access;
 import io.eneros.backend.directory.api.EnerosRole;
 import io.eneros.backend.directory.api.Site;
 import io.openems.common.exceptions.OpenemsException;
@@ -128,20 +130,56 @@ final class DirectoryStore {
 		return entry == null ? Set.of() : entry.roles.getOrDefault(userId, Set.of());
 	}
 
+	Optional<Access> getAccess(String edgeId) {
+		return Optional.ofNullable(edgeId).map(this.state.entries::get)
+				.map(e -> new Access(e.site, e.keyHash != null, e.roles));
+	}
+
+	boolean isPlatformAdministrator(String userId) {
+		return userId != null && this.state.entries.values().stream() //
+				.anyMatch(e -> e.roles.getOrDefault(userId, Set.of()).contains(PLATFORM_ADMINISTRATOR));
+	}
+
 	Optional<String> getEdgeIdForKey(String key) {
 		return Optional.ofNullable(key).map(k -> this.state.edgeIdByHash.get(hash(k)));
 	}
 
-	synchronized void addSite(String actor, Site site) throws OpenemsException {
+	synchronized void addSite(String actor, Site site, String administrator) throws OpenemsException {
 		check(ID, site.siteId(), "Site-ID");
 		check(ID, site.edgeId(), "Edge-ID");
 		check(TEXT, site.name(), "site name");
+		check(TEXT, administrator, "User-ID");
 		for (var other : this.getSites()) {
 			if (other.siteId().equals(site.siteId()) || other.edgeId().equals(site.edgeId())) {
 				throw new OpenemsException("The Site-ID or Edge-ID is already registered");
 			}
 		}
-		this.store(actor, "SITE_ADDED", new Entry(site, null, Map.of()), null, null);
+		this.store(actor, "SITE_ADDED", new Entry(site, null, Map.of(administrator, Set.of(PLATFORM_ADMINISTRATOR))),
+				administrator, PLATFORM_ADMINISTRATOR);
+	}
+
+	/**
+	 * Makes the first Platform Administrator, and registers the site if needed.
+	 *
+	 * @param actor         who makes the change
+	 * @param site          the {@link Site}
+	 * @param administrator the User-ID
+	 * @throws OpenemsException if there is a Platform Administrator already, or the
+	 *                          change is not valid or cannot be stored
+	 */
+	synchronized void addFirstAdministrator(String actor, Site site, String administrator) throws OpenemsException {
+		if (this.state.entries.values().stream().anyMatch(e -> countAdministrators(e) > 0)) {
+			throw new OpenemsException("There is a Platform Administrator already");
+		}
+		if (this.getSite(site.edgeId()).filter(site::equals).isPresent()) {
+			this.addRole(actor, administrator, site.edgeId(), PLATFORM_ADMINISTRATOR);
+		} else {
+			this.addSite(actor, site, administrator);
+		}
+	}
+
+	private static long countAdministrators(Entry entry) {
+		return entry.roles.values().stream().filter(r -> r.contains(PLATFORM_ADMINISTRATOR)).count();
 	}
 
 	synchronized String issueKey(String actor, String edgeId) throws OpenemsException {
@@ -178,6 +216,9 @@ final class DirectoryStore {
 		final var roles = roles(entry, userId);
 		if (!roles.remove(role)) {
 			throw new OpenemsException("The user does not have this role on the site");
+		}
+		if (role == PLATFORM_ADMINISTRATOR && countAdministrators(entry) == 1) {
+			throw new OpenemsException("This is the last Platform Administrator of the site. Add another one first");
 		}
 		this.store(actor, "ROLE_REMOVED", with(entry, userId, roles), userId, role);
 	}

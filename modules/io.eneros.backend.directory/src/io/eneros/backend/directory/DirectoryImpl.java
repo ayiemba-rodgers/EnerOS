@@ -120,6 +120,7 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 			this.log.error("The directory cannot be read. No user and no Edge gets access: {}", e.getMessage());
 			throw e;
 		}
+		FirstAdministrator.apply(folder, this.store);
 		this.parts = new OpenemsParts(runtime);
 		this.store.getSites().forEach(this::addEdge);
 		this.listenerUri = URI.create(config.listenerUri());
@@ -194,13 +195,23 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 	}
 
 	@Override
+	public Optional<Access> getAccess(String edgeId) {
+		return this.store.getAccess(edgeId);
+	}
+
+	@Override
+	public boolean isPlatformAdministrator(String userId) {
+		return this.store.isPlatformAdministrator(userId);
+	}
+
+	@Override
 	public Optional<String> getEdgeIdForKey(String key) {
 		return this.store.getEdgeIdForKey(key);
 	}
 
 	@Override
-	public void addSite(String actor, Site site) throws OpenemsException {
-		this.store.addSite(actor, site);
+	public void addSite(String actor, Site site, String administrator) throws OpenemsException {
+		this.store.addSite(actor, site, administrator);
 		this.addEdge(site);
 		this.link.listChanged();
 	}

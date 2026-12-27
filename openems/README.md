@@ -31,6 +31,16 @@ No other user directory (`Metadata.*`) may have a settings file. The module stop
 
 The folder holds `directory.json` and `changes.jsonl`, the record of every change. Back up both together. If `directory.json` cannot be read, no user and no Edge can connect.
 
+### First Platform Administrator
+
+A new directory gives nobody access. On the Backend host, as the user that runs Backend:
+
+```bash
+openems/first-administrator.sh <directory folder> <User-ID> <Site-ID> <Edge-ID> <site name>
+```
+
+Then restart Backend. The User-ID is the ID of the user in Keycloak. The command also registers the first site. It works only while there is no Platform Administrator, and the Backend log shows the result. This user can then add sites, roles, and Edge keys with the requests in the [API and Interface Specification](../docs/api-and-interface-specification.md), Section 7.6.
+
 ### Settings of the Edge Gate
 
 | Settings file | Setting |

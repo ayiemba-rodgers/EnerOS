@@ -73,6 +73,8 @@ class PolicyTest {
 				"setNetworkConfig", "getSystemUpdateState", "executeSystemUpdate", "executeSystemRestart");
 		assertAllowedOnlyFor(Set.of(COMMISSIONING_ENGINEER), "_updateManager", "getUpdateables", "getUpdateState",
 				"executeUpdate");
+		assertAllowedOnlyFor(Set.of(PLATFORM_ADMINISTRATOR), null, "enerosGetAccess", "enerosAddRole",
+				"enerosRemoveRole", "enerosIssueEdgeKey", "enerosRevokeEdgeKey");
 		assertAllowedOnlyFor(Set.of(), "_host", "executeSystemCommand");
 	}
 
