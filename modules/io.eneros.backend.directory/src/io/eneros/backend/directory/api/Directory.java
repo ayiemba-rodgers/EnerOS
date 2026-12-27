@@ -1,5 +1,6 @@
 package io.eneros.backend.directory.api;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -31,6 +32,21 @@ public interface Directory {
 	}
 
 	/**
+	 * A change of the directory, without the value of a key.
+	 *
+	 * @param revision the number of the change
+	 * @param time     when it was made
+	 * @param actor    who made it
+	 * @param action   what was changed
+	 * @param edgeId   the Edge-ID of the site
+	 * @param userId   the user who got or lost a role, or null
+	 * @param role     the role, or null
+	 */
+	public record Change(long revision, Instant time, String actor, String action, String edgeId, String userId,
+			String role) {
+	}
+
+	/**
 	 * Gets all registered sites.
 	 *
 	 * @return the sites, sorted by Edge-ID
@@ -53,6 +69,23 @@ public interface Directory {
 	 * @return the {@link Access}, or empty if the site is not registered
 	 */
 	public Optional<Access> getAccess(String edgeId);
+
+	/**
+	 * Gets the recorded changes.
+	 *
+	 * @param afterRevision only changes with a higher number
+	 * @return the changes, oldest first
+	 * @throws OpenemsException if they cannot be read
+	 */
+	public List<Change> getChanges(long afterRevision) throws OpenemsException;
+
+	/**
+	 * Calls back after each change.
+	 *
+	 * @param callback called in the thread that made the change
+	 * @return ends the calls
+	 */
+	public Runnable onChange(Runnable callback);
 
 	/**
 	 * Checks if a user is a Platform Administrator of at least one site.

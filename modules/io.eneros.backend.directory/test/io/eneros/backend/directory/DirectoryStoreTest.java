@@ -158,6 +158,22 @@ class DirectoryStoreTest {
 	}
 
 	@Test
+	void givesTheChangesAfterARevision() throws Exception {
+		this.store.addRole(ADMIN, USER, "edge2", VIEWER);
+		assertEquals(3, this.store.getChanges(0).size());
+		final var last = this.store.getChanges(2);
+		assertEquals(1, last.size());
+		assertEquals("ROLE_ADDED", last.getFirst().action());
+		assertEquals("edge2", last.getFirst().edgeId());
+		assertEquals(USER, last.getFirst().userId());
+		assertEquals("VIEWER", last.getFirst().role());
+		assertTrue(this.store.getChanges(3).isEmpty());
+		Files.writeString(this.folder.resolve(DirectoryStore.RECORD), "{\"rev",
+				java.nio.file.StandardOpenOption.APPEND);
+		assertEquals(3, this.store.getChanges(0).size());
+	}
+
+	@Test
 	void recordIsCompletedAfterPowerCut() throws Exception {
 		this.store.addRole(ADMIN, USER, "edge1", VIEWER);
 		final var file = this.folder.resolve(DirectoryStore.RECORD);

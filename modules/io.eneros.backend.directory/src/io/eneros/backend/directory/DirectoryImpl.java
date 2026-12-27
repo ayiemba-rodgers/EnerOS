@@ -98,6 +98,7 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 	private final Map<String, String> internalKeys = new ConcurrentHashMap<>();
 	/** User-ID to language, until the next start. */
 	private final Map<String, Language> languages = new ConcurrentHashMap<>();
+	private final List<Runnable> changeCallbacks = new CopyOnWriteArrayList<>();
 	private final List<Consumer<String>> keyCallbacks = new CopyOnWriteArrayList<>();
 
 	private final BundleContext context;
@@ -200,6 +201,28 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 	}
 
 	@Override
+	public List<Change> getChanges(long afterRevision) throws OpenemsException {
+		return this.store.getChanges(afterRevision);
+	}
+
+	@Override
+	public Runnable onChange(Runnable callback) {
+		this.changeCallbacks.add(callback);
+		return () -> this.changeCallbacks.remove(callback);
+	}
+
+	private void changed() {
+		for (var callback : this.changeCallbacks) {
+			try {
+				callback.run();
+			} catch (RuntimeException e) {
+				// The change is stored, so the caller must not see it as failed
+				this.log.error("A change of the directory was not passed on: {}", e.toString());
+			}
+		}
+	}
+
+	@Override
 	public boolean isPlatformAdministrator(String userId) {
 		return this.store.isPlatformAdministrator(userId);
 	}
@@ -214,12 +237,14 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 		this.store.addSite(actor, site, administrator);
 		this.addEdge(site);
 		this.link.listChanged();
+		this.changed();
 	}
 
 	@Override
 	public String issueKey(String actor, String edgeId) throws OpenemsException {
 		final var key = this.store.issueKey(actor, edgeId);
 		this.keyChanged(edgeId);
+		this.changed();
 		return key;
 	}
 
@@ -227,11 +252,13 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 	public void revokeKey(String actor, String edgeId) throws OpenemsException {
 		this.store.revokeKey(actor, edgeId);
 		this.keyChanged(edgeId);
+		this.changed();
 	}
 
 	@Override
 	public void addRole(String actor, String userId, String edgeId, EnerosRole role) throws OpenemsException {
 		this.store.addRole(actor, userId, edgeId, role);
+		this.changed();
 	}
 
 	@Override
@@ -239,6 +266,7 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 		this.store.removeRole(actor, userId, edgeId, role);
 		// OpenEMS checks the role only when a subscription starts, and then keeps sending
 		this.parts.restartUiConnection();
+		this.changed();
 	}
 
 	/*

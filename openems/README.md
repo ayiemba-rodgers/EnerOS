@@ -19,6 +19,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.backend.directory` | Backend | Holds the sites, the Edge identity keys, and the role of each user on each site ([Detailed Design Document](../docs/detailed-design-document.md), Section 13) |
 | `io.eneros.backend.edgegate` | Backend | Checks the identity key of each Edge connection, and closes the connections of an Edge when its key is replaced or revoked ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.2) |
 | `io.eneros.backend.permissioncheck` | Backend | Checks each UI request against the role table before OpenEMS handles it ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 8.4) |
+| `io.eneros.backend.audit` | Backend | Records logins, refused actions, and changes to roles and credentials ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 18.4) |
 
 ### Settings of the Directory Module
 
@@ -62,6 +63,22 @@ The module stops any of these parts that runs without the setting, and writes a 
 
 The rules are in `Policy.java`. A request without a rule is refused, so each EnerOS feature that adds a UI request adds its rule there.
 
+### Settings of the Audit Store
+
+| Settings file | Setting |
+|---|---|
+| `EnerOS.Audit` | Must exist. Without it, no user can connect. `keycloakUrl` is the `https://` address of Keycloak, without the realm. `clientSecret` is the secret of the Keycloak client `eneros-audit`. `path` sets the folder. The default is `eneros/audit` in the OpenEMS data folder. `retentionMonths` is 24 by default. |
+
+The folder holds one file for each month, and `position.json`, which shows how far Keycloak and the directory were copied. Back up all of them together. To check that no record was changed or deleted:
+
+```bash
+openems/verify-audit.sh <Backend jar> <audit folder> [reference value]
+```
+
+It also works on a backup. Store the reference value that it prints outside the Backend host, and give it in the next check. Without one, a change at the very end cannot be found. The Backend log also shows the reference value once a day.
+
+A line with `ALARM` in the Backend log shows that logins cannot be read from Keycloak, that records cannot be written, or that another program changed a file. Keycloak keeps its events for 90 days, so they are copied later if it cannot be reached for a while.
+
 ## Why the Start Order Differs
 
 `Ess.Power` shares out power between batteries. With the supplied order, it can block with a battery cluster on a cold start. The Edge then looks healthy, but the batteries stay at 0 W. Starting `Ess.Power` first avoids this. The test results are in [issue #74](https://github.com/ayiemba-rodgers/EnerOS/issues/74).
@@ -90,7 +107,7 @@ Users log in on Keycloak's own page ([Security and Access Control Plan](../docs/
 
 1. Copy [`keycloak/eneros-realm.json`](../keycloak/eneros-realm.json) into the `data/import` folder of Keycloak.
 2. Set `ENEROS_UI_URL` to the address of the UI, for example `https://eneros.example.com`, and start Keycloak once with `--import-realm`. The file holds no secret.
-3. In the Keycloak admin console, copy the secret of the client `eneros` to the Backend settings below, and create the users. Users have no way to reset a password themselves until an e-mail server is set up.
+3. In the Keycloak admin console, copy the secret of the client `eneros` to the Backend settings below, and that of `eneros-audit` to the settings of the audit store. Create the users. Users have no way to reset a password themselves until an e-mail server is set up.
 
 | Settings file on Backend | Setting |
 |---|---|

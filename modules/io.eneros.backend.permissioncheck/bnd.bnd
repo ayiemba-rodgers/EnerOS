@@ -5,6 +5,7 @@ Bundle-Version: 1.0.0.${tstamp}
 
 -buildpath: \
 	${buildpath},\
+	io.eneros.backend.audit,\
 	io.eneros.backend.directory,\
 	io.openems.backend.common,\
 	io.openems.common,\

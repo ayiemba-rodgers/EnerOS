@@ -58,6 +58,22 @@ final class Gate implements AutoCloseable {
 	private final Function<String, Optional<String>> edgeIdForKey;
 	private final Function<String, Optional<String>> listenerKey;
 	private final ServerSocket server;
+	private final Observer observer;
+
+	/** Is told about each connection. */
+	interface Observer {
+		/**
+		 * Is told about a connection.
+		 *
+		 * @param edgeId the Edge-ID, or null if the key is not valid
+		 * @param what   what happened
+		 */
+		void onConnection(String edgeId, What what);
+	}
+
+	enum What {
+		CONNECT, DISCONNECT, REFUSE
+	}
 
 	/**
 	 * Opens the port. Connections wait until {@link #start()}.
@@ -66,16 +82,18 @@ final class Gate implements AutoCloseable {
 	 * @param listener     the address of the Edge listener
 	 * @param edgeIdForKey gets the Edge-ID for a valid identity key
 	 * @param listenerKey  gets the internal key for an Edge-ID
+	 * @param observer     is told about each connection
 	 * @throws IOException if the port cannot be opened
 	 */
 	Gate(int port, URI listener, Function<String, Optional<String>> edgeIdForKey,
-			Function<String, Optional<String>> listenerKey) throws IOException {
+			Function<String, Optional<String>> listenerKey, Observer observer) throws IOException {
 		if (!"ws".equals(listener.getScheme()) || listener.getHost() == null || listener.getPort() < 0) {
 			throw new IllegalArgumentException("The address of the Edge listener must be ws://<host>:<port>");
 		}
 		this.listener = listener;
 		this.edgeIdForKey = edgeIdForKey;
 		this.listenerKey = listenerKey;
+		this.observer = observer;
 		this.server = new ServerSocket();
 		try {
 			this.server.setReuseAddress(true);
@@ -137,6 +155,7 @@ final class Gate implements AutoCloseable {
 			if (connection == null) {
 				this.log.warn("Refused an Edge connection without a valid key");
 				answer(edge, "401 Unauthorized");
+				this.observer.onConnection(null, What.REFUSE);
 				return;
 			}
 			try {
@@ -184,6 +203,7 @@ final class Gate implements AutoCloseable {
 		c.listener.setTcpNoDelay(true);
 		c.listener.getOutputStream().write(header.withKey(key));
 		this.log.info("[{}] is connected", c.edgeId);
+		this.observer.onConnection(c.edgeId, What.CONNECT);
 		final var back = Thread.ofVirtual().name("EnerOS.EdgeGate-Listener")
 				.start(() -> copy(c, c.listener, c.edge));
 		copy(c, c.edge, c.listener);
@@ -193,6 +213,7 @@ final class Gate implements AutoCloseable {
 			Thread.currentThread().interrupt();
 		}
 		this.log.info("[{}] is disconnected", c.edgeId);
+		this.observer.onConnection(c.edgeId, What.DISCONNECT);
 	}
 
 	/** Copies until one side is closed, then closes both. */

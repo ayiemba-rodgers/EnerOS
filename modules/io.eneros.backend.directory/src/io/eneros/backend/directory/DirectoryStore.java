@@ -31,6 +31,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import io.eneros.backend.directory.api.Directory.Access;
+import io.eneros.backend.directory.api.Directory.Change;
 import io.eneros.backend.directory.api.EnerosRole;
 import io.eneros.backend.directory.api.Site;
 import io.openems.common.exceptions.OpenemsException;
@@ -313,6 +314,37 @@ final class DirectoryStore {
 			}
 		}
 		return result;
+	}
+
+	/** Gets the recorded changes after a revision. A line that cannot be read is left out. */
+	List<Change> getChanges(long afterRevision) throws OpenemsException {
+		if (this.state.revision <= afterRevision || !java.nio.file.Files.exists(this.record)) {
+			return List.of();
+		}
+		final var result = new java.util.ArrayList<Change>();
+		try {
+			for (var line : java.nio.file.Files.readAllLines(this.record)) {
+				final var change = parseChange(line);
+				if (change != null && change.revision() > afterRevision) {
+					result.add(change);
+				}
+			}
+		} catch (IOException e) {
+			throw new OpenemsException("The change record cannot be read");
+		}
+		return result;
+	}
+
+	private static Change parseChange(String line) {
+		try {
+			final var o = JsonParser.parseString(line).getAsJsonObject();
+			return new Change(o.get("revision").getAsLong(), Instant.parse(o.get("time").getAsString()),
+					o.get("actor").getAsString(), o.get("action").getAsString(), o.get("edge").getAsString(),
+					o.has("user") ? o.get("user").getAsString() : null,
+					o.has("role") ? o.get("role").getAsString() : null);
+		} catch (RuntimeException e) {
+			return null; // a power cut stopped this line, and it was written again
+		}
 	}
 
 	private static String toJson(State state) {

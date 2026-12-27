@@ -11,6 +11,12 @@ import org.osgi.service.component.runtime.ServiceComponentRuntime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.google.gson.JsonObject;
+
+import io.eneros.backend.audit.api.AuditEvent;
+import io.eneros.backend.audit.api.AuditEvent.Result;
+import io.eneros.backend.audit.api.AuditEvent.Type;
+import io.eneros.backend.audit.api.AuditLog;
 import io.eneros.backend.directory.api.Directory;
 import io.openems.backend.common.jsonrpc.JsonRpcRequestHandler;
 import io.openems.backend.common.metadata.User;
@@ -27,7 +33,7 @@ import io.openems.common.jsonrpc.response.EdgeRpcResponse;
  * request handler. See the Security and Access Control Plan, section 8.4.
  *
  * <p>
- * It stops with the directory. The UI connection is bound to this module, so it
+ * It stops with the directory or the audit store. The UI connection is bound to this module, so it
  * then closes.
  */
 @Component(//
@@ -42,19 +48,21 @@ public final class PermissionCheck implements JsonRpcRequestHandler {
 	static final String MARKER = "eneros.permissioncheck";
 
 	private final Logger log = LoggerFactory.getLogger(PermissionCheck.class);
+	private final AuditLog audit;
 	private final Directory directory;
 	private final JsonRpcRequestHandler openems;
 	private final BindingCheck bindingCheck;
 
 	@Activate
-	public PermissionCheck(BundleContext context, @Reference Directory directory,
+	public PermissionCheck(BundleContext context, @Reference AuditLog audit, @Reference Directory directory,
 			@Reference(target = "(!(" + MARKER + "=true))") JsonRpcRequestHandler openems,
 			@Reference ServiceComponentRuntime runtime) {
-		this(directory, openems, new BindingCheck(context, runtime));
+		this(audit, directory, openems, new BindingCheck(context, runtime));
 		this.log.info("The permission check is active");
 	}
 
-	PermissionCheck(Directory directory, JsonRpcRequestHandler openems, BindingCheck bindingCheck) {
+	PermissionCheck(AuditLog audit, Directory directory, JsonRpcRequestHandler openems, BindingCheck bindingCheck) {
+		this.audit = audit;
 		this.directory = directory;
 		this.openems = openems;
 		this.bindingCheck = bindingCheck;
@@ -74,7 +82,7 @@ public final class PermissionCheck implements JsonRpcRequestHandler {
 		}
 		if (!EdgeRpcRequest.METHOD.equals(request.getMethod())) {
 			// The UI does not use the other requests of the OpenEMS handler
-			throw this.refuse(user, "-", new Request(null, request.getMethod()), Policy.Decision.NO_RULE);
+			throw this.refuse(user, null, new Request(null, request.getMethod()), Policy.Decision.NO_RULE);
 		}
 		final var edgeRpc = EdgeRpcRequest.from(request);
 		final var edgeId = edgeRpc.getEdgeId();
@@ -83,33 +91,69 @@ public final class PermissionCheck implements JsonRpcRequestHandler {
 		if (decision != Policy.Decision.ALLOWED) {
 			throw this.refuse(user, edgeId, asked, decision);
 		}
-		if (!Policy.isView(asked)) {
-			this.log.info("Allowed: user [{}] on [{}]: {}", user.getUserId(), edgeId, asked);
-		}
 		if (DirectoryRequests.contains(asked)) {
 			final var payload = edgeRpc.getPayload();
-			final var result = DirectoryRequests.handle(this.directory, user.getUserId(), edgeId, payload.getMethod(),
-					payload.getParams());
+			final var result = this.changeDirectory(user, edgeId, asked, () -> DirectoryRequests
+					.handle(this.directory, user.getUserId(), edgeId, payload.getMethod(), payload.getParams()));
 			return CompletableFuture.completedFuture(new EdgeRpcResponse(edgeRpc.getId(),
 					new GenericJsonrpcResponseSuccess(payload.getId(), result)));
 		}
-		return this.openems.handleRequest(context, user, request);
+		if (Policy.isRead(asked)) {
+			return this.openems.handleRequest(context, user, request);
+		}
+		return this.passChangeOn(context, user, request, edgeId, asked);
+	}
+
+	/** Records a change before it is passed on, and its outcome afterwards. */
+	private CompletableFuture<? extends JsonrpcResponseSuccess> passChangeOn(String context, User user,
+			JsonrpcRequest request, String edgeId, Request asked) throws OpenemsNamedException {
+		this.audit.record(event(user, edgeId, asked, Result.STARTED, null));
+		this.log.info("Allowed: user [{}] on [{}]: {}", user.getUserId(), edgeId, asked);
+		try {
+			return this.openems.handleRequest(context, user, request).whenComplete((_, error) -> this.audit
+					.recordRepeated(event(user, edgeId, asked, error == null ? Result.SUCCEEDED : Result.FAILED, null)));
+		} catch (OpenemsNamedException | RuntimeException e) {
+			this.audit.recordRepeated(event(user, edgeId, asked, Result.FAILED, null));
+			throw e;
+		}
+	}
+
+	private interface DirectoryChange {
+		JsonObject run() throws OpenemsNamedException;
+	}
+
+	/** The directory records each change itself, so only a failure is recorded here. */
+	private JsonObject changeDirectory(User user, String edgeId, Request asked, DirectoryChange change)
+			throws OpenemsNamedException {
+		try {
+			return change.run();
+		} catch (OpenemsNamedException | RuntimeException e) {
+			this.audit.recordRepeated(event(user, edgeId, asked, Result.FAILED, null));
+			throw e;
+		}
+	}
+
+	private static AuditEvent event(User user, String edgeId, Request asked, Result result, String detail) {
+		return new AuditEvent(Type.REQUEST, user.getUserId(), edgeId,
+				asked.componentId() == null ? null : Request.clean(asked.componentId()), Request.clean(asked.method()),
+				null, result, detail);
 	}
 
 	/** Roles are given per site, so a Platform Administrator of any site may add one. */
 	private CompletableFuture<JsonrpcResponseSuccess> addSite(User user, JsonrpcRequest request)
 			throws OpenemsNamedException {
 		if (!this.directory.isPlatformAdministrator(user.getUserId())) {
-			throw this.refuse(user, "-", new Request(null, request.getMethod()), Policy.Decision.ROLE_NOT_ALLOWED);
+			throw this.refuse(user, null, new Request(null, request.getMethod()), Policy.Decision.ROLE_NOT_ALLOWED);
 		}
-		this.log.info("Allowed: user [{}]: {}", user.getUserId(), request.getMethod());
 		return CompletableFuture.completedFuture(new GenericJsonrpcResponseSuccess(request.getId(),
-				DirectoryRequests.addSite(this.directory, user.getUserId(), request.getParams())));
+				this.changeDirectory(user, null, new Request(null, request.getMethod()), () -> DirectoryRequests
+						.addSite(this.directory, user.getUserId(), request.getParams()))));
 	}
 
 	private OpenemsNamedException refuse(User user, String edgeId, Request request, Policy.Decision decision) {
-		this.log.warn("Refused: user [{}] on [{}]: {} ({})", user.getUserId(), Request.clean(edgeId), request,
-				decision);
+		final var site = edgeId == null ? null : Request.clean(edgeId);
+		this.log.warn("Refused: user [{}] on [{}]: {} ({})", user.getUserId(), site, request, decision);
+		this.audit.recordRepeated(event(user, site, request, Result.REFUSED, decision.name()));
 		return OpenemsError.GENERIC.exception(switch (decision) {
 		case NO_ROLE -> "You have no role on this site";
 		case ROLE_NOT_ALLOWED -> "Your role does not allow this action";

@@ -1,0 +1,12 @@
+Bundle-Name: EnerOS Backend Audit Store
+Bundle-Vendor: Ayiemba Rodgers
+Bundle-License: https://opensource.org/licenses/EPL-2.0
+Bundle-Version: 1.0.0.${tstamp}
+
+-buildpath: \
+	${buildpath},\
+	io.eneros.backend.directory,\
+	io.openems.common,\
+
+-testpath: \
+	${testpath}
