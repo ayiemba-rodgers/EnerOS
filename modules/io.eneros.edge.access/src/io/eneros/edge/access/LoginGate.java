@@ -13,6 +13,7 @@ import com.google.gson.JsonObject;
 import io.openems.common.exceptions.OpenemsError;
 import io.openems.common.exceptions.OpenemsError.OpenemsNamedException;
 import io.openems.common.jsonrpc.base.GenericJsonrpcResponseSuccess;
+import io.openems.common.jsonrpc.base.JsonrpcNotification;
 import io.openems.common.jsonrpc.base.JsonrpcRequest;
 import io.openems.common.jsonrpc.base.JsonrpcResponse;
 import io.openems.common.jsonrpc.base.JsonrpcResponseError;
@@ -67,6 +68,11 @@ final class LoginGate implements JsonApi {
 		@Override
 		public void close() {
 			this.data.getWebsocket().closeConnection(CloseFrame.ABNORMAL_CLOSE, "The login has ended");
+		}
+
+		@Override
+		public void send(JsonrpcNotification message) {
+			this.data.send(message);
 		}
 	}
 

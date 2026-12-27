@@ -10,6 +10,8 @@ import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
 
+import io.openems.common.jsonrpc.base.JsonrpcNotification;
+
 class SessionsTest {
 
 	private static final class Tab implements Sessions.Connection {
@@ -23,6 +25,11 @@ class SessionsTest {
 		@Override
 		public void close() {
 			this.isOpen = false;
+		}
+
+		@Override
+		public void send(JsonrpcNotification message) {
+			// not used here
 		}
 	}
 
