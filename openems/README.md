@@ -17,6 +17,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | Module | Program | Purpose |
 |---|---|---|
 | `io.eneros.backend.directory` | Backend | Holds the sites, the Edge identity keys, and the role of each user on each site ([Detailed Design Document](../docs/detailed-design-document.md), Section 13) |
+| `io.eneros.backend.edgegate` | Backend | Checks the identity key of each Edge connection, and closes the connections of an Edge when its key is replaced or revoked ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.2) |
 
 ### Settings of the Directory Module
 
@@ -28,6 +29,14 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 No other user directory (`Metadata.*`) may have a settings file. The module stops any other directory that starts.
 
 The folder holds `directory.json` and `changes.jsonl`, the record of every change. Back up both together. If `directory.json` cannot be read, no user and no Edge can connect.
+
+### Settings of the Edge Gate
+
+| Settings file | Setting |
+|---|---|
+| `EnerOS.EdgeGate` | Must exist, and can be empty. `port` is the port for Edge connections. The default is 8087, and it is open on the Backend host only. |
+
+The TLS proxy passes Edge connections to this port, not to the Edge listener. The gate takes the address of the listener from `listenerUri` of the directory module, which must start with `ws://`. Without its settings file, or if the port is in use, no Edge can connect.
 
 ## Why the Start Order Differs
 
