@@ -4,7 +4,7 @@ These files set which modules run in each EnerOS program and in which order they
 
 | File | Program | Difference from OpenEMS 2026.12.0 |
 |---|---|---|
-| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19 |
+| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS module below is added, at level 16 |
 | `EnerosBackend.bndrun` | Backend | The EnerOS modules below are added |
 | `EnerosBackendEdge.bndrun` | Edge listener | None |
 
@@ -21,6 +21,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.backend.permissioncheck` | Backend | Checks each UI request against the role table before OpenEMS handles it ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 8.4) |
 | `io.eneros.backend.login` | Backend | Logs users in on Keycloak's own page, and ends their sessions ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.1) |
 | `io.eneros.backend.audit` | Backend | Records logins, refused actions, and changes to roles and credentials ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 18.4) |
+| `io.eneros.edge.access` | Edge | Protects the local login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.5) |
 
 ### Settings of the Directory Module
 
@@ -80,11 +81,22 @@ It also works on a backup. Store the reference value that it prints outside the 
 
 A line with `ALARM` in the Backend log shows that logins cannot be read from Keycloak, that records cannot be written, or that another program changed a file. Keycloak keeps its events for 90 days, so they are copied later if it cannot be reached for a while.
 
+### Edge Access Module
+
+The module has no settings. The Edge log shows `The local login and the secrets of the configuration are protected` at the start. It must have start level 16 in the list. If it starts later, OpenEMS modules can already use the unprotected services.
+
+- **Locked login:** the Edge log shows a line with `wrong passwords` and the length of the lock. The local UI shows only that the login failed. A restart of Edge ends the lock.
+- **Replaced password:** restart Edge after a local password is replaced. Open sessions otherwise continue for up to 12 hours.
+- **Empty page:** when a session ends while the local UI is open, the page can stay empty. Reload it to log in again.
+- **Rules for secrets:** they are in `Secrets.java`, and in `ConfigSecrets.java` of the directory module. Change both together.
+
 ### Log Format
 
 The audit module changes the pattern in the log settings (`org.ops4j.pax.logging`), so that text from a user cannot start a new line and no login token is shown. If the log settings name a file of their own (`org.ops4j.pax.logging.log4j2.config.file`), the module cannot change them and writes a warning.
 
 ## Why the Start Order Differs
+
+The Edge access module must start before the OpenEMS modules, as described above.
 
 `Ess.Power` shares out power between batteries. With the supplied order, it can block with a battery cluster on a cold start. The Edge then looks healthy, but the batteries stay at 0 W. Starting `Ess.Power` first avoids this. The test results are in [issue #74](https://github.com/ayiemba-rodgers/EnerOS/issues/74).
 
@@ -140,7 +152,7 @@ A module can be tested on the released OpenEMS programs, without building OpenEM
 1. Download the Edge and Backend programs of the pinned release from the OpenEMS releases page. The Edge listener is not included, so compile it from the pinned source if the test needs it.
 2. Compile the module with `javac` and Java 25, against the jars inside the program.
 3. Package the module with the OSGi packaging tool (bnd). On Ubuntu, `apt install bnd` provides it. If it is not available, write the component descriptors by hand.
-4. Load the module by starting the program with `-Dfelix.fileinstall.dir=<module folder>`.
+4. Load the module by starting the program with `-Dfelix.fileinstall.dir=<module folder>`. The Edge access module needs its start level, so add it to `launch.bundles` and `launch.runbundles.attrs` in `launcher.properties`, in a copy of the program jar. Each entry needs the exact version of the module, or its start level is ignored.
 5. If the test needs Backend, wait until the Edge log shows `ctrlBackend0[Connected`.
 
 ### If a Module or Its Settings Do Not Load

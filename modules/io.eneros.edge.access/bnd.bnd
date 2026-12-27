@@ -1,0 +1,14 @@
+Bundle-Name: EnerOS Edge Access
+Bundle-Vendor: Ayiemba Rodgers
+Bundle-License: https://opensource.org/licenses/EPL-2.0
+Bundle-Version: 1.0.0.${tstamp}
+Bundle-Activator: io.eneros.edge.access.Activator
+
+-buildpath: \
+	${buildpath},\
+	io.openems.common,\
+	io.openems.edge.common,\
+	io.openems.wrapper.Java-WebSocket,\
+
+-testpath: \
+	${testpath}
