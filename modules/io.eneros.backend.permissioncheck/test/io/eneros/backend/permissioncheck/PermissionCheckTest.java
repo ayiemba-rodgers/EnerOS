@@ -228,9 +228,9 @@ class PermissionCheckTest {
 	@Test
 	void findsAMissingBinding() {
 		final var name = "jsonRpcRequestHandler";
-		assertTrue(BindingCheck.isBound(Map.of(name + ".target", "(eneros.permissioncheck=true)"), name));
-		assertFalse(BindingCheck.isBound(Map.of(), name));
-		assertFalse(BindingCheck.isBound(Map.of(name + ".target", "(eneros.permissioncheck=*)"), name));
-		assertFalse(BindingCheck.isBound(Map.of(name + ".target", ""), name));
+		assertTrue(BindingCheck.isBound(Map.of(name + ".target", "(eneros.permissioncheck=true)"), name, BindingCheck.TARGET));
+		assertFalse(BindingCheck.isBound(Map.of(), name, BindingCheck.TARGET));
+		assertFalse(BindingCheck.isBound(Map.of(name + ".target", "(eneros.permissioncheck=*)"), name, BindingCheck.TARGET));
+		assertFalse(BindingCheck.isBound(Map.of(name + ".target", ""), name, BindingCheck.TARGET));
 	}
 }
