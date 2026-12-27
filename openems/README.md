@@ -76,6 +76,29 @@ openems/build.sh <OpenEMS source folder>
 
 The build also runs the unit tests of the EnerOS modules. The programs are written to `build/eneros` in the OpenEMS source folder.
 
+### Build the UI
+
+```bash
+openems/build-ui.sh <OpenEMS source folder>
+```
+
+This builds the unchanged OpenEMS UI for Backend, adds the EnerOS scripts from the [`ui`](../ui) folder, and writes the result to `build/eneros/ui`. It needs Node.js 22. A web server delivers this folder, and answers every unknown path with `index.html`.
+
+## Login
+
+Users log in on Keycloak's own page ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.1). Tested with Keycloak 26.8.4.
+
+1. Copy [`keycloak/eneros-realm.json`](../keycloak/eneros-realm.json) into the `data/import` folder of Keycloak.
+2. Set `ENEROS_UI_URL` to the address of the UI, for example `https://eneros.example.com`, and start Keycloak once with `--import-realm`. The file holds no secret.
+3. In the Keycloak admin console, copy the secret of the client `eneros` to the Backend settings below, and create the users. Users have no way to reset a password themselves until an e-mail server is set up.
+
+| Settings file on Backend | Setting |
+|---|---|
+| `Authentication.OAuth` | `realm` is `eneros`. `baseKeycloakUrl` is the `https://` address of Keycloak, and `issuerUrl`, `loginUrl`, `tokenUrl`, and `certsUrl` are its addresses for this realm. |
+| `Authentication.OAuth.ClientConfig` | `oem` is `openems`, the name that the UI sends. `clientId` is `eneros`. `redirectUri` is the address of the UI with `/oauthcallback`. `serviceAccount` stays off. |
+
+The ID of a user, which the directory and `first-administrator.sh` need, is on the page of the user in the Keycloak admin console.
+
 ## Test
 
 ```bash
@@ -121,4 +144,4 @@ Compare each list with the new OpenEMS list, carry over the changes, update the 
 
 ## Licence
 
-The files in this folder and the EnerOS modules for Edge and Backend are licensed under [EPL-2.0](../LICENSE-EPL-2.0). The lists are based on OpenEMS files, which remain under the copyright of their owners.
+The files in this folder, the Keycloak realm file, and the EnerOS modules for Edge and Backend are licensed under [EPL-2.0](../LICENSE-EPL-2.0). The scripts in the `ui` folder are licensed under [AGPL-3.0](../LICENSE-AGPL-3.0), like the OpenEMS UI that they are delivered with. Their code stays out of the Edge and Backend modules. The lists are based on OpenEMS files, which remain under the copyright of their owners.
