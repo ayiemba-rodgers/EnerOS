@@ -12,6 +12,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 import org.osgi.framework.BundleContext;
@@ -35,6 +37,7 @@ import org.slf4j.LoggerFactory;
 import com.google.gson.JsonObject;
 
 import io.eneros.backend.directory.api.Directory;
+import io.eneros.backend.directory.api.EdgeAccess;
 import io.eneros.backend.directory.api.EnerosRole;
 import io.eneros.backend.directory.api.Site;
 import io.openems.backend.common.alerting.OfflineEdgeAlertingSetting;
@@ -61,8 +64,8 @@ import io.openems.common.session.Language;
 import io.openems.common.session.Role;
 
 /**
- * The EnerOS directory: provides {@link Directory} to EnerOS modules and
- * {@link Metadata} to OpenEMS. See the Security and Access Control Plan,
+ * The EnerOS directory: provides {@link Directory} to EnerOS modules,
+ * {@link EdgeAccess} to the Edge gate, and {@link Metadata} to OpenEMS. See the Security and Access Control Plan,
  * sections 7.4 and 8.4.
  *
  * <p>
@@ -74,7 +77,7 @@ import io.openems.common.session.Role;
 		name = "EnerOS.Directory", //
 		configurationPolicy = ConfigurationPolicy.REQUIRE, //
 		immediate = true, //
-		service = { Metadata.class, Directory.class, EventHandler.class }, //
+		service = { Metadata.class, Directory.class, EdgeAccess.class, EventHandler.class }, //
 		property = { //
 				DirectoryImpl.MARKER + "=true", //
 				"service.ranking:Integer=1000" //
@@ -82,7 +85,7 @@ import io.openems.common.session.Role;
 @EventTopics({ //
 		Edge.Events.ON_SET_CONFIG //
 })
-public final class DirectoryImpl extends AbstractMetadata implements Metadata, Directory, EventHandler {
+public final class DirectoryImpl extends AbstractMetadata implements Metadata, Directory, EdgeAccess, EventHandler {
 
 	/** OpenEMS parts are bound to this module by {@code metadata.target=(eneros.directory=true)}. */
 	static final String MARKER = "eneros.directory";
@@ -95,11 +98,13 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 	private final Map<String, String> internalKeys = new ConcurrentHashMap<>();
 	/** User-ID to language, until the next start. */
 	private final Map<String, Language> languages = new ConcurrentHashMap<>();
+	private final List<Consumer<String>> keyCallbacks = new CopyOnWriteArrayList<>();
 
 	private final BundleContext context;
 	private final EventAdmin eventAdmin;
 	private final OpenemsParts parts;
 	private final DirectoryStore store;
+	private final URI listenerUri;
 	private final ListenerLink link;
 
 	@Activate
@@ -117,7 +122,8 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 		}
 		this.parts = new OpenemsParts(runtime);
 		this.store.getSites().forEach(this::addEdge);
-		this.link = new ListenerLink(URI.create(config.listenerUri()), this.internalKey(ListenerLink.ID),
+		this.listenerUri = URI.create(config.listenerUri());
+		this.link = new ListenerLink(this.listenerUri, this.internalKey(ListenerLink.ID),
 				this::generateUpdateMetadataCacheNotification, this::sendToListener);
 		this.log.info("Directory with {} site(s) in {}", this.edges.size(), folder);
 		this.setInitialized();
@@ -201,12 +207,15 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 
 	@Override
 	public String issueKey(String actor, String edgeId) throws OpenemsException {
-		return this.store.issueKey(actor, edgeId);
+		final var key = this.store.issueKey(actor, edgeId);
+		this.keyChanged(edgeId);
+		return key;
 	}
 
 	@Override
 	public void revokeKey(String actor, String edgeId) throws OpenemsException {
 		this.store.revokeKey(actor, edgeId);
+		this.keyChanged(edgeId);
 	}
 
 	@Override
@@ -219,6 +228,38 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 		this.store.removeRole(actor, userId, edgeId, role);
 		// OpenEMS checks the role only when a subscription starts, and then keeps sending
 		this.parts.restartUiConnection();
+	}
+
+	/*
+	 * EdgeAccess
+	 */
+
+	@Override
+	public URI getListenerUri() {
+		return this.listenerUri;
+	}
+
+	@Override
+	public Optional<String> getListenerKey(String edgeId) {
+		// Only for a registered Edge, so never for the link of this module
+		return this.getEdge(edgeId).map(edge -> this.internalKey(edge.getId()));
+	}
+
+	@Override
+	public Runnable onKeyChange(Consumer<String> callback) {
+		this.keyCallbacks.add(callback);
+		return () -> this.keyCallbacks.remove(callback);
+	}
+
+	private void keyChanged(String edgeId) {
+		for (var callback : this.keyCallbacks) {
+			try {
+				callback.accept(edgeId);
+			} catch (RuntimeException e) {
+				// The change is stored, so the caller must not see it as failed
+				this.log.error("The connections of [{}] may still be open: {}", edgeId, e.toString());
+			}
+		}
 	}
 
 	/*
