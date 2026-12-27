@@ -62,6 +62,7 @@ import io.openems.common.jsonrpc.request.GetEdgesRequest.PaginationOptions;
 import io.openems.common.jsonrpc.response.GetEdgesResponse.EdgeMetadata;
 import io.openems.common.session.Language;
 import io.openems.common.session.Role;
+import io.openems.common.types.EdgeConfig;
 
 /**
  * The EnerOS directory: provides {@link Directory} to EnerOS modules,
@@ -360,7 +361,10 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 	@Override
 	public void handleEvent(Event event) {
 		if (Edge.Events.ON_SET_CONFIG.equals(event.getTopic())) {
-			this.edgeHandler.setEdgeConfigFromEvent(new EventReader(event), (edge, oldConfig, newConfig) -> //
+			final var reader = new EventReader(event);
+			// OpenEMS sends this event before it passes the same object on to the UI
+			ConfigSecrets.hide((EdgeConfig) reader.getProperty(Edge.Events.OnSetConfig.CONFIG));
+			this.edgeHandler.setEdgeConfigFromEvent(reader, (edge, oldConfig, newConfig) -> //
 			EventBuilder.from(this.eventAdmin, Edge.Events.ON_UPDATE_CONFIG) //
 					.addArg(Edge.Events.OnUpdateConfig.EDGE_ID, edge.getId()) //
 					.addArg(Edge.Events.OnUpdateConfig.OLD_CONFIG, oldConfig) //

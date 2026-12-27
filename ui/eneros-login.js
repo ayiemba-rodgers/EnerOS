@@ -10,14 +10,20 @@
   const CALLBACK = "oauthcallback";
   const OEM = "openems"; // The name that the OpenEMS UI sends with each login request
   const TIMEOUT = 10000;
+  const LOGIN_ENDED = 4001; // Backend closes the connection with this code
   const NativeWebSocket = window.WebSocket;
 
-  // --- The address of Backend is the one that the UI itself uses --------------
+  // --- The connection of the UI: remember its address, and notice the end of the login ---
   let backend = null;
   window.WebSocket = new Proxy(NativeWebSocket, {
     construct(target, args, newTarget) {
       backend = String(args[0]);
-      return Reflect.construct(target, args, newTarget === window.WebSocket ? target : newTarget);
+      const socket = Reflect.construct(target, args, newTarget === window.WebSocket ? target : newTarget);
+      // The OpenEMS UI would stay on its page and show old or no values
+      socket.addEventListener("close", (event) => {
+        if (event.code === LOGIN_ENDED) location.replace(document.baseURI);
+      });
+      return socket;
     },
   });
 

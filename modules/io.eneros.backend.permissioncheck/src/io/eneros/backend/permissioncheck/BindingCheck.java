@@ -21,14 +21,21 @@ import org.slf4j.LoggerFactory;
 import io.openems.backend.common.jsonrpc.JsonRpcRequestHandler;
 
 /**
- * Finds each part of Backend that uses the OpenEMS request handler and is not
- * bound to the permission check by its settings, and stops it. It looks at the
+ * Finds each part of Backend that uses the OpenEMS request handler or an OpenEMS
+ * login, and is not bound to the EnerOS modules by its settings, and stops it. It looks at the
  * start and after every change, so a setting that is lost later is found too.
  */
 final class BindingCheck implements AutoCloseable {
 
 	/** The setting that binds a part to the permission check. */
 	static final String TARGET = "(" + PermissionCheck.MARKER + "=true)";
+	private static final String LOGIN_TARGET = "(eneros.login=true)";
+
+	/** The services of OpenEMS that must come from an EnerOS module, and the setting for each. */
+	private static final Map<String, String> TARGETS = Map.of(//
+			JsonRpcRequestHandler.class.getName(), TARGET, //
+			"io.openems.backend.authentication.api.AuthUserAuthorizationCodeFlowService", LOGIN_TARGET, //
+			"io.openems.backend.authentication.api.AuthUserPasswordAuthenticationService", LOGIN_TARGET);
 
 	/** Any OpenEMS part that starts, and any other change, which is reported after some seconds. */
 	private static final String EVENTS = "(|(component.name=*)(service.changecount=*))";
@@ -85,24 +92,24 @@ final class BindingCheck implements AutoCloseable {
 				continue;
 			}
 			for (var reference : part.references) {
-				if (reference.interfaceName.equals(JsonRpcRequestHandler.class.getName())
-						&& this.runtime.getComponentConfigurationDTOs(part).stream()
-								.anyMatch(c -> !isBound(c.properties, reference.name))) {
-					this.stop(part, reference.name);
+				final var target = TARGETS.get(reference.interfaceName);
+				if (target != null && this.runtime.getComponentConfigurationDTOs(part).stream()
+						.anyMatch(c -> !isBound(c.properties, reference.name, target))) {
+					this.stop(part, reference.name, target);
 				}
 			}
 		}
 	}
 
-	static boolean isBound(Map<String, Object> settings, String reference) {
-		return TARGET.equals(settings.get(reference + ".target"));
+	static boolean isBound(Map<String, Object> settings, String reference, String target) {
+		return target.equals(settings.get(reference + ".target"));
 	}
 
-	private void stop(ComponentDescriptionDTO part, String reference) {
-		if (this.reported.add(part.name)) {
-			this.log.error("ALARM: [{}] is not bound to the permission check, so requests could bypass it. "
+	private void stop(ComponentDescriptionDTO part, String reference, String target) {
+		if (this.reported.add(part.name + " " + reference)) {
+			this.log.error("ALARM: [{}] is not bound to the EnerOS modules, so requests or logins could bypass them. "
 					+ "It is stopped. Set {}.target={} in its settings and restart Backend.", part.name, reference,
-					TARGET);
+					target);
 		}
 		try {
 			this.runtime.disableComponent(part).getValue();

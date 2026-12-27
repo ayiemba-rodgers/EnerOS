@@ -58,6 +58,7 @@
 	bnd.identity;id='io.eneros.backend.audit',\
 	bnd.identity;id='io.eneros.backend.directory',\
 	bnd.identity;id='io.eneros.backend.edgegate',\
+	bnd.identity;id='io.eneros.backend.login',\
 	bnd.identity;id='io.eneros.backend.permissioncheck',\
 	bnd.identity;id='io.openems.backend.alerting',\
 	bnd.identity;id='io.openems.backend.application',\
@@ -98,6 +99,7 @@
 	io.eneros.backend.audit;version=snapshot,\
 	io.eneros.backend.directory;version=snapshot,\
 	io.eneros.backend.edgegate;version=snapshot,\
+	io.eneros.backend.login;version=snapshot,\
 	io.eneros.backend.permissioncheck;version=snapshot,\
 	io.openems.backend.alerting;version=snapshot,\
 	io.openems.backend.application;version=snapshot;startlevel=17,\

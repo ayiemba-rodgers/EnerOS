@@ -19,6 +19,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.backend.directory` | Backend | Holds the sites, the Edge identity keys, and the role of each user on each site ([Detailed Design Document](../docs/detailed-design-document.md), Section 13) |
 | `io.eneros.backend.edgegate` | Backend | Checks the identity key of each Edge connection, and closes the connections of an Edge when its key is replaced or revoked ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.2) |
 | `io.eneros.backend.permissioncheck` | Backend | Checks each UI request against the role table before OpenEMS handles it ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 8.4) |
+| `io.eneros.backend.login` | Backend | Logs users in on Keycloak's own page, and ends their sessions ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.1) |
 | `io.eneros.backend.audit` | Backend | Records logins, refused actions, and changes to roles and credentials ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 18.4) |
 
 ### Settings of the Directory Module
@@ -56,10 +57,10 @@ The module has no settings file. It is used only where this setting is present:
 
 | Settings file | Setting |
 |---|---|
-| `Ui.Websocket` | `jsonRpcRequestHandler.target` must be `(eneros.permissioncheck=true)`. |
-| `Backend2Backend.Rest` and `Backend2Backend.Websocket` | Must not exist. If one is ever used, it needs the same setting. |
+| `Ui.Websocket` | `jsonRpcRequestHandler.target` must be `(eneros.permissioncheck=true)`. `userAuthenticationService.target` and `userAuthPasswordService.target` must be `(eneros.login=true)`. |
+| `Backend2Backend.Rest` and `Backend2Backend.Websocket` | Must not exist. If one is ever used, it needs the same settings. |
 
-The module stops any of these parts that runs without the setting, and writes a line with `ALARM` to the Backend log. After the setting is corrected, restart Backend. If the module is missing or stopped, no user can connect.
+The module stops any of these parts that runs without these settings, and writes a line with `ALARM` to the Backend log. After the settings are corrected, restart Backend. If the module is missing or stopped, no user can connect.
 
 The rules are in `Policy.java`. A request without a rule is refused, so each EnerOS feature that adds a UI request adds its rule there.
 
@@ -78,6 +79,10 @@ openems/verify-audit.sh <Backend jar> <audit folder> [reference value]
 It also works on a backup. Store the reference value that it prints outside the Backend host, and give it in the next check. Without one, a change at the very end cannot be found. The Backend log also shows the reference value once a day.
 
 A line with `ALARM` in the Backend log shows that logins cannot be read from Keycloak, that records cannot be written, or that another program changed a file. Keycloak keeps its events for 90 days, so they are copied later if it cannot be reached for a while.
+
+### Log Format
+
+The audit module changes the pattern in the log settings (`org.ops4j.pax.logging`), so that text from a user cannot start a new line and no login token is shown. If the log settings name a file of their own (`org.ops4j.pax.logging.log4j2.config.file`), the module cannot change them and writes a warning.
 
 ## Why the Start Order Differs
 
@@ -111,8 +116,12 @@ Users log in on Keycloak's own page ([Security and Access Control Plan](../docs/
 
 | Settings file on Backend | Setting |
 |---|---|
-| `Authentication.OAuth` | `realm` is `eneros`. `baseKeycloakUrl` is the `https://` address of Keycloak, and `issuerUrl`, `loginUrl`, `tokenUrl`, and `certsUrl` are its addresses for this realm. |
-| `Authentication.OAuth.ClientConfig` | `oem` is `openems`, the name that the UI sends. `clientId` is `eneros`. `redirectUri` is the address of the UI with `/oauthcallback`. `serviceAccount` stays off. |
+| `EnerOS.Login` | Must exist. Without it, no user can log in. `keycloakUrl` is the `https://` address of Keycloak, without the realm. `uiUrl` is the `https://` address of the UI. `clientSecret` is the secret of the Keycloak client `eneros`. `realm` and `clientId` are `eneros` by default. |
+| `Ui.Websocket` | See the settings of the permission check above. |
+
+`Authentication.OAuth` and `Authentication.OAuth.ClientConfig` of OpenEMS are not used. Remove their settings files.
+
+A session ends at logout, and at the latest after 12 hours. Backend asks Keycloak every 5 minutes whether a login is still valid, and closes the connection if it is not. These times are in the Keycloak realm. To end the sessions of a user, disable the user or end the sessions in the Keycloak admin console.
 
 The ID of a user, which the directory and `first-administrator.sh` need, is on the page of the user in the Keycloak admin console.
 
