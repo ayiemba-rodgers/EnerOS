@@ -21,7 +21,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.backend.permissioncheck` | Backend | Checks each UI request against the role table before OpenEMS handles it ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 8.4) |
 | `io.eneros.backend.login` | Backend | Logs users in on Keycloak's own page, and ends their sessions ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.1) |
 | `io.eneros.backend.audit` | Backend | Records logins, refused actions, and changes to roles and credentials ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 18.4) |
-| `io.eneros.edge.access` | Edge | Protects the local login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.5) |
+| `io.eneros.edge.access` | Edge | Protects the local login, sends the configuration only to local connections with a login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.5) |
 
 ### Settings of the Directory Module
 

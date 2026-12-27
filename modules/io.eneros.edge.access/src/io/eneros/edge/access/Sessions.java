@@ -13,6 +13,8 @@ import java.util.function.LongSupplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.openems.common.jsonrpc.base.JsonrpcNotification;
+
 /** The sessions of the local UI. A session ends at the logout, and after 12 hours. */
 final class Sessions {
 
@@ -24,6 +26,8 @@ final class Sessions {
 		boolean isOpen();
 
 		void close();
+
+		void send(JsonrpcNotification message);
 	}
 
 	private static final class Session {
@@ -72,6 +76,12 @@ final class Sessions {
 	synchronized boolean isLoggedIn(Connection connection) {
 		return this.byToken.values().stream()
 				.anyMatch(s -> s.connections.contains(connection) && !this.hasEnded(s));
+	}
+
+	/** Returns the open connections of all sessions. */
+	synchronized List<Connection> loggedIn() {
+		return this.byToken.values().stream().filter(s -> !this.hasEnded(s)).flatMap(s -> s.connections.stream())
+				.filter(Connection::isOpen).toList();
 	}
 
 	/** Ends the session of a connection, on all its connections. */

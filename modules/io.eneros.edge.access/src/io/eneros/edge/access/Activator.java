@@ -1,6 +1,7 @@
 package io.eneros.edge.access;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -15,6 +16,8 @@ import org.osgi.framework.ServiceReference;
 import org.osgi.framework.ServiceRegistration;
 import org.osgi.framework.hooks.service.EventListenerHook;
 import org.osgi.framework.hooks.service.FindHook;
+import org.osgi.service.event.EventConstants;
+import org.osgi.service.event.EventHandler;
 import org.osgi.service.metatype.MetaTypeService;
 import org.osgi.util.tracker.ServiceTracker;
 import org.osgi.util.tracker.ServiceTrackerCustomizer;
@@ -25,9 +28,9 @@ import io.openems.edge.common.jsonapi.JsonApi;
 import io.openems.edge.common.user.UserService;
 
 /**
- * Puts EnerOS checks in front of three OpenEMS services on Edge: the description
- * of the settings, the local users, and the requests of the local UI. See the
- * Security and Access Control Plan, section 7.5.
+ * Puts EnerOS checks in front of four OpenEMS services on Edge: the description
+ * of the settings, the local users, and the requests and events of the local UI.
+ * See the Security and Access Control Plan, section 7.5.
  *
  * <p>
  * The other modules see only the replacement, never the original. If a
@@ -37,7 +40,7 @@ import io.openems.edge.common.user.UserService;
 public final class Activator implements BundleActivator, ServiceTrackerCustomizer<Object, ServiceRegistration<?>> {
 
 	private final Logger log = LoggerFactory.getLogger(Activator.class);
-	private final List<ServiceRegistration<?>> hooks = new ArrayList<>();
+	private final List<ServiceRegistration<?>> own = new ArrayList<>();
 	private final PasswordLimit passwordLimit = new PasswordLimit(System::nanoTime);
 	private final Sessions sessions = new Sessions(System::nanoTime);
 	private BundleContext context;
@@ -48,8 +51,10 @@ public final class Activator implements BundleActivator, ServiceTrackerCustomize
 	public void start(BundleContext context) throws Exception {
 		this.context = context;
 		final var hiding = new HideOriginals(context.getBundle());
-		this.hooks.add(context.registerService(FindHook.class, hiding, null));
-		this.hooks.add(context.registerService(EventListenerHook.class, hiding, null));
+		this.own.add(context.registerService(FindHook.class, hiding, null));
+		this.own.add(context.registerService(EventListenerHook.class, hiding, null));
+		this.own.add(context.registerService(EventHandler.class, new ConfigSender(this.sessions),
+				topics(ConfigSender.TOPIC)));
 		this.originals = new ServiceTracker<>(context, context.createFilter(HideOriginals.FILTER), this);
 		this.originals.open();
 		this.timer = Executors
@@ -63,8 +68,8 @@ public final class Activator implements BundleActivator, ServiceTrackerCustomize
 		this.timer.shutdownNow();
 		this.sessions.endAll();
 		this.originals.close();
-		this.hooks.forEach(ServiceRegistration::unregister);
-		this.hooks.clear();
+		this.own.forEach(ServiceRegistration::unregister);
+		this.own.clear();
 	}
 
 	private void checkSessions() {
@@ -93,8 +98,21 @@ public final class Activator implements BundleActivator, ServiceTrackerCustomize
 			this.context.registerService(UserService.class, new LimitedUserService(s, this.passwordLimit), properties);
 		case JsonApi s -> this.context.registerService(JsonApi.class,
 				new LoginGate(s, this.sessions, () -> this.service(UserService.class)), properties);
+		case EventHandler s -> this.context.registerService(EventHandler.class, s::handleEvent,
+				topics(withoutConfig((String[]) reference.getProperty(EventConstants.EVENT_TOPIC))));
 		case null, default -> null;
 		};
+	}
+
+	/** The events that the local UI still gets from OpenEMS itself. */
+	static String[] withoutConfig(String[] topics) {
+		return Arrays.stream(topics).filter(t -> !t.equals(ConfigSender.TOPIC)).toArray(String[]::new);
+	}
+
+	private static Hashtable<String, Object> topics(String... topics) {
+		final var properties = new Hashtable<String, Object>();
+		properties.put(EventConstants.EVENT_TOPIC, topics);
+		return properties;
 	}
 
 	@Override
