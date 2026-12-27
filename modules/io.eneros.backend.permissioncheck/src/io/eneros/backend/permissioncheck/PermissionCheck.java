@@ -16,9 +16,11 @@ import io.openems.backend.common.jsonrpc.JsonRpcRequestHandler;
 import io.openems.backend.common.metadata.User;
 import io.openems.common.exceptions.OpenemsError;
 import io.openems.common.exceptions.OpenemsError.OpenemsNamedException;
+import io.openems.common.jsonrpc.base.GenericJsonrpcResponseSuccess;
 import io.openems.common.jsonrpc.base.JsonrpcRequest;
 import io.openems.common.jsonrpc.base.JsonrpcResponseSuccess;
 import io.openems.common.jsonrpc.request.EdgeRpcRequest;
+import io.openems.common.jsonrpc.response.EdgeRpcResponse;
 
 /**
  * Decides on each UI request, and passes only allowed requests on to the OpenEMS
@@ -67,6 +69,9 @@ public final class PermissionCheck implements JsonRpcRequestHandler {
 	@Override
 	public CompletableFuture<? extends JsonrpcResponseSuccess> handleRequest(String context, User user,
 			JsonrpcRequest request) throws OpenemsNamedException {
+		if (DirectoryRequests.ADD_SITE.equals(request.getMethod())) {
+			return this.addSite(user, request);
+		}
 		if (!EdgeRpcRequest.METHOD.equals(request.getMethod())) {
 			// The UI does not use the other requests of the OpenEMS handler
 			throw this.refuse(user, "-", new Request(null, request.getMethod()), Policy.Decision.NO_RULE);
@@ -81,7 +86,25 @@ public final class PermissionCheck implements JsonRpcRequestHandler {
 		if (!Policy.isView(asked)) {
 			this.log.info("Allowed: user [{}] on [{}]: {}", user.getUserId(), edgeId, asked);
 		}
+		if (DirectoryRequests.contains(asked)) {
+			final var payload = edgeRpc.getPayload();
+			final var result = DirectoryRequests.handle(this.directory, user.getUserId(), edgeId, payload.getMethod(),
+					payload.getParams());
+			return CompletableFuture.completedFuture(new EdgeRpcResponse(edgeRpc.getId(),
+					new GenericJsonrpcResponseSuccess(payload.getId(), result)));
+		}
 		return this.openems.handleRequest(context, user, request);
+	}
+
+	/** Roles are given per site, so a Platform Administrator of any site may add one. */
+	private CompletableFuture<JsonrpcResponseSuccess> addSite(User user, JsonrpcRequest request)
+			throws OpenemsNamedException {
+		if (!this.directory.isPlatformAdministrator(user.getUserId())) {
+			throw this.refuse(user, "-", new Request(null, request.getMethod()), Policy.Decision.ROLE_NOT_ALLOWED);
+		}
+		this.log.info("Allowed: user [{}]: {}", user.getUserId(), request.getMethod());
+		return CompletableFuture.completedFuture(new GenericJsonrpcResponseSuccess(request.getId(),
+				DirectoryRequests.addSite(this.directory, user.getUserId(), request.getParams())));
 	}
 
 	private OpenemsNamedException refuse(User user, String edgeId, Request request, Policy.Decision decision) {
@@ -89,7 +112,7 @@ public final class PermissionCheck implements JsonRpcRequestHandler {
 				decision);
 		return OpenemsError.GENERIC.exception(switch (decision) {
 		case NO_ROLE -> "You have no role on this site";
-		case ROLE_NOT_ALLOWED -> "Your role on this site does not allow this action";
+		case ROLE_NOT_ALLOWED -> "Your role does not allow this action";
 		case NO_VERSION -> "A configuration change must name the version it is based on";
 		case NO_RULE, ALLOWED -> "EnerOS does not offer the request [" + request + "]";
 		});

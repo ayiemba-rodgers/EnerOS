@@ -36,30 +36,35 @@ class PermissionCheckTest {
 	/** What reached the OpenEMS handler. */
 	private final List<JsonrpcRequest> passedOn = new ArrayList<>();
 
+	/** What was changed in the directory. */
+	private final List<String> changes = new ArrayList<>();
+
 	/** The user is a Viewer on edge0 and a Commissioning Engineer on edge1. */
-	private final PermissionCheck sut = new PermissionCheck(directory(), (_, _, request) -> {
+	private final PermissionCheck sut = new PermissionCheck(this.directory(), (_, _, request) -> {
 		this.passedOn.add(request);
 		return CompletableFuture.completedFuture(null);
 	}, null);
 
-	private static Directory directory() {
+	private Directory directory() {
 		final var roles = Map.of(//
 				"user1/edge0", Set.of(EnerosRole.VIEWER), //
-				"user1/edge1", Set.of(EnerosRole.COMMISSIONING_ENGINEER));
+				"user1/edge1", Set.of(EnerosRole.COMMISSIONING_ENGINEER), //
+				"admin/edge1", Set.of(EnerosRole.PLATFORM_ADMINISTRATOR));
 		return (Directory) Proxy.newProxyInstance(Directory.class.getClassLoader(), new Class<?>[] { Directory.class },
-				(_, method, args) -> {
-					assertEquals("getRoles", method.getName());
-					return roles.getOrDefault(args[0] + "/" + args[1], Set.of());
+				(_, method, args) -> switch (method.getName()) {
+				case "getRoles" -> roles.getOrDefault(args[0] + "/" + args[1], Set.of());
+				case "isPlatformAdministrator" -> "admin".equals(args[0]);
+				default -> {
+					this.changes.add(method.getName() + java.util.Arrays.toString(args));
+					yield method.getName().equals("issueKey") ? "secret-key" : null;
+				}
 				});
-	}
-
-	private static JsonrpcRequest request(String method) {
-		return new GenericJsonrpcRequest(method, new JsonObject());
 	}
 
 	private String refusal(JsonrpcRequest request) {
 		final var e = assertThrows(OpenemsNamedException.class, () -> this.sut.handleRequest("test", USER, request));
 		assertTrue(this.passedOn.isEmpty());
+		assertTrue(this.changes.isEmpty());
 		return e.getMessage();
 	}
 
@@ -90,6 +95,55 @@ class PermissionCheckTest {
 		this.refusal(new EdgeRpcRequest("edge1", new EdgeRpcRequest("edge1", command)));
 		this.refusal(new EdgeRpcRequest("edge1", new ComponentJsonApiRequest("_host", command)));
 		this.refusal(new EdgeRpcRequest("edge1", new ComponentJsonApiRequest("_host", request("getEdgeConfig"))));
+	}
+
+	private static final User ADMIN = new User("admin", "admin", null, Language.EN, Role.GUEST, false,
+			new JsonObject());
+
+	private static JsonrpcRequest request(String method, String... params) {
+		final var p = new JsonObject();
+		for (var i = 0; i < params.length; i += 2) {
+			p.addProperty(params[i], params[i + 1]);
+		}
+		return new GenericJsonrpcRequest(method, p);
+	}
+
+	@Test
+	void managesTheDirectoryAsTheLoggedInUser() throws Exception {
+		final var site = request("enerosAddSite", "siteId", "s9", "edgeId", "edge9", "name", "Nine", "actor", "x");
+		this.sut.handleRequest("test", ADMIN, site);
+		for (var r : List.of(request("enerosAddRole", "userId", "u", "role", "VIEWER", "actor", "x"),
+				request("enerosRemoveRole", "userId", "u", "role", "VIEWER"), request("enerosRevokeEdgeKey"))) {
+			this.sut.handleRequest("test", ADMIN, new EdgeRpcRequest("edge1", r));
+		}
+		final var issue = new EdgeRpcRequest("edge1", request("enerosIssueEdgeKey"));
+		final var response = this.sut.handleRequest("test", ADMIN, issue).get();
+		assertEquals(issue.getId(), response.getId());
+		assertTrue(response.toString().contains("secret-key"));
+		assertEquals(List.of("addSite[admin, Site[siteId=s9, edgeId=edge9, name=Nine], admin]",
+				"addRole[admin, u, edge1, VIEWER]", "removeRole[admin, u, edge1, VIEWER]", "revokeKey[admin, edge1]",
+				"issueKey[admin, edge1]"), this.changes);
+		assertTrue(this.passedOn.isEmpty());
+	}
+
+	@Test
+	void refusesToManageTheDirectoryWithoutTheRole() {
+		this.refusal(request("enerosAddSite", "siteId", "s9", "edgeId", "edge9", "name", "Nine"));
+		for (var method : List.of("enerosGetAccess", "enerosAddRole", "enerosIssueEdgeKey")) {
+			for (var edgeId : List.of("edge0", "edge1", "edge2")) {
+				this.refusal(new EdgeRpcRequest(edgeId, request(method, "userId", "user1", "role", "OPERATOR")));
+			}
+		}
+		// Not on a site where the administrator has no role
+		assertThrows(OpenemsNamedException.class, () -> this.sut.handleRequest("test", ADMIN,
+				new EdgeRpcRequest("edge0", request("enerosIssueEdgeKey"))));
+		// Not hidden in another request
+		assertThrows(OpenemsNamedException.class, () -> this.sut.handleRequest("test", ADMIN,
+				new EdgeRpcRequest("edge1", new ComponentJsonApiRequest("_host", request("enerosIssueEdgeKey")))));
+		assertThrows(OpenemsNamedException.class, () -> this.sut.handleRequest("test", ADMIN,
+				new EdgeRpcRequest("edge1", request("enerosAddRole", "userId", "u", "role", "ROOT"))));
+		assertTrue(this.changes.isEmpty());
+		assertTrue(this.passedOn.isEmpty());
 	}
 
 	@Test

@@ -1,6 +1,7 @@
 package io.eneros.backend.directory.api;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -20,6 +21,16 @@ import io.openems.common.exceptions.OpenemsException;
 public interface Directory {
 
 	/**
+	 * Who has access to a site.
+	 *
+	 * @param site   the {@link Site}
+	 * @param hasKey true if the Edge has a valid identity key
+	 * @param roles  the User-ID of each user with a role, and the roles
+	 */
+	public record Access(Site site, boolean hasKey, Map<String, Set<EnerosRole>> roles) {
+	}
+
+	/**
 	 * Gets all registered sites.
 	 *
 	 * @return the sites, sorted by Edge-ID
@@ -36,6 +47,22 @@ public interface Directory {
 	public Set<EnerosRole> getRoles(String userId, String edgeId);
 
 	/**
+	 * Gets who has access to a site.
+	 *
+	 * @param edgeId the Edge-ID of the site
+	 * @return the {@link Access}, or empty if the site is not registered
+	 */
+	public Optional<Access> getAccess(String edgeId);
+
+	/**
+	 * Checks if a user is a Platform Administrator of at least one site.
+	 *
+	 * @param userId the ID of the user in Keycloak ("sub")
+	 * @return true if so
+	 */
+	public boolean isPlatformAdministrator(String userId);
+
+	/**
 	 * Gets the Edge that an identity key belongs to.
 	 *
 	 * @param key the Edge identity key
@@ -44,13 +71,15 @@ public interface Directory {
 	public Optional<String> getEdgeIdForKey(String key);
 
 	/**
-	 * Registers a site. Its Edge has no identity key yet.
+	 * Registers a site together with its first Platform Administrator, so that
+	 * somebody can manage it. Its Edge has no identity key yet.
 	 *
-	 * @param actor who makes the change
-	 * @param site  the {@link Site}
+	 * @param actor         who makes the change
+	 * @param site          the {@link Site}
+	 * @param administrator the User-ID of the Platform Administrator
 	 * @throws OpenemsException if the change is not valid or cannot be stored
 	 */
-	public void addSite(String actor, Site site) throws OpenemsException;
+	public void addSite(String actor, Site site, String administrator) throws OpenemsException;
 
 	/**
 	 * Creates the only valid identity key of an Edge. An earlier key is rejected
@@ -84,7 +113,8 @@ public interface Directory {
 	public void addRole(String actor, String userId, String edgeId, EnerosRole role) throws OpenemsException;
 
 	/**
-	 * Removes a role of a user on a site.
+	 * Removes a role of a user on a site. The last Platform Administrator of a site
+	 * keeps that role, because nobody could manage the site afterwards.
 	 *
 	 * @param actor  who makes the change
 	 * @param userId the ID of the user in Keycloak ("sub")

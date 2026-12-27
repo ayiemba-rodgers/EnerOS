@@ -47,8 +47,8 @@ class DirectoryStoreTest {
 	void setUp() throws Exception {
 		this.folder = this.tmp.resolve("directory");
 		this.store = new DirectoryStore(this.folder);
-		this.store.addSite(ADMIN, SITE_1);
-		this.store.addSite(ADMIN, SITE_2);
+		this.store.addSite(ADMIN, SITE_1, ADMIN);
+		this.store.addSite(ADMIN, SITE_2, ADMIN);
 	}
 
 	private DirectoryStore reload() throws IOException {
@@ -224,17 +224,96 @@ class DirectoryStoreTest {
 	@Test
 	void invalidChangesAreRefused() throws Exception {
 		final var before = this.file();
-		assertThrows(OpenemsException.class, () -> this.store.addSite(ADMIN, new Site("site-1", "edge3", "x")));
-		assertThrows(OpenemsException.class, () -> this.store.addSite(ADMIN, new Site("site-3", "edge1", "x")));
-		assertThrows(OpenemsException.class, () -> this.store.addSite(ADMIN, new Site("site-3", "../e", "x")));
-		assertThrows(OpenemsException.class, () -> this.store.addSite(ADMIN, new Site("site-3", "edge3", "a\nb")));
-		assertThrows(OpenemsException.class, () -> this.store.addSite(ADMIN, new Site(null, "edge3", "x")));
+		assertThrows(OpenemsException.class, () -> this.store.addSite(ADMIN, new Site("site-1", "edge3", "x"), ADMIN));
+		assertThrows(OpenemsException.class, () -> this.store.addSite(ADMIN, new Site("site-3", "edge1", "x"), ADMIN));
+		assertThrows(OpenemsException.class, () -> this.store.addSite(ADMIN, new Site("site-3", "../e", "x"), ADMIN));
+		assertThrows(OpenemsException.class, () -> this.store.addSite(ADMIN, new Site("site-3", "edge3", "a\nb"), ADMIN));
+		assertThrows(OpenemsException.class, () -> this.store.addSite(ADMIN, new Site(null, "edge3", "x"), ADMIN));
 		assertThrows(OpenemsException.class, () -> this.store.issueKey(ADMIN, "edge3"));
 		assertThrows(OpenemsException.class, () -> this.store.issueKey(" ", "edge1"));
 		assertThrows(OpenemsException.class, () -> this.store.addRole(null, USER, "edge1", VIEWER));
 		assertThrows(OpenemsException.class, () -> this.store.addRole(ADMIN, "", "edge1", VIEWER));
 		assertThrows(OpenemsException.class, () -> this.store.removeRole(ADMIN, USER, "edge1", VIEWER));
 		assertEquals(before, this.file());
+	}
+
+	@Test
+	void aNewSiteHasAPlatformAdministrator() throws Exception {
+		assertThrows(OpenemsException.class, () -> this.store.addSite(ADMIN, new Site("site-3", "edge3", "x"), " "));
+		assertTrue(this.store.getSite("edge3").isEmpty());
+		for (var s : List.of(this.store, this.reload())) {
+			assertEquals(Set.of(PLATFORM_ADMINISTRATOR), s.getRoles(ADMIN, "edge1"));
+			assertTrue(s.isPlatformAdministrator(ADMIN));
+			assertFalse(s.isPlatformAdministrator(USER));
+			assertFalse(s.isPlatformAdministrator(null));
+		}
+		final var first = this.record().getFirst();
+		assertEquals(ADMIN, first.get("user").getAsString());
+		assertEquals("PLATFORM_ADMINISTRATOR", first.get("role").getAsString());
+	}
+
+	@Test
+	void theLastPlatformAdministratorStays() throws Exception {
+		this.store.addRole(ADMIN, ADMIN, "edge1", VIEWER);
+		assertThrows(OpenemsException.class,
+				() -> this.store.removeRole(ADMIN, ADMIN, "edge1", PLATFORM_ADMINISTRATOR));
+		this.store.removeRole(ADMIN, ADMIN, "edge1", VIEWER);
+		this.store.addRole(ADMIN, USER, "edge1", PLATFORM_ADMINISTRATOR);
+		this.store.removeRole(ADMIN, ADMIN, "edge1", PLATFORM_ADMINISTRATOR);
+		assertThrows(OpenemsException.class,
+				() -> this.store.removeRole(USER, USER, "edge1", PLATFORM_ADMINISTRATOR));
+		assertEquals(Set.of(PLATFORM_ADMINISTRATOR), this.store.getRoles(ADMIN, "edge2"));
+	}
+
+	@Test
+	void accessShowsRolesButNoKey() throws Exception {
+		assertTrue(this.store.getAccess("edge9").isEmpty());
+		assertTrue(this.store.getAccess(null).isEmpty());
+		assertFalse(this.store.getAccess("edge1").get().hasKey());
+		this.store.issueKey(ADMIN, "edge1");
+		this.store.addRole(ADMIN, USER, "edge1", OPERATOR);
+		final var access = this.store.getAccess("edge1").get();
+		assertTrue(access.hasKey());
+		assertEquals(SITE_1, access.site());
+		assertEquals(java.util.Map.of(ADMIN, Set.of(PLATFORM_ADMINISTRATOR), USER, Set.of(OPERATOR)), access.roles());
+	}
+
+	private Path firstAdministrator(String folder, String user, String edge) throws IOException {
+		final var file = Files.createDirectories(this.tmp.resolve(folder)).resolve(FirstAdministrator.FILE);
+		return Files.writeString(file, "user=" + user + "\nsite=s1\nedge=" + edge + "\nname=Site \u00e9 1\n");
+	}
+
+	@Test
+	void theFirstPlatformAdministratorIsMadeOnce() throws Exception {
+		final var file = this.firstAdministrator("first", USER, "edge1");
+		final var folder = file.getParent();
+		final var first = new DirectoryStore(folder);
+		FirstAdministrator.apply(folder, first);
+		assertFalse(Files.exists(file));
+		assertEquals(Set.of(PLATFORM_ADMINISTRATOR), first.getRoles(USER, "edge1"));
+		assertEquals(List.of(new Site("s1", "edge1", "Site \u00e9 1")), first.getSites());
+		assertTrue(Files.readString(folder.resolve(DirectoryStore.RECORD)).contains("Backend host"));
+
+		// Never again, and no file changes nothing
+		this.firstAdministrator("first", "attacker", "edge2");
+		FirstAdministrator.apply(folder, first);
+		FirstAdministrator.apply(folder, first);
+		assertFalse(Files.exists(file));
+		assertFalse(first.isPlatformAdministrator("attacker"));
+		assertEquals(1, first.getSites().size());
+	}
+
+	@Test
+	void anUnusableFirstAdministratorFileGivesNoAccess() throws Exception {
+		for (var bad : List.of("", "user=x", "user=\nsite=s\nedge=e\nname=n", "user=x\nsite=../s\nedge=e\nname=n",
+				"user=x\\u00zz")) {
+			final var file = this.firstAdministrator("bad", USER, "edge1");
+			Files.writeString(file, bad);
+			final var s = new DirectoryStore(file.getParent());
+			FirstAdministrator.apply(file.getParent(), s);
+			assertTrue(s.getSites().isEmpty(), bad);
+			assertFalse(Files.exists(file));
+		}
 	}
 
 	@Test
