@@ -17,12 +17,16 @@ import org.junit.jupiter.api.Test;
 
 import com.google.gson.JsonObject;
 
+import io.eneros.backend.audit.api.AuditEvent;
+import io.eneros.backend.audit.api.AuditLog;
 import io.eneros.backend.directory.api.Directory;
 import io.eneros.backend.directory.api.EnerosRole;
 import io.openems.backend.common.metadata.User;
 import io.openems.common.exceptions.OpenemsError.OpenemsNamedException;
+import io.openems.common.exceptions.OpenemsException;
 import io.openems.common.jsonrpc.base.GenericJsonrpcRequest;
 import io.openems.common.jsonrpc.base.JsonrpcRequest;
+import io.openems.common.jsonrpc.base.JsonrpcResponseSuccess;
 import io.openems.common.jsonrpc.request.ComponentJsonApiRequest;
 import io.openems.common.jsonrpc.request.EdgeRpcRequest;
 import io.openems.common.session.Language;
@@ -36,13 +40,31 @@ class PermissionCheckTest {
 	/** What reached the OpenEMS handler. */
 	private final List<JsonrpcRequest> passedOn = new ArrayList<>();
 
+	private final List<String> audit = new ArrayList<>();
+	private boolean auditFails;
+	private CompletableFuture<JsonrpcResponseSuccess> answer = CompletableFuture.completedFuture(null);
+
 	/** What was changed in the directory. */
 	private final List<String> changes = new ArrayList<>();
 
 	/** The user is a Viewer on edge0 and a Commissioning Engineer on edge1. */
-	private final PermissionCheck sut = new PermissionCheck(this.directory(), (_, _, request) -> {
+	private final PermissionCheck sut = new PermissionCheck(new AuditLog() {
+		@Override
+		public void record(AuditEvent event) throws OpenemsException {
+			if (PermissionCheckTest.this.auditFails) {
+				throw new OpenemsException("no disk");
+			}
+			this.recordRepeated(event);
+		}
+
+		@Override
+		public void recordRepeated(AuditEvent e) {
+			PermissionCheckTest.this.audit.add(e.actor() + " " + e.edgeId() + " " + e.component() + " " + e.operation()
+					+ " " + e.result() + " " + e.detail());
+		}
+	}, this.directory(), (_, _, request) -> {
 		this.passedOn.add(request);
-		return CompletableFuture.completedFuture(null);
+		return this.answer;
 	}, null);
 
 	private Directory directory() {
@@ -144,6 +166,44 @@ class PermissionCheckTest {
 				new EdgeRpcRequest("edge1", request("enerosAddRole", "userId", "u", "role", "ROOT"))));
 		assertTrue(this.changes.isEmpty());
 		assertTrue(this.passedOn.isEmpty());
+	}
+
+	private static EdgeRpcRequest restart() {
+		return new EdgeRpcRequest("edge1", new ComponentJsonApiRequest("_host", request("executeSystemRestart")));
+	}
+
+	@Test
+	void recordsAChangeAndItsOutcome() throws Exception {
+		this.answer = new CompletableFuture<>();
+		this.sut.handleRequest("test", USER, restart());
+		assertEquals(List.of("user1 edge1 _host executeSystemRestart STARTED null"), this.audit);
+		this.answer.completeExceptionally(new OpenemsException("password=SECRET"));
+		assertEquals("user1 edge1 _host executeSystemRestart FAILED null", this.audit.getLast());
+		this.answer = CompletableFuture.completedFuture(null);
+		this.sut.handleRequest("test", USER, restart());
+		assertEquals("user1 edge1 _host executeSystemRestart SUCCEEDED null", this.audit.getLast());
+		assertEquals(4, this.audit.size());
+	}
+
+	@Test
+	void refusesAChangeThatCannotBeRecorded() throws Exception {
+		this.auditFails = true;
+		assertThrows(OpenemsNamedException.class, () -> this.sut.handleRequest("test", USER, restart()));
+		assertTrue(this.passedOn.isEmpty());
+		// Reading still works, and is not recorded
+		this.sut.handleRequest("test", USER, new EdgeRpcRequest("edge0", request("getEdgeConfig")));
+		assertEquals(1, this.passedOn.size());
+		assertTrue(this.audit.isEmpty());
+	}
+
+	@Test
+	void recordsRefusedRequests() {
+		this.refusal(new EdgeRpcRequest("edge0", new ComponentJsonApiRequest("_host", request("executeSystemRestart"))));
+		this.refusal(new EdgeRpcRequest("ed\nge", request("getEdgeConfig")));
+		this.refusal(request("enerosAddSite"));
+		assertEquals(List.of("user1 edge0 _host executeSystemRestart REFUSED ROLE_NOT_ALLOWED",
+				"user1 ed?ge null getEdgeConfig REFUSED NO_ROLE", "user1 null null enerosAddSite REFUSED ROLE_NOT_ALLOWED"),
+				this.audit);
 	}
 
 	@Test

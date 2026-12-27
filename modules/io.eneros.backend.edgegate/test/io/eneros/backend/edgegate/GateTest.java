@@ -28,6 +28,8 @@ import org.junit.jupiter.api.Test;
 
 class GateTest {
 
+	/** What the gate has reported. */
+	private final java.util.List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
 	private static final Duration LIMIT = Duration.ofSeconds(20);
 
 	/** Identity key to Edge-ID. */
@@ -74,7 +76,8 @@ class GateTest {
 
 	private Gate gate(int listenerPort) throws IOException {
 		return new Gate(0, URI.create("ws://localhost:" + listenerPort), k -> Optional.ofNullable(this.keys.get(k)),
-				edgeId -> Optional.of("internal-" + edgeId));
+				edgeId -> Optional.of("internal-" + edgeId),
+				(edgeId, what) -> this.seen.add(what + " " + edgeId));
 	}
 
 	private static Socket connect(Gate gate, String key) throws IOException {
@@ -140,6 +143,23 @@ class GateTest {
 				assertClosed(s);
 			}
 		}
+	}
+
+	@Test
+	void reportsEachConnection() throws Exception {
+		try (var s = this.open("key-1")) {
+			assertWorks(s);
+		}
+		try (var s = connect(this.gate, "key-3")) {
+			assertTrue(readHeader(s).startsWith("HTTP/1.1 401 "));
+		}
+		assertTimeoutPreemptively(LIMIT, () -> {
+			while (this.seen.size() < 3) {
+				Thread.sleep(5);
+			}
+		});
+		assertEquals(java.util.Set.of("CONNECT edge1", "DISCONNECT edge1", "REFUSE null"),
+				java.util.Set.copyOf(this.seen));
 	}
 
 	@Test
@@ -257,7 +277,7 @@ class GateTest {
 	@Test
 	void listenerAddressMustBeComplete() {
 		for (var uri : new String[] { "wss://localhost:8081", "ws://localhost", "localhost:8081" }) {
-			assertThrows(IllegalArgumentException.class, () -> new Gate(0, URI.create(uri), null, null), uri);
+			assertThrows(IllegalArgumentException.class, () -> new Gate(0, URI.create(uri), null, null, null), uri);
 		}
 		assertFalse(this.gate.port() == 0);
 	}

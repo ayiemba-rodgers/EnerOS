@@ -68,6 +68,19 @@ final class Policy {
 			"addAppInstance", "updateAppInstance", "deleteAppInstance", "updateAppConfig", //
 			"addTask", "updateTask", "deleteTask", "switchEvcsEvse");
 
+	/** The requests that only read. Every other allowed request is recorded. */
+	private static final Set<Request> READS = Set.of(//
+			site("getEdgeConfig"), site("queryHistoricTimeseriesData"), site("queryHistoricTimeseriesEnergy"),
+			site("queryHistoricTimeseriesEnergyPerPeriod"), site("queryHistoricTimeseriesExportXlxs"), //
+			new Request(COMPONENTS, "getChannel"), new Request(COMPONENTS, "getChannelsOfComponent"),
+			new Request(COMPONENTS, "getStateChannelsOfComponent"),
+			new Request(COMPONENTS, "getDigitalInputChannelsOfComponents"),
+			new Request(COMPONENTS, "getAllComponentFactories"), new Request(COMPONENTS, "getPropertiesOfFactory"),
+			new Request(COMPONENTS, "channelExportXlsx"), new Request("_energy", "getSchedule"), //
+			new Request(HOST, "getNetworkConfig"), new Request(HOST, "getNetworkInfo"),
+			new Request(HOST, "getSystemUpdateState"), new Request(UPDATES, "getUpdateables"),
+			new Request(UPDATES, "getUpdateState"), site(DirectoryRequests.GET_ACCESS));
+
 	private Policy() {
 	}
 
@@ -94,13 +107,12 @@ final class Policy {
 	}
 
 	/**
-	 * Checks if an allowed request only reads data that every role can see.
+	 * Checks if an allowed request only reads data.
 	 *
 	 * @param request the {@link Request}
 	 * @return true if it does
 	 */
-	static boolean isView(Request request) {
-		final var action = RULES.get(request);
-		return action == Action.VIEW || action == Action.EXPORT_HISTORY;
+	static boolean isRead(Request request) {
+		return READS.contains(request);
 	}
 }
