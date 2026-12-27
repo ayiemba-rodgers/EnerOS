@@ -1,0 +1,97 @@
+package io.eneros.backend.directory.api;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+import org.osgi.annotation.versioning.ProviderType;
+
+import io.openems.common.exceptions.OpenemsException;
+
+/**
+ * Sites, Edge identity keys, and the roles of each user on each site.
+ *
+ * <p>
+ * The directory does not check whether the actor may make a change. The caller
+ * shall do that before it calls a method that changes the directory. Every
+ * change is stored and recorded before the method returns.
+ */
+@ProviderType
+public interface Directory {
+
+	/**
+	 * Gets all registered sites.
+	 *
+	 * @return the sites, sorted by Edge-ID
+	 */
+	public List<Site> getSites();
+
+	/**
+	 * Gets the roles of a user on a site.
+	 *
+	 * @param userId the ID of the user in Keycloak ("sub")
+	 * @param edgeId the Edge-ID of the site
+	 * @return the roles; empty if the user has no access
+	 */
+	public Set<EnerosRole> getRoles(String userId, String edgeId);
+
+	/**
+	 * Gets the Edge that an identity key belongs to.
+	 *
+	 * @param key the Edge identity key
+	 * @return the Edge-ID, or empty if the key is not valid
+	 */
+	public Optional<String> getEdgeIdForKey(String key);
+
+	/**
+	 * Registers a site. Its Edge has no identity key yet.
+	 *
+	 * @param actor who makes the change
+	 * @param site  the {@link Site}
+	 * @throws OpenemsException if the change is not valid or cannot be stored
+	 */
+	public void addSite(String actor, Site site) throws OpenemsException;
+
+	/**
+	 * Creates the only valid identity key of an Edge. An earlier key is rejected
+	 * from now on.
+	 *
+	 * @param actor  who makes the change
+	 * @param edgeId the Edge-ID
+	 * @return the key. It cannot be read again later
+	 * @throws OpenemsException if the change is not valid or cannot be stored
+	 */
+	public String issueKey(String actor, String edgeId) throws OpenemsException;
+
+	/**
+	 * Revokes the identity key of an Edge.
+	 *
+	 * @param actor  who makes the change
+	 * @param edgeId the Edge-ID
+	 * @throws OpenemsException if the change is not valid or cannot be stored
+	 */
+	public void revokeKey(String actor, String edgeId) throws OpenemsException;
+
+	/**
+	 * Gives a user a role on a site.
+	 *
+	 * @param actor  who makes the change
+	 * @param userId the ID of the user in Keycloak ("sub")
+	 * @param edgeId the Edge-ID of the site
+	 * @param role   the {@link EnerosRole}
+	 * @throws OpenemsException if the change is not valid or cannot be stored
+	 */
+	public void addRole(String actor, String userId, String edgeId, EnerosRole role) throws OpenemsException;
+
+	/**
+	 * Removes a role of a user on a site.
+	 *
+	 * @param actor  who makes the change
+	 * @param userId the ID of the user in Keycloak ("sub")
+	 * @param edgeId the Edge-ID of the site
+	 * @param role   the {@link EnerosRole}
+	 * @throws OpenemsException if the change is not valid or cannot be stored
+	 */
+	public void removeRole(String actor, String userId, String edgeId, EnerosRole role) throws OpenemsException;
+
+}

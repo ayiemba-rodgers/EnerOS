@@ -5,10 +5,29 @@ These files set which modules run in each EnerOS program and in which order they
 | File | Program | Difference from OpenEMS 2026.12.0 |
 |---|---|---|
 | `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19 |
-| `EnerosBackend.bndrun` | Backend | None |
+| `EnerosBackend.bndrun` | Backend | The EnerOS modules below are added |
 | `EnerosBackendEdge.bndrun` | Edge listener | None |
 
 The lists hold all OpenEMS modules for now. They are trimmed after the pilot hardware is chosen. Each EnerOS module is added when it is built.
+
+## EnerOS Modules
+
+The source is in the [`modules`](../modules) folder. The build copies it into the OpenEMS source folder and removes it at the end.
+
+| Module | Program | Purpose |
+|---|---|---|
+| `io.eneros.backend.directory` | Backend | Holds the sites, the Edge identity keys, and the role of each user on each site ([Detailed Design Document](../docs/detailed-design-document.md), Section 13) |
+
+### Settings of the Directory Module
+
+| Settings file | Setting |
+|---|---|
+| `EnerOS.Directory` | Must exist, and can be empty. `path` sets the folder of the directory. The default is `eneros/directory` in the OpenEMS data folder. `listenerUri` is the address of the Edge listener. |
+| `Edge.Manager` and `Ui.Websocket` | `metadata.target` must be `(eneros.directory=true)`. |
+
+No other user directory (`Metadata.*`) may have a settings file. The module stops any other directory that starts.
+
+The folder holds `directory.json` and `changes.jsonl`, the record of every change. Back up both together. If `directory.json` cannot be read, no user and no Edge can connect.
 
 ## Why the Start Order Differs
 
@@ -22,7 +41,7 @@ Use an unchanged copy of the pinned OpenEMS source and Java 25:
 openems/build.sh <OpenEMS source folder>
 ```
 
-The programs are written to `build/eneros` in the OpenEMS source folder.
+The build also runs the unit tests of the EnerOS modules. The programs are written to `build/eneros` in the OpenEMS source folder.
 
 ## Test
 
@@ -38,7 +57,7 @@ A module can be tested on the released OpenEMS programs, without building OpenEM
 
 1. Download the Edge and Backend programs of the pinned release from the OpenEMS releases page. The Edge listener is not included, so compile it from the pinned source if the test needs it.
 2. Compile the module with `javac` and Java 25, against the jars inside the program.
-3. If the OSGi packaging tool (bnd) is not available, write the component descriptors by hand.
+3. Package the module with the OSGi packaging tool (bnd). On Ubuntu, `apt install bnd` provides it. If it is not available, write the component descriptors by hand.
 4. Load the module by starting the program with `-Dfelix.fileinstall.dir=<module folder>`.
 5. If the test needs Backend, wait until the Edge log shows `ctrlBackend0[Connected`.
 
@@ -69,4 +88,4 @@ Compare each list with the new OpenEMS list, carry over the changes, update the 
 
 ## Licence
 
-The files in this folder are licensed under [EPL-2.0](../LICENSE-EPL-2.0). The lists are based on OpenEMS files, which remain under the copyright of their owners.
+The files in this folder and the EnerOS modules for Edge and Backend are licensed under [EPL-2.0](../LICENSE-EPL-2.0). The lists are based on OpenEMS files, which remain under the copyright of their owners.
