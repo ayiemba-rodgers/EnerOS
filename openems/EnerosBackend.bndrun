@@ -5,7 +5,7 @@
 # OpenEMS is copyright of its owners and is licensed under EPL-2.0.
 # This file is also licensed under EPL-2.0. See ../LICENSE-EPL-2.0.
 #
-# No differences from the OpenEMS list.
+# Difference from the OpenEMS list: the EnerOS modules (io.eneros.*) are added.
 #
 # A lower start level starts first. A module without a start level starts last.
 
@@ -55,6 +55,7 @@
 	bnd.identity;id='org.apache.felix.eventadmin',\
 	bnd.identity;id='org.apache.felix.fileinstall',\
 	bnd.identity;id='org.apache.felix.metatype',\
+	bnd.identity;id='io.eneros.backend.directory',\
 	bnd.identity;id='io.openems.backend.alerting',\
 	bnd.identity;id='io.openems.backend.application',\
 	bnd.identity;id='io.openems.backend.authentication.oauth2',\
@@ -91,6 +92,7 @@
 	com.squareup.okhttp3.logging;version='[5.5.1,5.5.2)',\
 	com.squareup.okio;version='[3.18.2,3.18.3)',\
 	com.zaxxer.HikariCP;version='[7.1.0,7.1.1)',\
+	io.eneros.backend.directory;version=snapshot,\
 	io.openems.backend.alerting;version=snapshot,\
 	io.openems.backend.application;version=snapshot;startlevel=17,\
 	io.openems.backend.authentication.api;version=snapshot,\

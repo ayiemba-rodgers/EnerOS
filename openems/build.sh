@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Builds Edge, Backend, and the Edge listener from the pinned OpenEMS source,
-# with the EnerOS module lists in this folder. It changes no OpenEMS file: the
-# lists are copied in under their own names and removed at the end.
+# with the EnerOS module lists in this folder and the EnerOS modules in
+# ../modules. It changes no OpenEMS file: the lists and modules are copied in
+# under their own names and removed at the end.
 #
 # Usage: openems/build.sh <OpenEMS source folder> [output folder]
 # Needs Java 25. Set JAVA_HOME if it is not the default Java.
@@ -17,6 +18,8 @@ LISTS="EnerosEdge:io.openems.edge.application:eneros-edge.jar
 EnerosBackend:io.openems.backend.application:eneros-backend.jar
 EnerosBackendEdge:io.openems.backend.edge.application:eneros-backend-edge.jar"
 
+MODULES=$(cd "$HERE/../modules" && ls -d io.eneros.*)
+
 [ "$(git -C "$SRC" rev-parse HEAD)" = "$COMMIT" ] || {
 	echo "The OpenEMS source is not at the pinned commit $COMMIT." >&2; exit 1; }
 git -C "$SRC" diff --quiet HEAD -- || {
@@ -26,6 +29,9 @@ cleanup() {
 	while IFS=: read -r name project _; do
 		rm -f "$SRC/$project/$name.bndrun"
 	done <<< "$LISTS"
+	for module in $MODULES; do
+		rm -rf "${SRC:?}/$module"
+	done
 }
 trap cleanup EXIT
 
@@ -36,8 +42,16 @@ while IFS=: read -r name project _; do
 	exports+=(":$project:export.$name")
 done <<< "$LISTS"
 
+modules=()
+for module in $MODULES; do
+	rm -rf "${SRC:?}/$module"
+	cp -R "$HERE/../modules/$module" "$SRC/$module"
+	modules+=(":$module:assemble" ":$module:test")
+done
+
 cd "$SRC"
 ./gradlew assembleEdge assembleBackend
+./gradlew "${modules[@]}"
 ./gradlew "${exports[@]}"
 
 mkdir -p "$OUT"
