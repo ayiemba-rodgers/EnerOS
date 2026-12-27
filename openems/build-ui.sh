@@ -27,6 +27,8 @@ trap 'rm -rf "$NEW"' EXIT
 
 cd "$SRC/ui"
 npm ci --ignore-scripts
+# Use the Sass compiler in JavaScript. The native one, of the same version, needs macOS 14.
+export NG_BUILD_SASS_EMBEDDED=0
 npx ng build -c "openems,openems-backend-prod,prod" --output-path "$NEW"
 UI=$NEW/browser
 
