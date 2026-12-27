@@ -46,6 +46,7 @@ public final class Activator implements BundleActivator, ServiceTrackerCustomize
 	private BundleContext context;
 	private ServiceTracker<Object, ServiceRegistration<?>> originals;
 	private ScheduledExecutorService timer;
+	private boolean activeLogged;
 
 	@Override
 	public void start(BundleContext context) throws Exception {
@@ -59,8 +60,7 @@ public final class Activator implements BundleActivator, ServiceTrackerCustomize
 		this.originals.open();
 		this.timer = Executors
 				.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("EnerOS.EdgeAccess").factory());
-		this.timer.scheduleWithFixedDelay(this::checkSessions, 1, 1, TimeUnit.SECONDS);
-		this.log.info("The local login and the secrets of the configuration are protected");
+		this.timer.scheduleWithFixedDelay(this::everySecond, 1, 1, TimeUnit.SECONDS);
 	}
 
 	@Override
@@ -70,6 +70,23 @@ public final class Activator implements BundleActivator, ServiceTrackerCustomize
 		this.originals.close();
 		this.own.forEach(ServiceRegistration::unregister);
 		this.own.clear();
+	}
+
+	private void everySecond() {
+		this.logActive();
+		this.checkSessions();
+	}
+
+	/**
+	 * Writes once to the log that the module is active. This module starts before
+	 * the OpenEMS logger sets the log level, and until then only warnings are
+	 * written. So the line waits until the log accepts it.
+	 */
+	private void logActive() {
+		if (!this.activeLogged && this.log.isInfoEnabled()) {
+			this.log.info("The local login and the secrets of the configuration are protected");
+			this.activeLogged = true;
+		}
 	}
 
 	private void checkSessions() {
