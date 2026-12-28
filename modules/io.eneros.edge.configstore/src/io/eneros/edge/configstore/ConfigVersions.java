@@ -3,6 +3,7 @@ package io.eneros.edge.configstore;
 import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.Dictionary;
@@ -12,6 +13,7 @@ import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 import org.osgi.framework.BundleContext;
 import org.osgi.framework.InvalidSyntaxException;
@@ -60,12 +62,16 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 	static final String STATUS = "enerosConfigStatus";
 	static final String UPDATE = "enerosConfigUpdate";
 	static final String EXPORT = "enerosExportSnapshot";
+	static final String MAKE_TEMPLATE = "enerosMakeTemplate";
+	static final String LOAD_TEMPLATE = "enerosLoadTemplate";
 	static final String RESTORE = "enerosRestoreSnapshot";
 	static final String ENTER_SECRETS = "enerosEnterSecrets";
 	static final String RELEASE = "enerosReleaseControllers";
 
 	/** OpenEMS updates its copy of the configuration a moment after a change. */
 	private static final long SETTLED_AFTER_MS = 1000;
+	/** Until then, some components and their types can still be missing. */
+	private static final long STARTED_AFTER_NS = TimeUnit.SECONDS.toNanos(60);
 
 	public enum ChannelId implements io.openems.edge.common.channel.ChannelId {
 		ACTIVE_VERSION(Doc.of(OpenemsType.STRING) //
@@ -78,7 +84,9 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 		VERSIONS_NOT_RECORDED(Doc.of(Level.FAULT) //
 				.text("Configuration versions cannot be recorded. Remote updates are refused")),
 		RESTORE_NOT_FINISHED(Doc.of(Level.WARNING) //
-				.text("Controllers are off or secrets are missing after a restored configuration"));
+				.text("Controllers are off or secrets are missing after a restored configuration")),
+		CONFIGURATION_NOT_VALID(Doc.of(Level.WARNING) //
+				.text("The configuration holds settings that are not valid"));
 
 		private final Doc doc;
 
@@ -106,6 +114,9 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 
 	private ScheduledExecutorService timer;
 	private boolean isStoreUsed;
+	private long activatedAt;
+	/** The faults that the last check found, or null before the first check. */
+	private volatile Set<Validation.Fault> faults;
 
 	public ConfigVersions() {
 		super(OpenemsComponent.ChannelId.values(), ChannelId.values());
@@ -116,6 +127,7 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 		super.activate(context, ID, "EnerOS configuration versions", true);
 		this.isStoreUsed = this.store != null
 				&& Activator.STORE_NAME.equals(bundleContext.getProperty(Activator.STORE_SETTING));
+		this.activatedAt = System.nanoTime();
 		this.timer = Executors
 				.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("EnerOS.ConfigVersions").factory());
 		this.timer.scheduleWithFixedDelay(this::check, 0, 10, TimeUnit.SECONDS);
@@ -142,11 +154,52 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 				this.setAlarm(ChannelId.VERSIONS_NOT_RECORDED, this.store.fault() != null);
 				this.setAlarm(ChannelId.RESTORE_NOT_FINISHED, this.store.unfinishedRestore() != null);
 				this.channel(ChannelId.ACTIVE_VERSION).setNextValue(this.store.active());
+				this.checkFaults();
 			}
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt(); // Edge stops
 		} catch (IOException | InvalidSyntaxException | RuntimeException e) {
 			this.log.error("The configuration versions cannot be checked: {}", e.toString());
 		}
 	}
+
+	/** A change on site is applied even if it is not valid. This alarm shows it. */
+	private void checkFaults() throws IOException, InterruptedException {
+		if (this.store.fault() != null || System.nanoTime() - this.activatedAt < STARTED_AFTER_NS) {
+			return;
+		}
+		final var now = Validation.of(this.store.read().files(), this.types(), this.site);
+		if (!now.isEmpty() && !now.equals(this.faults)) {
+			this.log.warn("The configuration is not valid: {}", now);
+		}
+		this.faults = now;
+		this.setAlarm(ChannelId.CONFIGURATION_NOT_VALID, !now.isEmpty());
+	}
+
+	private final Validation.Site site = new Validation.Site() {
+		@Override
+		public ZoneId timezone() {
+			return ZoneId.systemDefault();
+		}
+
+		@Override
+		public boolean isBuiltIn(String componentId) {
+			return componentId.startsWith("_") && this.find(componentId) != null;
+		}
+
+		@Override
+		public Set<String> channelsOf(String componentId, String type) {
+			final var component = this.find(componentId);
+			// A component without a file has no known type
+			return component == null || type != null && !type.equals(component.serviceFactoryPid()) ? null
+					: component.channels().stream().map(c -> c.channelId().id()).collect(Collectors.toSet());
+		}
+
+		private OpenemsComponent find(String componentId) {
+			return ConfigVersions.this.componentManager.getEnabledComponents().stream()
+					.filter(c -> componentId.equals(c.id())).findFirst().orElse(null);
+		}
+	};
 
 	private void setAlarm(ChannelId alarm, boolean isOn) {
 		this.channel(alarm).setNextValue(isOn);
@@ -182,10 +235,19 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 				endpoint -> endpoint.setGuards(EdgeGuards.roleIsAtleast(Role.INSTALLER)), //
 				call -> new GenericJsonrpcResponseSuccess(call.getRequest().getId(),
 						this.export(call.get(EdgeKeys.USER_KEY))));
+		builder.handleRequest(MAKE_TEMPLATE, //
+				endpoint -> endpoint.setGuards(EdgeGuards.roleIsAtleast(Role.INSTALLER)), //
+				call -> new GenericJsonrpcResponseSuccess(call.getRequest().getId(),
+						this.makeTemplate(call.get(EdgeKeys.USER_KEY), call.getRequest().getParams())));
 		this.handlePlan(builder, RESTORE, Origin.RESTORED_SNAPSHOT, (params, content) -> {
 			final var types = this.types();
 			return Plan.restore(Snapshot.from(JsonUtils.getAsJsonObject(params, "snapshot"), types), content.files(),
 					types);
+		});
+		this.handlePlan(builder, LOAD_TEMPLATE, Origin.LOADED_TEMPLATE, (params, content) -> {
+			final var types = this.types();
+			return Plan.load(Template.fill(JsonUtils.getAsJsonObject(params, "template"),
+					JsonUtils.getAsJsonArray(params, "values"), types), content.files(), types);
 		});
 		this.handlePlan(builder, ENTER_SECRETS, null, (params, content) -> Plan
 				.enterSecrets(JsonUtils.getAsJsonArray(params, "secrets"), content.pending(), content.files()));
@@ -207,7 +269,10 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 					return new GenericJsonrpcResponseSuccess(call.getRequest().getId(),
 							this.change(user, UpdateRequest.id(params), JsonUtils.getAsString(params, "basedOn"), origin,
 									store -> {
-										final var plan = planner.plan(params, store.read());
+										final var content = store.read();
+										final var plan = planner.plan(params, content);
+										Validation.refuseNew(content.files(), plan.after(content.files()), this.types(),
+												this.site);
 										store.setPending(plan.pending());
 										for (var write : plan.writes()) {
 											if (store.isOvertaken()) {
@@ -248,29 +313,54 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 		if (unfinished != null) {
 			result.add("unfinishedRestore", unfinished);
 		}
+		this.checkFaults();
+		final var faults = this.faults;
+		if (faults != null) {
+			result.add("faults", Validation.toJson(faults));
+		}
+		result.addProperty("faultsKnown", faults != null); // if false, Backend asks again
 		return result;
 	}
 
 	private JsonObject export(User user) throws OpenemsNamedException, IOException, InterruptedException {
+		final var result = new JsonObject();
+		result.add("snapshot", signed(user, this.snapshot().toJson()));
+		return result;
+	}
+
+	private JsonObject makeTemplate(User user, JsonObject params)
+			throws OpenemsNamedException, IOException, InterruptedException {
+		final var result = new JsonObject();
+		result.add("template", signed(user, Template.make(this.snapshot(), this.types(), params)));
+		return result;
+	}
+
+	private static JsonObject signed(User user, JsonObject export) {
+		export.addProperty("exportedAt", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString());
+		export.addProperty("exportedBy", user.getId() + ": " + user.getName());
+		return export;
+	}
+
+	private Snapshot snapshot() throws OpenemsNamedException, IOException, InterruptedException {
 		final var content = this.store().read();
 		if (!content.pending().open(content.files()).isEmpty()) {
 			throw new OpenemsException("The export is blocked, because a restore is not finished. "
 					+ "Enter the missing secrets and release the Controllers first");
 		}
-		final var snapshot = Snapshot.of(content.version(), content.files(), this.types()).toJson();
-		snapshot.addProperty("exportedAt", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString());
-		snapshot.addProperty("exportedBy", user.getId() + ": " + user.getName());
-		final var result = new JsonObject();
-		result.add("snapshot", snapshot);
-		return result;
+		return Snapshot.of(content.version(), content.files(), this.types());
 	}
 
 	private JsonObject update(User user, JsonObject params) throws Exception {
 		final var request = UpdateRequest.from(params);
 		return this.change(user, request.id(), request.basedOn(), null, store -> {
 			final var config = this.componentManager.getEdgeConfig();
-			for (var step : request.steps(new UpdateRequest.Existing(config.getComponents().keySet(),
-					config.getFactories()::containsKey))) {
+			final var steps = request.steps(
+					new UpdateRequest.Existing(config.getComponents().keySet(), config.getFactories()::containsKey));
+			final var files = store.read().files();
+			Validation.refuseNew(files,
+					request.after(files, id -> config.getComponent(id).map(c -> c.getFactoryId()).orElse(null)),
+					this.types(), this.site);
+			for (var step : steps) {
 				if (store.isOvertaken()) {
 					break;
 				}

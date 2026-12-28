@@ -56,6 +56,8 @@ final class Policy {
 			entry(site(ConfigRequests.GET_CONFIGURATION), Action.CONFIGURE), //
 			entry(site(ConfigRequests.EXPORT_SNAPSHOT), Action.CONFIGURE), //
 			entry(site(ConfigRequests.RESTORE_SNAPSHOT), Action.CONFIGURE), //
+			entry(site(ConfigRequests.MAKE_TEMPLATE), Action.CONFIGURE), //
+			entry(site(ConfigRequests.LOAD_TEMPLATE), Action.CONFIGURE), //
 			entry(site(ConfigRequests.ENTER_SECRETS), Action.CONFIGURE), //
 			entry(site(ConfigRequests.RELEASE_CONTROLLERS), Action.CONFIGURE), //
 

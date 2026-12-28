@@ -1,10 +1,16 @@
 package io.eneros.edge.configstore;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Dictionary;
 import java.util.HashSet;
+import java.util.Hashtable;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -93,6 +99,74 @@ record UpdateRequest(String id, String basedOn, List<JsonObject> operations) {
 			});
 		}
 		return result;
+	}
+
+	/**
+	 * Returns the configuration files as they are after this update. Call
+	 * {@link #steps} first, which checks the changes themselves.
+	 *
+	 * @param files  the configuration files by PID
+	 * @param typeOf the type of a component that has no file yet, or null
+	 * @return the files
+	 * @throws OpenemsNamedException if a change cannot be read
+	 */
+	Map<String, Dictionary<String, Object>> after(Map<String, Dictionary<String, Object>> files,
+			UnaryOperator<String> typeOf) throws OpenemsNamedException {
+		final var result = new TreeMap<>(files);
+		for (var operation : this.operations) {
+			final var params = JsonUtils.getAsJsonObject(operation, "params");
+			final var file = new Hashtable<String, Object>();
+			final String pid;
+			if (JsonUtils.getAsString(operation, "method").equals("createComponentConfig")) {
+				final var type = JsonUtils.getAsString(params, "factoryPid");
+				file.put("service.factoryPid", type);
+				setAll(file, params);
+				pid = type + "." + file.get("id");
+			} else {
+				final var id = JsonUtils.getAsString(params, "componentId");
+				final var existing = result.entrySet().stream().filter(f -> Settings.id(f.getKey(), f.getValue()).equals(id))
+						.map(Map.Entry::getKey).findFirst().orElse(null);
+				if (JsonUtils.getAsString(operation, "method").equals("deleteComponentConfig")) {
+					if (existing != null) {
+						result.remove(existing);
+					}
+					continue;
+				}
+				if (existing != null) {
+					final var before = result.get(existing);
+					Collections.list(before.keys()).forEach(k -> file.put(k, before.get(k)));
+				} else {
+					file.put("id", id);
+				}
+				setAll(file, params);
+				final var type = existing == null ? typeOf.apply(id) : null;
+				pid = existing != null ? existing : type != null ? type : id;
+			}
+			result.put(pid, file);
+		}
+		return result;
+	}
+
+	private static void setAll(Hashtable<String, Object> file, JsonObject params) throws OpenemsNamedException {
+		for (var property : JsonUtils.getAsJsonArray(params, "properties")) {
+			final var name = JsonUtils.getAsString(property, "name");
+			file.keySet().removeIf(k -> k.equalsIgnoreCase(name));
+			final var value = JsonUtils.getSubElement(property, "value");
+			if (value.isJsonArray()) {
+				file.put(name, value.getAsJsonArray().asList().stream().map(UpdateRequest::plain).toList());
+			} else if (!value.isJsonNull()) {
+				file.put(name, plain(value));
+			}
+		}
+	}
+
+	private static Object plain(JsonElement value) {
+		if (!value.isJsonPrimitive()) {
+			return value.toString();
+		}
+		final var primitive = value.getAsJsonPrimitive();
+		return primitive.isBoolean() ? (Object) primitive.getAsBoolean()
+				: primitive.isNumber() ? (Object) primitive.getAsBigDecimal() : primitive.getAsString();
 	}
 
 	private static void require(Set<String> ids, String id) throws OpenemsException {

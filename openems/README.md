@@ -23,7 +23,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.backend.configdelivery` | Backend | Holds configuration updates for the sites, sends them in their order, and keeps the reported configuration of each site ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
 | `io.eneros.backend.audit` | Backend | Records logins, refused actions, and changes to roles and credentials ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 18.4) |
 | `io.eneros.edge.access` | Edge | Protects the local login, sends the configuration only to local connections with a login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.5) |
-| `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, refuses remote changes that name no version, and exports and restores snapshots ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
+| `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, refuses remote changes that name no version, exports and restores snapshots, makes and loads templates, and refuses invalid remote changes ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
 
 ### Settings of the Directory Module
 
@@ -122,12 +122,13 @@ The Edge log shows `Every configuration change gets a version` at the start. The
 | Remote changes without a version are not refused | Create the settings file above. |
 | Configuration versions cannot be recorded | Check the free space and the access rights of the version folder. Changes on site still work, and get their version when the fault is gone. Remote updates are refused until then. |
 | Controllers are off or secrets are missing after a restored configuration | A warning, not a fault. Enter the missing secrets and release the Controllers. |
+| The configuration holds settings that are not valid | The log names each setting. Correct it. The first check is one minute after the start. |
 
 The versions are in the folder `eneros/configuration` in the OpenEMS data folder. The configuration files stay in the OpenEMS settings folder. Back up both together. The version files hold the names of changed settings, never values. While an update is being applied, the `journal` folder holds copies of the changed files, which can include secrets. Only the user that runs Edge can open the folder.
 
 Edge keeps the last 1000 versions and update results.
 
-**Snapshots:** the requests are in the [API and Interface Specification](../docs/api-and-interface-specification.md), Sections 7.5 and 9.3. There is no page for them in the UI yet. A restore never changes the settings of `Controller.Api.Backend` and of the `RootRequestHandler` above. The passwords of the local users are named in a snapshot as `adminPassword`, `adminSalt`, and so on. These are hashes, so set new passwords on a replaced gateway before the restore instead of entering them. The restore keeps them.
+**Snapshots and templates:** the requests are in the [API and Interface Specification](../docs/api-and-interface-specification.md), Sections 7.5, 9.3, and 9.4. There is no page for them in the UI yet. A restore never changes the settings of `Controller.Api.Backend` and of the `RootRequestHandler` above. The passwords of the local users are named in a snapshot as `adminPassword`, `adminSalt`, and so on. These are hashes, so set new passwords on a replaced gateway before the restore instead of entering them. The restore keeps them.
 
 ### Log Format
 

@@ -66,6 +66,7 @@ final class SiteUpdates {
 	static final String STATUS = "enerosConfigStatus";
 	static final String UPDATE = "enerosConfigUpdate";
 	static final String EXPORT = "enerosExportSnapshot";
+	static final String MAKE_TEMPLATE = "enerosMakeTemplate";
 	static final String SUBMIT = "enerosSubmitConfigUpdate";
 	static final String WITHDRAW = "enerosWithdrawConfigUpdate";
 
@@ -99,6 +100,8 @@ final class SiteUpdates {
 	/** The connection on which Edge has reported, or null. */
 	private Object reportedOn;
 	private boolean isReportOld;
+	/** True while Edge has not checked its configuration yet, shortly after its start. */
+	private boolean areFaultsOpen;
 	private String lastProblem;
 	/** How often in a row Edge left out a component without having deleted it. */
 	private int incompleteReports;
@@ -156,6 +159,7 @@ final class SiteUpdates {
 	private static String method(Action action) {
 		return switch (action) {
 		case RESTORE_SNAPSHOT -> "enerosRestoreSnapshot";
+		case LOAD_TEMPLATE -> "enerosLoadTemplate";
 		case ENTER_SECRETS -> "enerosEnterSecrets";
 		case RELEASE_CONTROLLERS -> "enerosReleaseControllers";
 		};
@@ -170,6 +174,7 @@ final class SiteUpdates {
 			basedOn = basedOn(params);
 			content = switch (action) {
 			case RESTORE_SNAPSHOT -> SnapshotCheck.restore(params, this.edgeId);
+			case LOAD_TEMPLATE -> SnapshotCheck.load(params);
 			case ENTER_SECRETS -> SnapshotCheck.secrets(params);
 			case RELEASE_CONTROLLERS -> new JsonObject();
 			};
@@ -182,13 +187,18 @@ final class SiteUpdates {
 		}
 		final var detail = switch (action) {
 		case RESTORE_SNAPSHOT -> content.getAsJsonObject("snapshot").get("version").getAsString();
+		case LOAD_TEMPLATE -> content.getAsJsonObject("template").get("version").getAsString();
 		case ENTER_SECRETS -> SnapshotCheck.names(content);
 		case RELEASE_CONTROLLERS -> null;
 		};
 		return this.add(userId, userName, method, detail, UUID.randomUUID().toString(), basedOn, content, update -> {
 			update.addProperty("method", method);
 			if (detail != null) {
-				update.addProperty(action == Action.RESTORE_SNAPSHOT ? "snapshotVersion" : "secrets", detail);
+				update.addProperty(switch (action) {
+				case LOAD_TEMPLATE -> "templateVersion";
+				case ENTER_SECRETS -> "secrets";
+				default -> "snapshotVersion";
+				}, detail);
 			}
 			update.addProperty("holdsSecret", action == Action.ENTER_SECRETS);
 			update.add("operations", new JsonArray());
@@ -196,23 +206,32 @@ final class SiteUpdates {
 	}
 
 	JsonObject exportSnapshot(String userId, String userName) throws OpenemsNamedException {
+		final var result = this.export(userId, userName, EXPORT, "snapshot", new JsonObject());
+		result.getAsJsonObject("snapshot").addProperty("edgeId", this.edgeId);
+		return result;
+	}
+
+	JsonObject makeTemplate(String userId, String userName, JsonObject params) throws OpenemsNamedException {
+		return this.export(userId, userName, MAKE_TEMPLATE, "template", SnapshotCheck.marks(params));
+	}
+
+	private JsonObject export(String userId, String userName, String method, String name, JsonObject params)
+			throws OpenemsNamedException {
 		if (this.edge.connection() == null) {
-			throw new OpenemsException("A snapshot can only be exported while the site is online");
+			throw new OpenemsException("The configuration can only be exported while the site is online");
 		}
-		this.audit.record(this.event(userId, EXPORT, null, Result.STARTED, null));
+		this.audit.record(this.event(userId, method, null, Result.STARTED, null));
 		try {
-			final var result = this.edge.ask(userId, userName == null ? userId : userName, Role.INSTALLER, EXPORT,
-					new JsonObject());
-			final var snapshot = JsonUtils.getAsJsonObject(result, "snapshot");
-			SnapshotCheck.refuseSecrets(snapshot); // Edge has done this too
-			snapshot.addProperty("edgeId", this.edgeId);
-			this.record(userId, EXPORT, null, Result.SUCCEEDED, JsonUtils.getAsString(snapshot, "version"));
+			final var result = this.edge.ask(userId, userName == null ? userId : userName, Role.INSTALLER, method, params);
+			final var export = JsonUtils.getAsJsonObject(result, name);
+			SnapshotCheck.refuseSecrets(export); // Edge has done this too
+			this.record(userId, method, null, Result.SUCCEEDED, JsonUtils.getAsString(export, "version"));
 			return result;
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 			throw new OpenemsException("Backend stops");
 		} catch (Exception e) {
-			this.record(userId, EXPORT, null, Result.FAILED, null);
+			this.record(userId, method, null, Result.FAILED, null);
 			throw new OpenemsException(message(e));
 		}
 	}
@@ -317,6 +336,10 @@ final class SiteUpdates {
 		if (this.report.has("unfinishedRestore")) {
 			result.add("unfinishedRestore", this.report.get("unfinishedRestore").deepCopy());
 		}
+		if (this.report.has("faults")) {
+			result.add("faults", this.report.get("faults").deepCopy());
+		}
+		result.addProperty("faultsKnown", this.report.has("faults"));
 		final var list = new JsonArray();
 		var isAfter = since == null;
 		for (var version : this.versions.entrySet()) {
@@ -389,7 +412,7 @@ final class SiteUpdates {
 	/** Returns true if there is something to do for {@link #work()}. */
 	synchronized boolean hasWork() {
 		final var connection = this.edge.connection();
-		return connection != this.reportedOn || connection != null && this.isReportOld
+		return connection != this.reportedOn || connection != null && (this.isReportOld || this.areFaultsOpen)
 				|| this.updates.values().stream().anyMatch(u -> !State.of(u).isFinal());
 	}
 
@@ -422,7 +445,8 @@ final class SiteUpdates {
 	}
 
 	private synchronized boolean needsReport(Object connection) {
-		return this.isReportOld || connection != this.reportedOn;
+		return this.isReportOld || connection != this.reportedOn
+				|| this.areFaultsOpen;
 	}
 
 	private synchronized void siteIsOffline() throws IOException {
@@ -509,6 +533,9 @@ final class SiteUpdates {
 			if (answer.get("unfinishedRestore") instanceof JsonObject unfinished) {
 				next.add("unfinishedRestore", unfinished);
 			}
+			if (answer.get("faults") instanceof JsonArray faults) {
+				next.add("faults", faults);
+			}
 			final var types = this.types != null ? this.types : this.report == null ? null : this.report.get("types");
 			if (types != null) {
 				next.add("types", types);
@@ -516,6 +543,7 @@ final class SiteUpdates {
 			this.files.writeReport(next);
 			this.report = next;
 			this.reportedOn = connection;
+			this.areFaultsOpen = answer.has("faultsKnown") && !answer.get("faultsKnown").getAsBoolean();
 			this.findApplied(reported);
 		}
 		return true;

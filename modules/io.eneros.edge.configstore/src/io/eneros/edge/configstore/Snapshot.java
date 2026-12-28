@@ -193,6 +193,9 @@ record Snapshot(String version, List<Component> components) {
 	 * @throws OpenemsNamedException if it cannot be restored on this Edge
 	 */
 	static Snapshot from(JsonObject json, ComponentTypes types) throws OpenemsNamedException {
+		if (Template.isTemplate(json)) {
+			throw new OpenemsException("This is a template and not a snapshot. Load it with the values of the site");
+		}
 		if (JsonUtils.getAsInt(json, "format") != FORMAT) {
 			throw new OpenemsException("The snapshot has a format that this Edge does not know");
 		}

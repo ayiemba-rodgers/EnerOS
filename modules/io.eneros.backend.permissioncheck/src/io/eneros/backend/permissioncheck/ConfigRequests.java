@@ -22,6 +22,8 @@ final class ConfigRequests {
 	static final String GET_CONFIGURATION = "enerosGetConfiguration";
 	static final String EXPORT_SNAPSHOT = "enerosExportSnapshot";
 	static final String RESTORE_SNAPSHOT = "enerosRestoreSnapshot";
+	static final String MAKE_TEMPLATE = "enerosMakeTemplate";
+	static final String LOAD_TEMPLATE = "enerosLoadTemplate";
 	static final String ENTER_SECRETS = "enerosEnterSecrets";
 	static final String RELEASE_CONTROLLERS = "enerosReleaseControllers";
 
@@ -38,6 +40,9 @@ final class ConfigRequests {
 			EXPORT_SNAPSHOT,
 			(updates, user, edgeId, _) -> updates.exportSnapshot(user.getUserId(), user.getName(), edgeId), //
 			RESTORE_SNAPSHOT, submit(Action.RESTORE_SNAPSHOT), //
+			MAKE_TEMPLATE,
+			(updates, user, edgeId, p) -> updates.makeTemplate(user.getUserId(), user.getName(), edgeId, p), //
+			LOAD_TEMPLATE, submit(Action.LOAD_TEMPLATE), //
 			ENTER_SECRETS, submit(Action.ENTER_SECRETS), //
 			RELEASE_CONTROLLERS, submit(Action.RELEASE_CONTROLLERS));
 

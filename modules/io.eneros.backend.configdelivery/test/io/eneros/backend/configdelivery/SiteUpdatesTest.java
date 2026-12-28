@@ -40,6 +40,9 @@ class SiteUpdatesTest {
 	private static final String SNAPSHOT = """
 			{"format":1,"edgeId":"edge0","version":"1-abc","components":[{"id":"meter0","settings":{"port":502},"secrets":["Code"]}]}""";
 
+	private static final String TEMPLATE = """
+			{"kind":"template","format":1,"version":"7-xyz","components":[{"id":"meter0","settings":{"port":502},"secrets":["Code"],"siteValues":["ip"]}]}""";
+
 	/** Follows the rules of the Edge configuration store. */
 	private static final class FakeEdge implements EdgeLink {
 		private final List<JsonObject> versions = new ArrayList<>();
@@ -47,7 +50,10 @@ class SiteUpdatesTest {
 		private final List<String> asked = new ArrayList<>();
 		private Object connection;
 		private String snapshot = "{\"snapshot\":" + SNAPSHOT.replace("\"edgeId\":\"edge0\",", "") + "}";
+		private String template = TEMPLATE;
 		private String lastMethod;
+		private String fault;
+		private boolean isStarting;
 		private boolean loseUpdate;
 		private boolean loseAnswer;
 		private boolean refuse;
@@ -105,17 +111,25 @@ class SiteUpdatesTest {
 				this.addVersions(result, params.has("since") ? params.get("since").getAsString() : null);
 				result.add("components", JsonParser.parseString(this.leaveOut ? "{\"ess0\":{}}" : """
 						{"meter0":{"factoryId":"Meter","properties":{"apiKey":"LEAKED"}}}"""));
+				if (this.fault != null) {
+					result.add("faults", JsonParser.parseString(this.fault));
+				}
+				result.addProperty("faultsKnown", this.fault != null || !this.isStarting);
 				return result;
 			}
 			if (method.equals("enerosExportSnapshot")) {
 				this.asked.add(userId + " export");
 				return JsonParser.parseString(this.snapshot).getAsJsonObject();
 			}
+			if (method.equals("enerosMakeTemplate")) {
+				this.asked.add(userId + " " + params);
+				return JsonParser.parseString("{\"template\":" + this.template + "}").getAsJsonObject();
+			}
 			assertEquals(Role.ADMIN, role);
 			this.lastMethod = method;
 			final var id = params.get("updateId").getAsString();
 			this.asked.add(userId + " " + params.get(params.has("operations") ? "operations"
-					: params.has("secrets") ? "secrets" : "snapshot"));
+					: params.has("secrets") ? "secrets" : params.has("values") ? "values" : "snapshot"));
 			if (this.loseUpdate) {
 				throw new OpenemsException("Websocket connection closed");
 			}
@@ -643,5 +657,74 @@ class SiteUpdatesTest {
 		this.edge.loseAnswer = false;
 		this.sut.work();
 		assertEquals("ACTIVE", this.state(applied));
+	}
+
+	// ---- templates ----
+
+	private static JsonObject json(String text) {
+		return JsonParser.parseString(text.replace('\'', '"')).getAsJsonObject();
+	}
+
+	@Test
+	void makesATemplateAndRecordsIt() throws Exception {
+		assertThrows(OpenemsNamedException.class, () -> this.sut.makeTemplate("eng1", "Name", json("{}")));
+		this.meetEdge();
+		final var result = this.sut.makeTemplate("eng1", "Name",
+				json("{'mark':[{'component':'meter0','setting':'ip','other':1}],'more':1}"));
+		assertFalse(result.getAsJsonObject("template").has("edgeId"));
+		assertEquals("eng1 {\"mark\":[{\"component\":\"meter0\",\"setting\":\"ip\"}]}", this.edge.asked.getLast());
+		assertEquals(List.of("eng1 enerosMakeTemplate STARTED null", "eng1 enerosMakeTemplate SUCCEEDED 7-xyz"),
+				this.audit);
+		this.edge.template = TEMPLATE.replace("\"port\":502", "\"apiKey\":\"LEAKED\"");
+		assertFalse(assertThrows(OpenemsNamedException.class, () -> this.sut.makeTemplate("eng1", "Name", json("{}")))
+				.getMessage().contains("LEAKED"));
+	}
+
+	@Test
+	void loadsATemplateOfAnotherSite() throws Exception {
+		this.meetEdge();
+		final var value = "{\"component\":\"meter0\",\"setting\":\"%s\",\"value\":\"%s\"}";
+		for (var wrong : List.of("\"template\":" + SNAPSHOT + ",\"values\":[]", "\"template\":" + TEMPLATE,
+				"\"template\":" + TEMPLATE.replace("\"port\":502", "\"password\":\"abc\"") + ",\"values\":[]",
+				"\"template\":" + TEMPLATE + ",\"values\":[" + value.formatted("password", "s3cret") + "]",
+				"\"template\":" + TEMPLATE + ",\"values\":[" + value.formatted("ip", "http://a:s3cret@b") + "]",
+				"\"template\":" + TEMPLATE + ",\"values\":[" + value.formatted("ip", "xxx") + "]")) {
+			final var result = this.submit(Action.LOAD_TEMPLATE, "," + wrong);
+			assertEquals("INVALID", result.get("state").getAsString(), wrong);
+			assertFalse(result.toString().contains("s3cret"));
+		}
+		assertEquals("INVALID",
+				this.submit(Action.RESTORE_SNAPSHOT, ",\"snapshot\":" + TEMPLATE).get("state").getAsString());
+
+		final var id = this.submit(Action.LOAD_TEMPLATE,
+				",\"template\":" + TEMPLATE + ",\"values\":[" + value.formatted("ip", "10.0.0.9") + "]").get("updateId")
+				.getAsString();
+		this.sut.work();
+		assertEquals("ACTIVE", this.state(id));
+		assertEquals("enerosLoadTemplate", this.edge.lastMethod);
+		assertTrue(this.edge.asked.toString().contains("10.0.0.9"));
+		assertEquals("7-xyz", this.get(id).get("templateVersion").getAsString());
+		assertEquals("eng1 enerosLoadTemplate SUCCEEDED ACTIVE", this.audit.getLast());
+	}
+
+	@Test
+	void showsTheFaultsThatEdgeReports() throws Exception {
+		this.edge.fault = "[{\"component\":\"meter0\",\"setting\":\"port\",\"fault\":\"is not a number\"}]";
+		this.meetEdge();
+		assertEquals(this.edge.fault, this.sut.getConfiguration(null).get("faults").toString());
+		assertFalse(this.sut.hasWork());
+	}
+
+	@Test
+	void asksAgainUntilEdgeHasLookedForFaults() throws Exception {
+		this.edge.isStarting = true;
+		this.meetEdge();
+		assertFalse(this.sut.getConfiguration(null).get("faultsKnown").getAsBoolean());
+		assertTrue(this.sut.hasWork());
+		this.edge.fault = "[{\"component\":\"meter0\"}]";
+		this.sut.work();
+		assertEquals(this.edge.fault, this.sut.getConfiguration(null).get("faults").toString());
+		assertTrue(this.sut.getConfiguration(null).get("faultsKnown").getAsBoolean());
+		assertFalse(this.sut.hasWork());
 	}
 }
