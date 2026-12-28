@@ -7,6 +7,9 @@ import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
 import org.osgi.service.component.annotations.Reference;
+import org.osgi.service.component.annotations.ReferenceCardinality;
+import org.osgi.service.component.annotations.ReferencePolicy;
+import org.osgi.service.component.annotations.ReferencePolicyOption;
 import org.osgi.service.component.runtime.ServiceComponentRuntime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,6 +20,7 @@ import io.eneros.backend.audit.api.AuditEvent;
 import io.eneros.backend.audit.api.AuditEvent.Result;
 import io.eneros.backend.audit.api.AuditEvent.Type;
 import io.eneros.backend.audit.api.AuditLog;
+import io.eneros.backend.configdelivery.api.ConfigUpdates;
 import io.eneros.backend.directory.api.Directory;
 import io.openems.backend.common.jsonrpc.JsonRpcRequestHandler;
 import io.openems.backend.common.metadata.User;
@@ -52,6 +56,10 @@ public final class PermissionCheck implements JsonRpcRequestHandler {
 	private final Directory directory;
 	private final JsonRpcRequestHandler openems;
 	private final BindingCheck bindingCheck;
+
+	/** Optional: without it, only configuration updates do not work. */
+	@Reference(cardinality = ReferenceCardinality.OPTIONAL, policy = ReferencePolicy.DYNAMIC, policyOption = ReferencePolicyOption.GREEDY)
+	volatile ConfigUpdates configUpdates;
 
 	@Activate
 	public PermissionCheck(BundleContext context, @Reference AuditLog audit, @Reference Directory directory,
@@ -97,6 +105,17 @@ public final class PermissionCheck implements JsonRpcRequestHandler {
 					.handle(this.directory, user.getUserId(), edgeId, payload.getMethod(), payload.getParams()));
 			return CompletableFuture.completedFuture(new EdgeRpcResponse(edgeRpc.getId(),
 					new GenericJsonrpcResponseSuccess(payload.getId(), result)));
+		}
+		if (ConfigRequests.contains(asked)) {
+			final var updates = this.configUpdates;
+			if (updates == null) {
+				throw OpenemsError.GENERIC.exception("Configuration updates are not available now");
+			}
+			// The module records each change itself
+			final var payload = edgeRpc.getPayload();
+			return CompletableFuture.completedFuture(new EdgeRpcResponse(edgeRpc.getId(),
+					new GenericJsonrpcResponseSuccess(payload.getId(),
+							ConfigRequests.handle(updates, user, edgeId, payload.getMethod(), payload.getParams()))));
 		}
 		if (Policy.isRead(asked)) {
 			return this.openems.handleRequest(context, user, request);

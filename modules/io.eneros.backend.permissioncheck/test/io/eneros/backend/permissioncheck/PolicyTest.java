@@ -73,6 +73,8 @@ class PolicyTest {
 				"setNetworkConfig", "getSystemUpdateState", "executeSystemUpdate", "executeSystemRestart");
 		assertAllowedOnlyFor(Set.of(COMMISSIONING_ENGINEER), "_updateManager", "getUpdateables", "getUpdateState",
 				"executeUpdate");
+		assertAllowedOnlyFor(Set.of(COMMISSIONING_ENGINEER), null, "enerosSubmitConfigUpdate",
+				"enerosWithdrawConfigUpdate", "enerosGetConfigUpdates", "enerosGetConfiguration");
 		assertAllowedOnlyFor(Set.of(PLATFORM_ADMINISTRATOR), null, "enerosGetAccess", "enerosAddRole",
 				"enerosRemoveRole", "enerosIssueEdgeKey", "enerosRevokeEdgeKey");
 		assertAllowedOnlyFor(Set.of(), "_host", "executeSystemCommand");
@@ -105,6 +107,8 @@ class PolicyTest {
 				"setGridConnSchedule", "routes", "GetEdgeConfig", "getEdgeConfig ", "")) {
 			assertEquals(Decision.NO_RULE, decide(ALL, null, method), method);
 		}
+		// An update goes to Edge only in its order, so never directly
+		assertEquals(Decision.NO_RULE, decide(ALL, "_enerosConfig", "enerosConfigUpdate"));
 		// A rule counts only for its own Component
 		assertEquals(Decision.NO_RULE, decide(ALL, null, "executeSystemRestart"));
 		assertEquals(Decision.NO_RULE, decide(ALL, null, "_host/executeSystemRestart"));
