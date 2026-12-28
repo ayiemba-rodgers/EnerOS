@@ -1,0 +1,14 @@
+Bundle-Name: EnerOS Edge Configuration Store
+Bundle-Vendor: Ayiemba Rodgers
+Bundle-License: https://opensource.org/licenses/EPL-2.0
+Bundle-Version: 1.0.0.${tstamp}
+Bundle-Activator: io.eneros.edge.configstore.Activator
+
+-buildpath: \
+	${buildpath},\
+	io.openems.common,\
+	io.openems.edge.common,\
+	org.apache.felix.configadmin;version='1.10.0',\
+
+-testpath: \
+	${testpath}
