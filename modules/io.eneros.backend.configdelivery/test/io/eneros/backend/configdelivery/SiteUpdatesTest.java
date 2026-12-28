@@ -29,6 +29,7 @@ import com.google.gson.JsonParser;
 
 import io.eneros.backend.audit.api.AuditEvent;
 import io.eneros.backend.audit.api.AuditLog;
+import io.eneros.backend.configdelivery.api.ConfigUpdates.Action;
 import io.openems.common.exceptions.OpenemsError.OpenemsNamedException;
 import io.openems.common.exceptions.OpenemsException;
 import io.openems.common.session.Role;
@@ -36,12 +37,17 @@ import io.openems.common.types.EdgeConfig;
 
 class SiteUpdatesTest {
 
+	private static final String SNAPSHOT = """
+			{"format":1,"edgeId":"edge0","version":"1-abc","components":[{"id":"meter0","settings":{"port":502},"secrets":["Code"]}]}""";
+
 	/** Follows the rules of the Edge configuration store. */
 	private static final class FakeEdge implements EdgeLink {
 		private final List<JsonObject> versions = new ArrayList<>();
 		private final Map<String, JsonObject> results = new LinkedHashMap<>();
 		private final List<String> asked = new ArrayList<>();
 		private Object connection;
+		private String snapshot = "{\"snapshot\":" + SNAPSHOT.replace("\"edgeId\":\"edge0\",", "") + "}";
+		private String lastMethod;
 		private boolean loseUpdate;
 		private boolean loseAnswer;
 		private boolean refuse;
@@ -101,9 +107,15 @@ class SiteUpdatesTest {
 						{"meter0":{"factoryId":"Meter","properties":{"apiKey":"LEAKED"}}}"""));
 				return result;
 			}
+			if (method.equals("enerosExportSnapshot")) {
+				this.asked.add(userId + " export");
+				return JsonParser.parseString(this.snapshot).getAsJsonObject();
+			}
 			assertEquals(Role.ADMIN, role);
+			this.lastMethod = method;
 			final var id = params.get("updateId").getAsString();
-			this.asked.add(userId + " " + params.get("operations"));
+			this.asked.add(userId + " " + params.get(params.has("operations") ? "operations"
+					: params.has("secrets") ? "secrets" : "snapshot"));
 			if (this.loseUpdate) {
 				throw new OpenemsException("Websocket connection closed");
 			}
@@ -537,5 +549,99 @@ class SiteUpdatesTest {
 		for (var bad : List.of("edge0", "edge0=x", "edge0=0", "edge0=999")) {
 			assertThrows(IllegalArgumentException.class, () -> ConfigDelivery.limits(new String[] { bad }));
 		}
+	}
+
+	// ---- snapshots ----
+
+	private JsonObject submit(Action action, String more) throws OpenemsNamedException {
+		return this.sut.submit(action, "eng1", "Name",
+				JsonParser.parseString("{\"basedOn\":\"1-abc\"" + more + "}").getAsJsonObject());
+	}
+
+	private static String secrets(String value) {
+		return ",\"secrets\":[{\"component\":\"meter0\",\"setting\":\"Code\",\"value\":" + value + "}]";
+	}
+
+	@Test
+	void exportsASnapshotAndRecordsIt() throws Exception {
+		assertThrows(OpenemsNamedException.class, () -> this.sut.exportSnapshot("eng1", "Name"));
+		this.meetEdge();
+		final var result = this.sut.exportSnapshot("eng1", "Name").getAsJsonObject("snapshot");
+		assertEquals("edge0", result.get("edgeId").getAsString());
+		assertEquals(List.of("eng1 enerosExportSnapshot STARTED null", "eng1 enerosExportSnapshot SUCCEEDED 1-abc"),
+				this.audit);
+		this.edge.snapshot = this.edge.snapshot.replace("\"port\":502", "\"apiKey\":\"LEAKED\"");
+		final var message = assertThrows(OpenemsNamedException.class, () -> this.sut.exportSnapshot("eng1", "Name"))
+				.getMessage();
+		assertTrue(message.contains("apiKey of meter0") && !message.contains("LEAKED"), message);
+		this.auditFails = true;
+		assertThrows(OpenemsNamedException.class, () -> this.sut.exportSnapshot("eng1", "Name"));
+	}
+
+	@Test
+	void restoresOnlyASnapshotOfTheSameSite() throws Exception {
+		this.meetEdge();
+		for (var wrong : List.of(SNAPSHOT.replace("edge0", "edge1"), SNAPSHOT.replace("\"edgeId\":\"edge0\",", ""),
+				SNAPSHOT.replace("\"port\":502", "\"password\":\"abc\""), "{}")) {
+			assertEquals("INVALID", this.submit(Action.RESTORE_SNAPSHOT, ",\"snapshot\":" + wrong).get("state").getAsString());
+		}
+		final var id = this.submit(Action.RESTORE_SNAPSHOT, ",\"snapshot\":" + SNAPSHOT).get("updateId").getAsString();
+		this.sut.work();
+		assertEquals("ACTIVE", this.state(id));
+		assertEquals("enerosRestoreSnapshot", this.edge.lastMethod);
+		assertEquals("1-abc", this.get(id).get("snapshotVersion").getAsString());
+		assertEquals("eng1 enerosRestoreSnapshot SUCCEEDED ACTIVE", this.audit.getLast());
+	}
+
+	@Test
+	void entersSecretsWithoutStoringThem() throws Exception {
+		this.meetEdge();
+		for (var wrong : List.of("\"xxx\"", "\"\"", "null", "[\"\"]")) {
+			assertEquals("INVALID", this.submit(Action.ENTER_SECRETS, secrets(wrong)).get("state").getAsString());
+		}
+		final var id = this.submit(Action.ENTER_SECRETS, secrets("\"s3cret\"")).get("updateId").getAsString();
+		assertFalse(this.allFiles().contains("s3cret"));
+		this.sut.work();
+		assertEquals("ACTIVE", this.state(id));
+		assertTrue(this.edge.asked.toString().contains("s3cret"));
+		assertFalse(this.allFiles().contains("s3cret"));
+		assertFalse(this.audit.toString().contains("s3cret"));
+		assertTrue(this.audit.contains("eng1 enerosEnterSecrets STARTED meter0/Code"));
+	}
+
+	@Test
+	void theseNeverWaitForASite() throws Exception {
+		this.meetEdge();
+		final var id = this.submit(Action.RELEASE_CONTROLLERS, "").get("updateId").getAsString();
+		this.edge.connection = null;
+		this.sut.work();
+		assertEquals("REJECTED", this.state(id));
+		assertEquals("INVALID", this.submit(Action.RELEASE_CONTROLLERS, "").get("state").getAsString());
+
+		this.edge.connection = new Object();
+		final var restarted = this.submit(Action.RELEASE_CONTROLLERS, "").get("updateId").getAsString();
+		this.start();
+		this.sut.work();
+		assertEquals("REJECTED", this.state(restarted));
+		assertEquals(0, this.edge.sent());
+	}
+
+	@Test
+	void aLostReleaseIsNotSentAgain() throws Exception {
+		this.meetEdge();
+		this.edge.loseUpdate = true;
+		final var id = this.submit(Action.RELEASE_CONTROLLERS, "").get("updateId").getAsString();
+		this.sut.work();
+		this.edge.loseUpdate = false;
+		this.sut.work();
+		assertEquals("REJECTED", this.state(id));
+		assertEquals(1, this.edge.sent());
+
+		this.edge.loseAnswer = true;
+		final var applied = this.submit(Action.RELEASE_CONTROLLERS, "").get("updateId").getAsString();
+		this.sut.work();
+		this.edge.loseAnswer = false;
+		this.sut.work();
+		assertEquals("ACTIVE", this.state(applied));
 	}
 }

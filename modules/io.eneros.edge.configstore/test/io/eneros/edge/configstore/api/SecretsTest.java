@@ -1,4 +1,4 @@
-package io.eneros.edge.access;
+package io.eneros.edge.configstore.api;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

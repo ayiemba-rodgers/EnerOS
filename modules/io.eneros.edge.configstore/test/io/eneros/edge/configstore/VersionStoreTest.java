@@ -447,4 +447,50 @@ class VersionStoreTest {
 		assertEquals(active, this.store.active());
 		assertEquals(4, this.number());
 	}
+
+	// ---- restore ----
+
+	private static Pending held() {
+		return new Pending("1-a", java.util.List.of(new Pending.Item("Meter.b", "meter0", true, false,
+				java.util.Set.of("password"), null)));
+	}
+
+	@Test
+	void whatIsLeftToDoBelongsToTheVersion() throws Exception {
+		this.begin("u1");
+		this.store.setPending(held());
+		this.store.store("Meter.b", file("Meter.b", "id", "meter0", "enabled", false));
+		assertEquals("ACTIVE", state(this.store.commit()));
+		this.restart();
+		assertEquals(2, this.number());
+		assertEquals("[{\"component\":\"meter0\",\"setting\":\"password\"}]",
+				this.store.unfinishedRestore().get("missingSecrets").toString());
+
+		// It stays inactive until the secret is there, whoever tries
+		assertThrows(IOException.class,
+				() -> this.store.store("Meter.b", file("Meter.b", "id", "meter0", "enabled", true)));
+		this.store.store("Meter.b", file("Meter.b", "id", "meter0", "enabled", true, "password", "p"));
+		assertNull(this.store.unfinishedRestore());
+	}
+
+	@Test
+	void aRestoreThatFailsLeavesNothingToDo() throws Exception {
+		this.begin("u1");
+		this.store.setPending(held());
+		this.store.store("Meter.b", file("Meter.b", "id", "meter0", "enabled", false));
+		for (var file : this.store.toUndo()) {
+			this.store.store(file.getKey(), file.getValue());
+		}
+		assertEquals("REJECTED", state(this.store.cancel("test")));
+		assertNull(this.store.unfinishedRestore());
+		assertEquals(1, this.number());
+	}
+
+	@Test
+	void aRestoreThatChangesNothingStillGetsAVersion() throws Exception {
+		this.begin("u1");
+		this.store.setPending(Pending.NONE);
+		assertEquals("ACTIVE", state(this.store.commit()));
+		assertEquals(2, this.number());
+	}
 }

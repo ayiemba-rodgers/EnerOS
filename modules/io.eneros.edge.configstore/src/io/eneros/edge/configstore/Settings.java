@@ -38,16 +38,28 @@ record Settings(String pid, String id, Map<String, String> values) {
 	private static final String TYPE = "(type)";
 
 	static Settings of(String pid, Dictionary<?, ?> properties) {
+		final var values = new TreeMap<String, String>();
+		names(pid, properties).forEach(name -> values.put(name, fingerprint(text(properties.get(name)))));
+		values.put(TYPE, String.valueOf(properties.get("service.factoryPid")));
+		return new Settings(pid, id(pid, properties), values);
+	}
+
+	/** Returns the Component-ID, or the PID if there is none. */
+	static String id(String pid, Dictionary<?, ?> properties) {
+		return properties.get("id") instanceof String id && !id.isEmpty() ? id : pid;
+	}
+
+	/** Returns the names of the settings, without the values that are no settings. */
+	static Set<String> names(String pid, Dictionary<?, ?> properties) {
 		final var names = new TreeMap<String, String>(); // lower case, as written
 		Collections.list(properties.keys()).forEach(n -> names.put(n.toString().toLowerCase(), n.toString()));
-		final var values = new TreeMap<String, String>();
+		final var result = new TreeSet<String>();
 		names.forEach((lower, name) -> {
 			if (isSetting(pid, lower, names.keySet())) {
-				values.put(name, fingerprint(text(properties.get(name))));
+				result.add(name);
 			}
 		});
-		values.put(TYPE, String.valueOf(properties.get("service.factoryPid")));
-		return new Settings(pid, properties.get("id") instanceof String id && !id.isEmpty() ? id : pid, values);
+		return result;
 	}
 
 	private static boolean isSetting(String pid, String name, Set<String> all) {

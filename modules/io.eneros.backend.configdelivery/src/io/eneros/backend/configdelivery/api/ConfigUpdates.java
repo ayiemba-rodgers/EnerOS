@@ -33,6 +33,39 @@ public interface ConfigUpdates {
 			throws OpenemsNamedException;
 
 	/**
+	 * Restores a snapshot, enters secrets after a restore, or releases the
+	 * Controllers. These are updates too, but only for a site that is online: they
+	 * never wait for the site, and are never sent twice.
+	 *
+	 * @param action   the {@link Action}
+	 * @param userId   the User-ID of the author
+	 * @param userName the name of the author
+	 * @param edgeId   the Edge-ID of the site
+	 * @param params   {@code basedOn}, and {@code snapshot} or {@code secrets}
+	 * @return as for {@link #submit}
+	 * @throws OpenemsNamedException if it cannot be stored or recorded
+	 */
+	public JsonObject submit(Action action, String userId, String userName, String edgeId, JsonObject params)
+			throws OpenemsNamedException;
+
+	/** What can be done with a snapshot. */
+	public enum Action {
+		RESTORE_SNAPSHOT, ENTER_SECRETS, RELEASE_CONTROLLERS
+	}
+
+	/**
+	 * Gets the active configuration from Edge, without secrets.
+	 *
+	 * @param userId   the User-ID of the user
+	 * @param userName the name of the user
+	 * @param edgeId   the Edge-ID of the site
+	 * @return the {@code snapshot}
+	 * @throws OpenemsNamedException if Edge is offline, if a secret would appear in the
+	 *                               snapshot, or if the export cannot be recorded
+	 */
+	public JsonObject exportSnapshot(String userId, String userName, String edgeId) throws OpenemsNamedException;
+
+	/**
 	 * Ends an update that was not sent yet.
 	 *
 	 * @param userId the User-ID of the user who withdraws it

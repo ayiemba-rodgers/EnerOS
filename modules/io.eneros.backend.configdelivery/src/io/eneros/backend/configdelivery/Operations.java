@@ -119,13 +119,13 @@ record Operations(JsonArray all, JsonArray withoutSecret, String secret) {
 		return result;
 	}
 
-	private static boolean isEmpty(JsonElement value) {
+	static boolean isEmpty(JsonElement value) {
 		return value.isJsonNull() || value.isJsonPrimitive() && value.getAsString().isEmpty()
 				|| value.isJsonArray() && value.getAsJsonArray().isEmpty();
 	}
 
 	/** Edge checks this too, but the author learns it at once here. */
-	private static boolean isMasked(JsonElement value) {
+	static boolean isMasked(JsonElement value) {
 		if (value.isJsonArray()) {
 			return value.getAsJsonArray().asList().stream().anyMatch(Operations::isMasked);
 		}

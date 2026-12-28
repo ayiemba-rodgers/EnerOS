@@ -54,6 +54,10 @@ final class Policy {
 			entry(site(ConfigRequests.WITHDRAW), Action.CONFIGURE), //
 			entry(site(ConfigRequests.GET_UPDATES), Action.CONFIGURE), //
 			entry(site(ConfigRequests.GET_CONFIGURATION), Action.CONFIGURE), //
+			entry(site(ConfigRequests.EXPORT_SNAPSHOT), Action.CONFIGURE), //
+			entry(site(ConfigRequests.RESTORE_SNAPSHOT), Action.CONFIGURE), //
+			entry(site(ConfigRequests.ENTER_SECRETS), Action.CONFIGURE), //
+			entry(site(ConfigRequests.RELEASE_CONTROLLERS), Action.CONFIGURE), //
 
 			entry(site(DirectoryRequests.GET_ACCESS), Action.MANAGE_ACCESS), //
 			entry(site(DirectoryRequests.ADD_ROLE), Action.MANAGE_ACCESS), //
