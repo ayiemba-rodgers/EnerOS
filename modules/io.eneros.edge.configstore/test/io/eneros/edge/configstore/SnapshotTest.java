@@ -30,10 +30,10 @@ class SnapshotTest {
 	private static final String SECRET = "s3cretValue";
 
 	private static final ComponentTypes TYPES = name -> switch (name) {
-	case "Meter", "Ess", "Influx" -> new ComponentTypes.Type(Set.of("code"), true, false);
+	case "Meter", "Ess", "Influx" -> new ComponentTypes.Type(Set.of("code"), true, false, Map.of());
 	case "Controller.Fix", "Controller.Debug.Log", "Controller.Api.Backend" ->
-		new ComponentTypes.Type(Set.of(), true, true);
-	case "Core.User" -> new ComponentTypes.Type(Set.of("adminpassword"), false, false);
+		new ComponentTypes.Type(Set.of(), true, true, Map.of());
+	case "Core.User" -> new ComponentTypes.Type(Set.of("adminpassword"), false, false, Map.of());
 	default -> null;
 	};
 

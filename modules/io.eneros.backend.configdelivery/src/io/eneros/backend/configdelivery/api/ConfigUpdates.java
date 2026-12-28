@@ -33,24 +33,25 @@ public interface ConfigUpdates {
 			throws OpenemsNamedException;
 
 	/**
-	 * Restores a snapshot, enters secrets after a restore, or releases the
-	 * Controllers. These are updates too, but only for a site that is online: they
+	 * Restores a snapshot, loads a template, enters secrets afterwards, or releases
+	 * the Controllers. These are updates too, but only for a site that is online: they
 	 * never wait for the site, and are never sent twice.
 	 *
 	 * @param action   the {@link Action}
 	 * @param userId   the User-ID of the author
 	 * @param userName the name of the author
 	 * @param edgeId   the Edge-ID of the site
-	 * @param params   {@code basedOn}, and {@code snapshot} or {@code secrets}
+	 * @param params   {@code basedOn}, and {@code snapshot}, {@code secrets}, or
+	 *                 {@code template} and {@code values}
 	 * @return as for {@link #submit}
 	 * @throws OpenemsNamedException if it cannot be stored or recorded
 	 */
 	public JsonObject submit(Action action, String userId, String userName, String edgeId, JsonObject params)
 			throws OpenemsNamedException;
 
-	/** What can be done with a snapshot. */
+	/** What can be done with a snapshot or a template. */
 	public enum Action {
-		RESTORE_SNAPSHOT, ENTER_SECRETS, RELEASE_CONTROLLERS
+		RESTORE_SNAPSHOT, LOAD_TEMPLATE, ENTER_SECRETS, RELEASE_CONTROLLERS
 	}
 
 	/**
@@ -64,6 +65,20 @@ public interface ConfigUpdates {
 	 *                               snapshot, or if the export cannot be recorded
 	 */
 	public JsonObject exportSnapshot(String userId, String userName, String edgeId) throws OpenemsNamedException;
+
+	/**
+	 * Makes a template for similar sites from the active configuration.
+	 *
+	 * @param userId   the User-ID of the user
+	 * @param userName the name of the user
+	 * @param edgeId   the Edge-ID of the site
+	 * @param params   {@code mark} and {@code unmark}, both optional
+	 * @return the {@code template}
+	 * @throws OpenemsNamedException as for {@link #exportSnapshot}, or if a mark does
+	 *                               not fit
+	 */
+	public JsonObject makeTemplate(String userId, String userName, String edgeId, JsonObject params)
+			throws OpenemsNamedException;
 
 	/**
 	 * Ends an update that was not sent yet.

@@ -1,0 +1,258 @@
+package io.eneros.edge.configstore;
+
+import static io.eneros.edge.configstore.Files.file;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.ZoneId;
+import java.util.Dictionary;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import com.google.gson.JsonParser;
+
+import io.eneros.edge.configstore.ComponentTypes.Setting;
+import io.openems.common.exceptions.OpenemsException;
+import io.openems.common.types.OpenemsType;
+
+class ValidationTest {
+
+	static Setting setting(String name, OpenemsType type, String defaultValue, String... options) {
+		return new Setting(name, type, defaultValue.startsWith("["), Set.of(options),
+				JsonParser.parseString(defaultValue));
+	}
+
+	static ComponentTypes.Type type(boolean isController, Set<String> passwords, Setting... settings) {
+		final var all = new TreeMap<String, Setting>();
+		for (var s : settings) {
+			all.put(s.name().toLowerCase(), s);
+		}
+		all.put("enabled", setting("enabled", OpenemsType.BOOLEAN, "true"));
+		return new ComponentTypes.Type(passwords, true, isController, all);
+	}
+
+	private static final ComponentTypes TYPES = name -> switch (name) {
+	case "Meter" -> type(false, Set.of(), setting("port", OpenemsType.INTEGER, "502"),
+			setting("small", OpenemsType.SHORT, "1"), setting("big", OpenemsType.LONG, "1"),
+			setting("factor", OpenemsType.DOUBLE, "1"), setting("kind", OpenemsType.STRING, "\"GRID\"", "GRID", "PRODUCTION"),
+			setting("numbers", OpenemsType.INTEGER, "[]"), setting("kinds", OpenemsType.STRING, "[]", "A", "B"),
+			setting("minuend.id", OpenemsType.STRING, "null"), setting("alias", OpenemsType.STRING, "\"\""));
+	case "Controller" -> type(true, Set.of(), setting("ess.id", OpenemsType.STRING, "null"),
+			setting("meter.id", OpenemsType.STRING, "\"\""), setting("inputChannelAddress", OpenemsType.STRING, "null"));
+	case "Scheduler" -> type(false, Set.of(), setting("controllers.ids", OpenemsType.STRING, "[]"));
+	case "Core.Meta" -> type(false, Set.of(), setting("timezone", OpenemsType.STRING, "\"\""));
+	default -> null;
+	};
+
+	private static final class FakeSite implements Validation.Site {
+		private ZoneId timezone = ZoneId.of("Africa/Nairobi");
+
+		@Override
+		public ZoneId timezone() {
+			return this.timezone;
+		}
+
+		@Override
+		public boolean isBuiltIn(String id) {
+			return id.equals("_sum");
+		}
+
+		@Override
+		public Set<String> channelsOf(String id, String type) {
+			return id.equals("meter0") || id.equals("_sum") ? Set.of("ActivePower") : null;
+		}
+	}
+
+	private final Map<String, Dictionary<String, Object>> files = new TreeMap<>();
+	private final FakeSite site = new FakeSite();
+
+	private void add(String type, String id, Object... settings) {
+		final var all = new Object[settings.length + 4];
+		System.arraycopy(new Object[] { "id", id, "service.factoryPid", type }, 0, all, 0, 4);
+		System.arraycopy(settings, 0, all, 4, settings.length);
+		this.files.put(type + "." + id, file(type + "." + id, all));
+	}
+
+	@BeforeEach
+	void before() {
+		this.files.put("Core.Meta", file("Core.Meta", "id", "_meta", "timezone", "Africa/Nairobi"));
+		this.add("Meter", "meter0");
+	}
+
+	private List<String> faults() {
+		return Validation.of(this.files, TYPES, this.site).stream().map(Object::toString).toList();
+	}
+
+	private void assertFault(String expected) {
+		assertEquals(List.of(expected), this.faults());
+	}
+
+	@Test
+	void acceptsAValidConfiguration() {
+		this.add("Meter", "meter1", "port", 502, "small", (short) 3, "big", 7L, "factor", 1.5f, "kind", "PRODUCTION",
+				"numbers", new Integer[] { 1, 2 }, "enabled", false, "unknownSetting", "x");
+		// OpenEMS reads these from a text too
+		this.add("Meter", "meter2", "port", "502", "factor", "1.5", "enabled", "true", "big", 5.0);
+		this.add("Controller", "ctrl0", "ess.id", "meter1", "meter.id", "", "inputChannelAddress", "_sum/ActivePower");
+		this.add("Scheduler", "scheduler0", "controllers.ids", new String[] { "ctrl0" });
+		assertEquals(List.of(), this.faults());
+	}
+
+	@Test
+	void acceptsAnEmptyListAndAnOptionalComponent() {
+		this.add("Meter", "meter1", "kinds", new String[] { "" }, "numbers", new String[] { "" }, "minuend.id", "");
+		assertEquals(List.of(), this.faults());
+		this.add("Meter", "meter1", "kinds", new String[] { "A", "C" });
+		this.assertFault("kinds of meter1 is not one of the allowed values");
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "port,abc,is not a whole number in the range", "port,'',is not a whole number in the range",
+			"port,5.5,is not a whole number in the range", "port,3000000000,is not a whole number in the range",
+			"small,40000,is not a whole number in the range", "factor,abc,is not a number",
+			"enabled,maybe,is not true or false", "kind,grid,is not one of the allowed values" })
+	void findsAWrongValue(String name, String value, String text) {
+		this.add("Meter", "meter1", name, value);
+		this.assertFault(name + " of meter1 " + text);
+	}
+
+	@Test
+	void findsAWrongJavaType() {
+		this.add("Meter", "meter1", "port", true);
+		this.assertFault("port of meter1 is not a whole number in the range");
+		this.add("Meter", "meter1", "port", new Integer[] { 1, 2 });
+		this.assertFault("port of meter1 holds more than one value");
+		this.add("Meter", "meter1", "numbers", new String[] { "1", "x" });
+		this.assertFault("numbers of meter1 is not a whole number in the range");
+	}
+
+	@Test
+	void findsAMissingComponentOrChannel() {
+		this.add("Controller", "ctrl0", "ess.id", "ess9");
+		this.assertFault("ess.id of ctrl0 names a component that does not exist");
+		this.add("Controller", "ctrl0", "ess.id", "");
+		this.assertFault("ess.id of ctrl0 is empty");
+		this.add("Controller", "ctrl0");
+		this.assertFault("ess.id of ctrl0 is missing");
+		this.add("Controller", "ctrl0", "ess.id", "meter0", "inputChannelAddress", "meter0/Nothing");
+		this.assertFault("inputChannelAddress of ctrl0 names a Channel that does not exist");
+		this.add("Controller", "ctrl0", "ess.id", "meter0", "inputChannelAddress", "io0/Relay");
+		this.assertFault("inputChannelAddress of ctrl0 names a component that does not exist");
+		this.files.remove("Controller.ctrl0");
+		this.add("Scheduler", "scheduler0", "controllers.ids", new String[] { "ctrl9" });
+		this.assertFault("controllers.ids of scheduler0 names a component that does not exist");
+	}
+
+	@Test
+	void findsADuplicateIdAndAnUnknownType() {
+		this.files.put("Meter.other", file("Meter.other", "service.factoryPid", "Meter", "id", "meter0"));
+		this.assertFault("id of meter0 is used twice");
+		this.files.remove("Meter.other");
+		this.add("Nothing", "x0");
+		this.assertFault("(type) of x0 does not exist on this Edge");
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "'',is missing", "+03:00,'is not a named timezone, such as Africa/Nairobi'",
+			"Africa/Nowhere,'is not a named timezone, such as Africa/Nairobi'",
+			"Europe/Berlin,does not match the timezone of the Edge operating system" })
+	void findsAWrongTimezone(String timezone, String text) {
+		this.files.put("Core.Meta", file("Core.Meta", "id", "_meta", "timezone", timezone));
+		this.assertFault("timezone of _meta " + text);
+	}
+
+	@Test
+	void aMissingSiteConfigurationHasNoTimezone() {
+		this.files.remove("Core.Meta");
+		this.assertFault("timezone of _meta is missing");
+	}
+
+	// ---- changes ----
+
+	private void change(String... operations) throws Exception {
+		final var request = UpdateRequest.from(JsonParser.parseString(("{'updateId':'u','basedOn':'1-a','operations':["
+				+ String.join(",", operations) + "]}").replace('\'', '"')).getAsJsonObject());
+		Validation.refuseNew(this.files, request.after(this.files, _ -> null), TYPES, this.site);
+	}
+
+	private static String update(String id, String name, String value) {
+		return "{'method':'updateComponentConfig','params':{'componentId':'" + id + "','properties':[{'name':'" + name
+				+ "','value':" + value + "}]}}";
+	}
+
+	private static String delete(String id) {
+		return "{'method':'deleteComponentConfig','params':{'componentId':'" + id + "'}}";
+	}
+
+	private static String create(String type, String id, String name, String value) {
+		return "{'method':'createComponentConfig','params':{'factoryPid':'" + type + "','properties':[{'name':'id','value':'"
+				+ id + "'},{'name':'" + name + "','value':" + value + "}]}}";
+	}
+
+	@Test
+	void refusesAFaultInAnUpdateWithoutItsValue() {
+		final var message = assertThrows(OpenemsException.class, () -> this.change(update("meter0", "port", "'s3cret'")))
+				.getMessage();
+		assertEquals("The configuration is not valid: port of meter0 is not a whole number in the range", message);
+		assertFalse(message.contains("s3cret"));
+		assertThrows(OpenemsException.class, () -> this.change(create("Controller", "ctrl0", "ess.id", "'ess9'")));
+		assertThrows(OpenemsException.class, () -> this.change(update("_meta", "timezone", "'Europe/Berlin'")));
+	}
+
+	@Test
+	void aDeletedComponentMustNotBeNeeded() throws Exception {
+		this.add("Controller", "ctrl0", "ess.id", "meter0");
+		assertThrows(OpenemsException.class, () -> this.change(delete("meter0")));
+		assertDoesNotThrow(() -> this.change(delete("ctrl0"), delete("meter0")));
+	}
+
+	@Test
+	void theOrderInAnUpdateDoesNotMatter() {
+		assertDoesNotThrow(() -> this.change(create("Controller", "ctrl0", "ess.id", "'meter5'"),
+				create("Meter", "meter5", "port", "503")));
+	}
+
+	@Test
+	void anOldFaultBlocksNoOtherChange() {
+		this.add("Meter", "meter1", "port", "abc");
+		assertDoesNotThrow(() -> this.change(update("meter0", "port", "503")));
+		assertDoesNotThrow(() -> this.change(update("meter1", "kind", "'GRID'")));
+		assertDoesNotThrow(() -> this.change(update("meter1", "port", "503")));
+		// Another wrong value is a new fault
+		assertThrows(OpenemsException.class, () -> this.change(update("meter1", "port", "'def'")));
+	}
+
+	@Test
+	void theChannelsOfAChangedComponentAreNotKnownYet() {
+		final var controller = create("Controller", "ctrl0", "ess.id", "'meter0'").replace("}]}}",
+				"},{'name':'inputChannelAddress','value':'meter0/New'}]}}");
+		assertThrows(OpenemsException.class, () -> this.change(controller));
+		assertDoesNotThrow(() -> this.change(update("meter0", "port", "503"), controller));
+	}
+
+	@Test
+	void namesOnlySomeOfManyFaults() {
+		final var many = new String[25];
+		for (var i = 0; i < many.length; i++) {
+			many[i] = create("Meter", "m" + i, "port", "'x'");
+		}
+		assertTrue(assertThrows(OpenemsException.class, () -> this.change(many)).getMessage().endsWith("; and 5 more"));
+	}
+
+	@Test
+	void anUpdateLeavesTheFilesAsTheyAre() throws Exception {
+		final var before = this.files.toString();
+		this.change(update("meter0", "PORT", "503"), update("meter0", "alias", "null"));
+		assertEquals(before, this.files.toString());
+	}
+}

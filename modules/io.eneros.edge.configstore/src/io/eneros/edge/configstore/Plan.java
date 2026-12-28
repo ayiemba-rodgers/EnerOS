@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 
 import com.google.gson.JsonArray;
@@ -63,6 +64,44 @@ record Plan(List<Write> writes, Pending pending) {
 	 */
 	static Plan restore(Snapshot snapshot, Map<String, Dictionary<String, Object>> files, ComponentTypes types)
 			throws OpenemsException {
+		return restore(snapshot, files, types, KEPT);
+	}
+
+	/**
+	 * Plans to load a template with the values of this site. This is a restore that
+	 * also keeps the network settings and the local users of the gateway.
+	 *
+	 * @param filled the filled template
+	 * @param files  the configuration files by PID
+	 * @param types  the component types
+	 * @return the {@link Plan}
+	 * @throws OpenemsException if it cannot be loaded on this Edge
+	 */
+	static Plan load(Snapshot filled, Map<String, Dictionary<String, Object>> files, ComponentTypes types)
+			throws OpenemsException {
+		return restore(filled, files, types, Template.OF_THE_GATEWAY);
+	}
+
+	/** Returns the configuration files as they are after this plan. */
+	Map<String, Dictionary<String, Object>> after(Map<String, Dictionary<String, Object>> files) {
+		final var result = new TreeMap<>(files);
+		for (var write : this.writes) {
+			if (write.properties == null) {
+				result.remove(write.pid);
+				continue;
+			}
+			final var file = new Hashtable<>(write.properties);
+			final var before = write.pid == null ? null : files.get(write.pid);
+			if (write.pid == null || before != null && before.get("service.factoryPid") != null) {
+				file.put("service.factoryPid", write.type);
+			}
+			result.put(write.pid != null ? write.pid : write.type + "." + file.get("id"), file);
+		}
+		return result;
+	}
+
+	private static Plan restore(Snapshot snapshot, Map<String, Dictionary<String, Object>> files, ComponentTypes types,
+			Set<String> keep) throws OpenemsException {
 		final var existing = new HashMap<String, String>(); // PID by key
 		final var deletes = new TreeSet<String>();
 		final var kept = new HashSet<String>();
@@ -71,7 +110,7 @@ record Plan(List<Write> writes, Pending pending) {
 			final var type = Snapshot.typeOf(file.getKey(), file.getValue());
 			final var isFactory = file.getValue().get("service.factoryPid") != null;
 			final var id = Settings.id(file.getKey(), file.getValue());
-			if (KEPT.contains(type)) {
+			if (keep.contains(type)) {
 				kept.add(type);
 				ids.add(id);
 			} else if (existing.putIfAbsent(type + "|" + (isFactory ? id : ""), file.getKey()) != null) {

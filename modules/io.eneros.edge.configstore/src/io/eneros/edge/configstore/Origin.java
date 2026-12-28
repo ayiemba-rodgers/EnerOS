@@ -7,7 +7,7 @@ import java.util.function.Predicate;
  * 18.
  */
 enum Origin {
-	ON_SITE, REMOTE_UPDATE, RESTORED_SNAPSHOT, AUTOMATIC, FOUND_AT_START;
+	ON_SITE, REMOTE_UPDATE, RESTORED_SNAPSHOT, LOADED_TEMPLATE, AUTOMATIC, FOUND_AT_START;
 
 	/** True while this thread handles a request that came from Backend. */
 	static final ThreadLocal<Boolean> REMOTE = ThreadLocal.withInitial(() -> false);

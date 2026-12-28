@@ -167,6 +167,12 @@ public final class ConfigDelivery implements ConfigUpdates, EventHandler {
 	}
 
 	@Override
+	public JsonObject makeTemplate(String userId, String userName, String edgeId, JsonObject params)
+			throws OpenemsNamedException {
+		return this.worker(edgeId).site.makeTemplate(userId, userName, params);
+	}
+
+	@Override
 	public JsonObject withdraw(String userId, String edgeId, JsonObject params) throws OpenemsNamedException {
 		return this.worker(edgeId).site.withdraw(userId, params);
 	}

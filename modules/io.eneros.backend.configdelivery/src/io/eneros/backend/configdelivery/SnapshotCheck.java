@@ -1,5 +1,6 @@
 package io.eneros.backend.configdelivery;
 
+import java.util.List;
 import java.util.TreeSet;
 
 import com.google.gson.JsonArray;
@@ -12,7 +13,7 @@ import io.openems.common.exceptions.OpenemsException;
 import io.openems.common.utils.JsonUtils;
 
 /**
- * Checks configuration snapshots, and the secrets that are entered after a
+ * Checks configuration snapshots and templates, and the secrets that are entered after a
  * restore. Edge checks both as well. Backend knows the site, which Edge does
  * not, and tells the user about a mistake at once.
  */
@@ -38,9 +39,71 @@ final class SnapshotCheck {
 		}
 	}
 
+	private static boolean isTemplate(JsonObject json) {
+		return json.has("kind") && json.get("kind").isJsonPrimitive() && json.get("kind").getAsString().equals("template");
+	}
+
+	/** Returns a copy for Edge. Only known fields are taken over. */
+	static JsonObject marks(JsonObject params) throws OpenemsNamedException {
+		final var result = new JsonObject();
+		for (var name : List.of("mark", "unmark")) {
+			if (params.has(name)) {
+				final var list = new JsonArray();
+				for (var element : JsonUtils.getAsJsonArray(params, name)) {
+					list.add(setting(element));
+				}
+				result.add(name, list);
+			}
+		}
+		if (result.toString().length() > MAX_LENGTH) {
+			throw new OpenemsException("The lists are too long");
+		}
+		return result;
+	}
+
+	private static JsonObject setting(JsonElement element) throws OpenemsNamedException {
+		final var result = new JsonObject();
+		result.addProperty("component", JsonUtils.getAsString(element, "component"));
+		result.addProperty("setting", JsonUtils.getAsString(element, "setting"));
+		return result;
+	}
+
+	/** Returns a copy for Edge. A template can come from any site. */
+	static JsonObject load(JsonObject params) throws OpenemsNamedException {
+		final var template = JsonUtils.getAsJsonObject(params, "template");
+		if (!isTemplate(template)) {
+			throw new OpenemsException("This is not a template. Make one from the site first");
+		}
+		JsonUtils.getAsString(template, "version");
+		refuseSecrets(template);
+		final var values = new JsonArray();
+		for (var element : JsonUtils.getAsJsonArray(params, "values")) {
+			final var value = setting(element);
+			final var content = JsonUtils.getSubElement(element, "value");
+			final var name = value.get("setting").getAsString();
+			// The type of the component can mark more settings as a secret. Edge checks this
+			if (Operations.isMasked(content) || ConfigSecrets.holdsSecret(name, content)) {
+				throw new OpenemsException("The value for " + name + " of " + value.get("component").getAsString()
+						+ " holds a secret. Enter secrets after the template is loaded");
+			}
+			value.add("value", content);
+			values.add(value);
+		}
+		final var result = new JsonObject();
+		result.add("template", template.deepCopy());
+		result.add("values", values);
+		if (result.toString().length() > MAX_LENGTH) {
+			throw new OpenemsException("The template is too long");
+		}
+		return result;
+	}
+
 	/** Returns a copy for Edge. */
 	static JsonObject restore(JsonObject params, String edgeId) throws OpenemsNamedException {
 		final var snapshot = JsonUtils.getAsJsonObject(params, "snapshot");
+		if (isTemplate(snapshot)) {
+			throw new OpenemsException("This is a template and not a snapshot. Load it with the values of the site");
+		}
 		if (snapshot.toString().length() > MAX_LENGTH) {
 			throw new OpenemsException("The snapshot is too long");
 		}
