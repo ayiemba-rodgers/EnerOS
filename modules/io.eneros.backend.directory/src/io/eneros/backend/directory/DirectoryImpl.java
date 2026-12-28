@@ -36,6 +36,7 @@ import org.slf4j.LoggerFactory;
 
 import com.google.gson.JsonObject;
 
+import io.eneros.backend.directory.api.ConfigSecrets;
 import io.eneros.backend.directory.api.Directory;
 import io.eneros.backend.directory.api.EdgeAccess;
 import io.eneros.backend.directory.api.EnerosRole;

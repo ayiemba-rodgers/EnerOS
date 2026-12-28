@@ -50,6 +50,11 @@ final class Policy {
 			entry(new Request(UPDATES, "getUpdateState"), Action.MANAGE_GATEWAY), //
 			entry(new Request(UPDATES, "executeUpdate"), Action.MANAGE_GATEWAY), //
 
+			entry(site(ConfigRequests.SUBMIT), Action.CONFIGURE), //
+			entry(site(ConfigRequests.WITHDRAW), Action.CONFIGURE), //
+			entry(site(ConfigRequests.GET_UPDATES), Action.CONFIGURE), //
+			entry(site(ConfigRequests.GET_CONFIGURATION), Action.CONFIGURE), //
+
 			entry(site(DirectoryRequests.GET_ACCESS), Action.MANAGE_ACCESS), //
 			entry(site(DirectoryRequests.ADD_ROLE), Action.MANAGE_ACCESS), //
 			entry(site(DirectoryRequests.REMOVE_ROLE), Action.MANAGE_ACCESS), //
@@ -79,7 +84,8 @@ final class Policy {
 			new Request(COMPONENTS, "channelExportXlsx"), new Request("_energy", "getSchedule"), //
 			new Request(HOST, "getNetworkConfig"), new Request(HOST, "getNetworkInfo"),
 			new Request(HOST, "getSystemUpdateState"), new Request(UPDATES, "getUpdateables"),
-			new Request(UPDATES, "getUpdateState"), site(DirectoryRequests.GET_ACCESS));
+			new Request(UPDATES, "getUpdateState"), site(DirectoryRequests.GET_ACCESS),
+			site(ConfigRequests.GET_UPDATES), site(ConfigRequests.GET_CONFIGURATION));
 
 	private Policy() {
 	}

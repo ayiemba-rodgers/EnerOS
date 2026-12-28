@@ -20,6 +20,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.backend.edgegate` | Backend | Checks the identity key of each Edge connection, and closes the connections of an Edge when its key is replaced or revoked ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.2) |
 | `io.eneros.backend.permissioncheck` | Backend | Checks each UI request against the role table before OpenEMS handles it ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 8.4) |
 | `io.eneros.backend.login` | Backend | Logs users in on Keycloak's own page, and ends their sessions ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.1) |
+| `io.eneros.backend.configdelivery` | Backend | Holds configuration updates for the sites, sends them in their order, and keeps the reported configuration of each site ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
 | `io.eneros.backend.audit` | Backend | Records logins, refused actions, and changes to roles and credentials ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 18.4) |
 | `io.eneros.edge.access` | Edge | Protects the local login, sends the configuration only to local connections with a login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.5) |
 | `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, and refuses remote changes that name no version ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
@@ -81,6 +82,18 @@ openems/verify-audit.sh <Backend jar> <audit folder> [reference value]
 It also works on a backup. Store the reference value that it prints outside the Backend host, and give it in the next check. Without one, a change at the very end cannot be found. The Backend log also shows the reference value once a day.
 
 A line with `ALARM` in the Backend log shows that logins cannot be read from Keycloak, that records cannot be written, or that another program changed a file. Keycloak keeps its events for 90 days, so they are copied later if it cannot be reached for a while.
+
+### Settings of the Configuration Delivery
+
+The module works without a settings file.
+
+| Settings file | Setting |
+|---|---|
+| `EnerOS.ConfigDelivery` | Optional. `path` sets the folder. The default is `eneros/configuration` in the OpenEMS data folder. `waitingDays` is how long an update can wait for an offline site, 7 by default. `waitingDaysOfSite` sets it for single sites, for example `["edge0=14"]`. |
+
+The folder holds one folder for each site, with its updates, its last reported configuration, and the history of its versions. Back up all of it. It never holds a secret. After a restore, Edge reports which updates it has already applied.
+
+If a line in the Backend log says that Edge does not report its configuration, no update is sent to that site. Check that its Edge program holds the configuration store below.
 
 ### Edge Access Module
 

@@ -1,4 +1,4 @@
-package io.eneros.backend.directory;
+package io.eneros.backend.directory.api;
 
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -16,10 +16,10 @@ import io.openems.common.types.EdgeConfig;
  * the settings that are marked as a password, and some modules do not mark
  * theirs.
  */
-final class ConfigSecrets {
+public final class ConfigSecrets {
 
 	/** The text that OpenEMS uses for a hidden password. */
-	static final String HIDDEN = "xxx";
+	public static final String HIDDEN = "xxx";
 
 	/** Rather one setting too many than a secret that everybody can read. */
 	private static final Pattern NAME = Pattern.compile(
@@ -38,8 +38,10 @@ final class ConfigSecrets {
 	 * Changes the configuration in place, so that nobody receives the original.
 	 * OpenEMS keeps the received JSON, which it sends to the UI, and a parsed copy.
 	 * Both are changed.
+	 *
+	 * @param config the configuration
 	 */
-	static void hide(EdgeConfig config) {
+	public static void hide(EdgeConfig config) {
 		final var json = config.toJson();
 		if (json.has("components")) {
 			json.add("components", clean("components", json.get("components")));
@@ -47,8 +49,39 @@ final class ConfigSecrets {
 		config.getComponents().values().forEach(c -> hide(c.getProperties()));
 	}
 
-	static void hide(Map<String, JsonElement> properties) {
+	/**
+	 * Changes the settings in place.
+	 *
+	 * @param properties the name and value of each setting
+	 */
+	public static void hide(Map<String, JsonElement> properties) {
 		properties.replaceAll(ConfigSecrets::clean);
+	}
+
+	/**
+	 * Checks if a setting holds a secret, going by its name and value. A setting that
+	 * only its component type marks as a password is not found here.
+	 *
+	 * @param name  the name of the setting
+	 * @param value its value
+	 * @return true if so
+	 */
+	public static boolean holdsSecret(String name, JsonElement value) {
+		if (value.isJsonObject()) {
+			return value.getAsJsonObject().entrySet().stream().anyMatch(e -> holdsSecret(e.getKey(), e.getValue()));
+		}
+		if (value.isJsonArray()) {
+			return value.getAsJsonArray().asList().stream().anyMatch(e -> holdsSecret(name, e));
+		}
+		if (value.isJsonPrimitive() && value.getAsJsonPrimitive().isString() && !isSecret(name)
+				&& (value.getAsString().startsWith("{") || value.getAsString().startsWith("["))) {
+			try {
+				return holdsSecret(name, JsonParser.parseString(value.getAsString()));
+			} catch (RuntimeException e) {
+				// not JSON
+			}
+		}
+		return !clean(name, value).equals(value);
 	}
 
 	private static JsonElement clean(String name, JsonElement value) {

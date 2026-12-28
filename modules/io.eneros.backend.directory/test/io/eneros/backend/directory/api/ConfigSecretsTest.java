@@ -1,4 +1,4 @@
-package io.eneros.backend.directory;
+package io.eneros.backend.directory.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -56,6 +56,18 @@ class ConfigSecretsTest {
 		for (var json : List.of("5000", "true", "null", "\"MANUAL_ON\"", "\"http://192.168.0.1:80/a@b\"", "\"[not json\"",
 				"\"a@b.org\"", "[\"ctrl0\",\"ctrl1\"]")) {
 			assertEquals(JsonParser.parseString(json), hide("x", json));
+		}
+	}
+
+	@Test
+	void findsASettingThatHoldsASecret() {
+		for (var json : List.of("{\"a\":[{\"password\":\"s\"}]}", "\"mqtt://user:s@host\"",
+				"\"[ {\\\"ACCESS_TOKEN\\\" : \\\"s\\\"} ]\"")) {
+			assertTrue(ConfigSecrets.holdsSecret("x", JsonParser.parseString(json)), json);
+		}
+		assertTrue(ConfigSecrets.holdsSecret("apiKey", JsonParser.parseString("\"s\"")));
+		for (var json : List.of("5000", "null", "\"\"", "\"[ {\\\"a\\\" : 1} ]\"", "\"http://192.168.0.1/a\"", "[\"a\"]")) {
+			assertFalse(ConfigSecrets.holdsSecret("x", JsonParser.parseString(json)), json);
 		}
 	}
 

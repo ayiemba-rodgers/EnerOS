@@ -19,6 +19,7 @@ import com.google.gson.JsonObject;
 
 import io.eneros.backend.audit.api.AuditEvent;
 import io.eneros.backend.audit.api.AuditLog;
+import io.eneros.backend.configdelivery.api.ConfigUpdates;
 import io.eneros.backend.directory.api.Directory;
 import io.eneros.backend.directory.api.EnerosRole;
 import io.openems.backend.common.metadata.User;
@@ -194,6 +195,23 @@ class PermissionCheckTest {
 		this.sut.handleRequest("test", USER, new EdgeRpcRequest("edge0", request("getEdgeConfig")));
 		assertEquals(1, this.passedOn.size());
 		assertTrue(this.audit.isEmpty());
+	}
+
+	@Test
+	void passesConfigurationUpdatesToTheirModule() throws Exception {
+		final var submit = new EdgeRpcRequest("edge1", request("enerosSubmitConfigUpdate", "author", "x"));
+		assertThrows(OpenemsNamedException.class, () -> this.sut.handleRequest("test", USER, submit)); // no module
+		final var calls = new ArrayList<String>();
+		this.sut.configUpdates = (ConfigUpdates) Proxy.newProxyInstance(ConfigUpdates.class.getClassLoader(),
+				new Class<?>[] { ConfigUpdates.class }, (_, method, args) -> {
+					calls.add(method.getName() + java.util.Arrays.toString(args));
+					return new JsonObject();
+				});
+		this.sut.handleRequest("test", USER, submit);
+		this.sut.handleRequest("test", USER, new EdgeRpcRequest("edge1", request("enerosGetConfiguration")));
+		assertEquals(List.of("submit[user1, user1, edge1, {\"author\":\"x\"}]", "getConfiguration[edge1, {}]"), calls);
+		this.refusal(new EdgeRpcRequest("edge0", request("enerosSubmitConfigUpdate")));
+		assertEquals(2, calls.size());
 	}
 
 	@Test

@@ -56,6 +56,7 @@
 	bnd.identity;id='org.apache.felix.fileinstall',\
 	bnd.identity;id='org.apache.felix.metatype',\
 	bnd.identity;id='io.eneros.backend.audit',\
+	bnd.identity;id='io.eneros.backend.configdelivery',\
 	bnd.identity;id='io.eneros.backend.directory',\
 	bnd.identity;id='io.eneros.backend.edgegate',\
 	bnd.identity;id='io.eneros.backend.login',\
@@ -97,6 +98,7 @@
 	com.squareup.okio;version='[3.18.2,3.18.3)',\
 	com.zaxxer.HikariCP;version='[7.1.0,7.1.1)',\
 	io.eneros.backend.audit;version=snapshot,\
+	io.eneros.backend.configdelivery;version=snapshot,\
 	io.eneros.backend.directory;version=snapshot,\
 	io.eneros.backend.edgegate;version=snapshot,\
 	io.eneros.backend.login;version=snapshot,\
