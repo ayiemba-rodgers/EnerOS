@@ -153,6 +153,20 @@ public final class ConfigDelivery implements ConfigUpdates, EventHandler {
 	}
 
 	@Override
+	public JsonObject submit(Action action, String userId, String userName, String edgeId, JsonObject params)
+			throws OpenemsNamedException {
+		final var worker = this.worker(edgeId);
+		final var result = worker.site.submit(action, userId, userName, params);
+		this.wake(worker);
+		return result;
+	}
+
+	@Override
+	public JsonObject exportSnapshot(String userId, String userName, String edgeId) throws OpenemsNamedException {
+		return this.worker(edgeId).site.exportSnapshot(userId, userName);
+	}
+
+	@Override
 	public JsonObject withdraw(String userId, String edgeId, JsonObject params) throws OpenemsNamedException {
 		return this.worker(edgeId).site.withdraw(userId, params);
 	}

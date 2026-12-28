@@ -54,12 +54,18 @@ public final class VersionStore implements PersistenceManager {
 		private final Map<String, Dictionary<String, Object>> before = new LinkedHashMap<>();
 		/** Files that were deleted on site while this update was applied, with their Component-ID. */
 		private final Map<String, String> deletedOnSite = new HashMap<>();
+		/** What is left to do after this update, or null if it does not change that. */
+		private Pending pending;
 
 		private Update(String id, String user, Origin origin) {
 			this.id = id;
 			this.user = user;
 			this.origin = origin;
 		}
+	}
+
+	/** The configuration files by PID, with the version and the open restore that belong to them. */
+	record Content(String version, Map<String, Dictionary<String, Object>> files, Pending pending) {
 	}
 
 	/** Holds the update if it may be applied, and otherwise its result. */
@@ -82,6 +88,7 @@ public final class VersionStore implements PersistenceManager {
 	private Map<String, Map<String, String>> recorded = new TreeMap<>();
 	/** Changes that cannot be recorded because of a fault, the oldest first. */
 	private final Deque<Change> waiting = new ArrayDeque<>();
+	private Pending pending = Pending.NONE;
 	private Update update;
 	private String fault;
 	private long changedAt = System.nanoTime();
@@ -162,6 +169,7 @@ public final class VersionStore implements PersistenceManager {
 	private void findChanges(State last, boolean isDamaged) {
 		if (last != null) {
 			this.recorded = last.settings();
+			this.pending = last.pending();
 			final var id = last.version().get("id").getAsString();
 			if (this.versions.isEmpty() || !id.equals(this.active())) {
 				// Edge stopped after it wrote the state and before it wrote the history
@@ -285,7 +293,7 @@ public final class VersionStore implements PersistenceManager {
 	private boolean clearFault() {
 		try {
 			this.versionFiles.open();
-			this.versionFiles.writeState(new State(this.versions.getLast(), this.recorded));
+			this.versionFiles.writeState(new State(this.versions.getLast(), this.recorded, this.pending));
 			this.versionFiles.replaceVersions(this.versions);
 			this.versionFiles.clearJournal();
 			this.fault = null;
@@ -315,7 +323,7 @@ public final class VersionStore implements PersistenceManager {
 		}
 
 		this.versionFiles.open();
-		this.versionFiles.writeState(new State(version, change.settings)); // from here on, the version is active
+		this.versionFiles.writeState(new State(version, change.settings, this.pending)); // from here on, the version is active
 		this.recorded = change.settings;
 		this.versions.add(version);
 		this.fault = null;
@@ -396,6 +404,42 @@ public final class VersionStore implements PersistenceManager {
 				}).orElse(null);
 	}
 
+	/**
+	 * Reads the configuration together with its version.
+	 *
+	 * @return the {@link Content}
+	 * @throws IOException          if it cannot be read, or if it has no version
+	 * @throws InterruptedException if Edge stops
+	 */
+	synchronized Content read() throws IOException, InterruptedException {
+		while (this.update != null && this.update.thread != Thread.currentThread()) {
+			this.wait(); // never half of an update
+		}
+		if (this.fault != null) {
+			throw new IOException("Edge cannot record versions now");
+		}
+		return new Content(this.active(), this.readFiles(), this.pending);
+	}
+
+	/** Returns what is left to do after a restore, or null if nothing is. */
+	synchronized JsonObject unfinishedRestore() throws IOException {
+		return this.pending.items().isEmpty() ? null : this.pending.describe(this.pending.open(this.readFiles()));
+	}
+
+	@SuppressWarnings("unchecked")
+	private Map<String, Dictionary<String, Object>> readFiles() throws IOException {
+		final var result = new TreeMap<String, Dictionary<String, Object>>();
+		for (var pid : this.current.keySet()) {
+			result.put(pid, (Dictionary<String, Object>) this.files.load(pid));
+		}
+		return result;
+	}
+
+	/** Sets what is left to do after the update. It applies only if the update does. */
+	synchronized void setPending(Pending pending) {
+		this.update.pending = pending;
+	}
+
 	/** Returns true if someone on site deleted a file while the update is applied. */
 	synchronized boolean isOvertaken() {
 		return !this.update.deletedOnSite.isEmpty();
@@ -413,11 +457,22 @@ public final class VersionStore implements PersistenceManager {
 		}
 		final var settings = this.settings();
 		final var changes = Settings.changes(this.recorded, settings);
-		if (!changes.isEmpty()) {
-			this.add(new Change(this.update.origin, this.update.user, this.update.id, Instant.now(), changes, true,
-					settings));
+		// A restore always gets a version, because it also changes what is left to do
+		if (!changes.isEmpty() || this.update.pending != null) {
+			final var before = this.pending;
+			if (this.update.pending != null) {
+				this.pending = this.update.pending;
+			}
+			try {
+				this.add(new Change(this.update.origin, this.update.user, this.update.id, Instant.now(), changes, true,
+						settings));
+			} catch (IOException e) {
+				this.pending = before;
+				throw e;
+			}
 		}
-		final var result = result(this.update.id, "ACTIVE", changes.isEmpty() ? "It changed nothing" : null);
+		final var result = result(this.update.id, "ACTIVE",
+				changes.isEmpty() && this.update.pending == null ? "It changed nothing" : null);
 		result.addProperty("version", this.active());
 		this.end(result);
 		return result;
@@ -425,6 +480,7 @@ public final class VersionStore implements PersistenceManager {
 
 	/** Returns the files to undo, the last change first. A delete on site is kept. */
 	synchronized List<Map.Entry<String, Dictionary<String, Object>>> toUndo() {
+		this.update.pending = null; // the files go back to a state that fits the old one
 		final var result = new ArrayList<Map.Entry<String, Dictionary<String, Object>>>();
 		this.update.before.forEach((pid, before) -> {
 			if (!this.update.deletedOnSite.containsKey(pid)) {
@@ -532,6 +588,12 @@ public final class VersionStore implements PersistenceManager {
 			return;
 		}
 		this.check(now.id());
+		final var missing = (this.update != null && this.update.pending != null ? this.update.pending : this.pending)
+				.missingFor(pid, properties);
+		if (!missing.isEmpty()) {
+			this.log.warn("Refused to switch on {}, because it needs {}", now.id(), missing);
+			throw new IOException("Enter the missing secrets of " + now.id() + " first: " + missing);
+		}
 		this.remember(pid);
 		this.files.store(pid, properties);
 		this.current.put(pid, now);

@@ -31,6 +31,7 @@ import io.eneros.backend.audit.api.AuditEvent;
 import io.eneros.backend.audit.api.AuditEvent.Result;
 import io.eneros.backend.audit.api.AuditEvent.Type;
 import io.eneros.backend.audit.api.AuditLog;
+import io.eneros.backend.configdelivery.api.ConfigUpdates.Action;
 import io.eneros.backend.directory.api.ConfigSecrets;
 import io.openems.common.exceptions.OpenemsError.OpenemsNamedException;
 import io.openems.common.exceptions.OpenemsException;
@@ -64,6 +65,7 @@ final class SiteUpdates {
 
 	static final String STATUS = "enerosConfigStatus";
 	static final String UPDATE = "enerosConfigUpdate";
+	static final String EXPORT = "enerosExportSnapshot";
 	static final String SUBMIT = "enerosSubmitConfigUpdate";
 	static final String WITHDRAW = "enerosWithdrawConfigUpdate";
 
@@ -86,8 +88,8 @@ final class SiteUpdates {
 	/** By update ID, the oldest first. The objects are never changed, only replaced. */
 	private final Map<String, JsonObject> updates = new LinkedHashMap<>();
 	private final Map<String, JsonObject> versions = new LinkedHashMap<>();
-	/** The changes of updates that hold a secret. They are never written to disk. */
-	private final Map<String, JsonArray> secrets = new HashMap<>();
+	/** The content of updates that are only for a site that is online. It is never written to disk. */
+	private final Map<String, JsonObject> notStored = new HashMap<>();
 	/** How often an update was sent without an answer. */
 	private final Map<String, Integer> tries = new HashMap<>();
 	private JsonObject report;
@@ -131,27 +133,120 @@ final class SiteUpdates {
 		final Operations operations;
 		final String basedOn;
 		try {
-			basedOn = JsonUtils.getAsString(params, "basedOn");
-			if (!basedOn.matches("[A-Za-z0-9-]{1,64}")) {
-				throw new OpenemsException("The update does not name the version it is based on");
-			}
+			basedOn = basedOn(params);
 			operations = Operations.from(JsonUtils.getSubElement(params, "operations"), this.types());
 			if (operations.secret() != null && this.edge.connection() == null) {
 				throw new OpenemsException(
 						operations.secret() + ". Such an update can only be sent while the site is online");
 			}
-			if (this.updates.values().stream().filter(u -> !State.of(u).isFinal()).count() >= MAX_WAITING) {
-				throw new OpenemsException("Too many updates are waiting for this site");
-			}
+			this.refuseIfTooMany();
 		} catch (OpenemsNamedException | RuntimeException e) {
-			this.record(userId, SUBMIT, null, Result.FAILED, "INVALID");
-			final var result = new JsonObject();
-			result.addProperty("state", "INVALID");
-			result.addProperty("reason",
-					e instanceof OpenemsNamedException ? e.getMessage() : "The update cannot be read");
-			return result;
+			return this.invalid(userId, SUBMIT, e);
 		}
-		this.audit.record(event(userId, SUBMIT, id, Result.STARTED, null));
+		final var content = new JsonObject();
+		content.add("operations", operations.all());
+		return this.add(userId, userName, SUBMIT, null, id, basedOn, operations.secret() == null ? null : content,
+				update -> {
+					update.addProperty("holdsSecret", operations.secret() != null);
+					update.add("operations", operations.withoutSecret());
+				});
+	}
+
+	/** The request to Backend and to Edge have the same name. */
+	private static String method(Action action) {
+		return switch (action) {
+		case RESTORE_SNAPSHOT -> "enerosRestoreSnapshot";
+		case ENTER_SECRETS -> "enerosEnterSecrets";
+		case RELEASE_CONTROLLERS -> "enerosReleaseControllers";
+		};
+	}
+
+	synchronized JsonObject submit(Action action, String userId, String userName, JsonObject params)
+			throws OpenemsNamedException {
+		final var method = method(action);
+		final JsonObject content;
+		final String basedOn;
+		try {
+			basedOn = basedOn(params);
+			content = switch (action) {
+			case RESTORE_SNAPSHOT -> SnapshotCheck.restore(params, this.edgeId);
+			case ENTER_SECRETS -> SnapshotCheck.secrets(params);
+			case RELEASE_CONTROLLERS -> new JsonObject();
+			};
+			if (this.edge.connection() == null) {
+				throw new OpenemsException("This is only possible while the site is online");
+			}
+			this.refuseIfTooMany();
+		} catch (OpenemsNamedException | RuntimeException e) {
+			return this.invalid(userId, method, e);
+		}
+		final var detail = switch (action) {
+		case RESTORE_SNAPSHOT -> content.getAsJsonObject("snapshot").get("version").getAsString();
+		case ENTER_SECRETS -> SnapshotCheck.names(content);
+		case RELEASE_CONTROLLERS -> null;
+		};
+		return this.add(userId, userName, method, detail, UUID.randomUUID().toString(), basedOn, content, update -> {
+			update.addProperty("method", method);
+			if (detail != null) {
+				update.addProperty(action == Action.RESTORE_SNAPSHOT ? "snapshotVersion" : "secrets", detail);
+			}
+			update.addProperty("holdsSecret", action == Action.ENTER_SECRETS);
+			update.add("operations", new JsonArray());
+		});
+	}
+
+	JsonObject exportSnapshot(String userId, String userName) throws OpenemsNamedException {
+		if (this.edge.connection() == null) {
+			throw new OpenemsException("A snapshot can only be exported while the site is online");
+		}
+		this.audit.record(this.event(userId, EXPORT, null, Result.STARTED, null));
+		try {
+			final var result = this.edge.ask(userId, userName == null ? userId : userName, Role.INSTALLER, EXPORT,
+					new JsonObject());
+			final var snapshot = JsonUtils.getAsJsonObject(result, "snapshot");
+			SnapshotCheck.refuseSecrets(snapshot); // Edge has done this too
+			snapshot.addProperty("edgeId", this.edgeId);
+			this.record(userId, EXPORT, null, Result.SUCCEEDED, JsonUtils.getAsString(snapshot, "version"));
+			return result;
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new OpenemsException("Backend stops");
+		} catch (Exception e) {
+			this.record(userId, EXPORT, null, Result.FAILED, null);
+			throw new OpenemsException(message(e));
+		}
+	}
+
+	private static String basedOn(JsonObject params) throws OpenemsNamedException {
+		final var result = JsonUtils.getAsString(params, "basedOn");
+		if (!result.matches("[A-Za-z0-9-]{1,64}")) {
+			throw new OpenemsException("The update does not name the version it is based on");
+		}
+		return result;
+	}
+
+	private void refuseIfTooMany() throws OpenemsException {
+		if (this.updates.values().stream().filter(u -> !State.of(u).isFinal()).count() >= MAX_WAITING) {
+			throw new OpenemsException("Too many updates are waiting for this site");
+		}
+	}
+
+	private JsonObject invalid(String userId, String method, Exception e) {
+		this.record(userId, method, null, Result.FAILED, "INVALID");
+		final var result = new JsonObject();
+		result.addProperty("state", "INVALID");
+		result.addProperty("reason", e instanceof OpenemsNamedException ? e.getMessage() : "The update cannot be read");
+		return result;
+	}
+
+	/**
+	 * Stores an update.
+	 *
+	 * @param content what is only kept in memory, or null if the update can wait on disk
+	 */
+	private JsonObject add(String userId, String userName, String method, String detail, String id, String basedOn,
+			JsonObject content, Consumer<JsonObject> more) throws OpenemsNamedException {
+		this.audit.record(this.event(userId, method, id, Result.STARTED, detail));
 		final var update = new JsonObject();
 		update.addProperty("updateId", id);
 		update.addProperty("number", this.nextNumber);
@@ -160,19 +255,19 @@ final class SiteUpdates {
 		update.addProperty("authorName", userName == null ? userId : userName);
 		update.addProperty("submittedAt", this.now());
 		update.addProperty("basedOn", basedOn);
-		update.addProperty("holdsSecret", operations.secret() != null);
-		update.add("operations", operations.withoutSecret());
+		update.addProperty("onlyOnline", content != null);
+		more.accept(update);
 		try {
 			this.files.write(update);
 		} catch (IOException e) {
-			this.record(userId, SUBMIT, id, Result.FAILED, "NOT_STORED");
+			this.record(userId, method, id, Result.FAILED, "NOT_STORED");
 			this.log.error("[{}] An update cannot be stored: {}", this.edgeId, e.toString());
 			throw new OpenemsException("The update cannot be stored. It is not sent");
 		}
 		this.nextNumber++;
 		this.updates.put(id, update);
-		if (operations.secret() != null) {
-			this.secrets.put(id, operations.all());
+		if (content != null) {
+			this.notStored.put(id, content);
 		}
 		this.log.info("[{}] Update {} of user [{}] is waiting", this.edgeId, id, userId);
 		return update.deepCopy();
@@ -218,6 +313,9 @@ final class SiteUpdates {
 		result.addProperty("isCurrent", connection != null && connection == this.reportedOn && !this.isReportOld);
 		for (var name : List.of("activeVersion", "reportedAt", "components")) {
 			result.add(name, this.report.get(name).deepCopy());
+		}
+		if (this.report.has("unfinishedRestore")) {
+			result.add("unfinishedRestore", this.report.get("unfinishedRestore").deepCopy());
 		}
 		final var list = new JsonArray();
 		var isAfter = since == null;
@@ -329,11 +427,11 @@ final class SiteUpdates {
 
 	private synchronized void siteIsOffline() throws IOException {
 		this.reportedOn = null;
-		for (var id : List.copyOf(this.secrets.keySet())) {
+		for (var id : List.copyOf(this.notStored.keySet())) {
 			final var update = this.updates.get(id);
 			if (State.of(update) == State.VALID) {
 				this.end(update, State.REJECTED,
-						"The site went offline before the update was sent. It holds a secret, so it was not kept", null);
+						"The site went offline before the update was sent, and it is not kept for later", null);
 			}
 		}
 	}
@@ -408,6 +506,9 @@ final class SiteUpdates {
 			components.put("components", answer.get("components"));
 			ConfigSecrets.hide(components);
 			next.add("components", components.get("components"));
+			if (answer.get("unfinishedRestore") instanceof JsonObject unfinished) {
+				next.add("unfinishedRestore", unfinished);
+			}
 			final var types = this.types != null ? this.types : this.report == null ? null : this.report.get("types");
 			if (types != null) {
 				next.add("types", types);
@@ -465,7 +566,7 @@ final class SiteUpdates {
 		}
 	}
 
-	private record Next(JsonObject update, JsonArray operations) {
+	private record Next(JsonObject update, JsonObject content) {
 	}
 
 	/** Marks the oldest open update as sent, before it is sent. */
@@ -476,23 +577,26 @@ final class SiteUpdates {
 				continue;
 			}
 			final var id = id(update);
-			final var holdsSecret = update.get("holdsSecret").getAsBoolean();
+			final var onlyOnline = isOnlyOnline(update);
 			if (!this.mayConfigure.test(update.get("author").getAsString())) {
 				this.end(update, State.WITHDRAWN, "The author no longer has the Commissioning Engineer role", null);
 			} else if (this.isTooOld(update)) {
 				this.expire(update);
-			} else if (state == State.DELIVERED && (holdsSecret || this.tries.getOrDefault(id, 0) >= MAX_TRIES)) {
+			} else if (state == State.DELIVERED && (onlyOnline || this.tries.getOrDefault(id, 0) >= MAX_TRIES)) {
 				// The report that was just read does not show it as applied
 				this.end(update, State.REJECTED, "Edge did not confirm the update, and has not applied it", null);
-			} else if (holdsSecret && !this.secrets.containsKey(id)) {
+			} else if (onlyOnline && !this.notStored.containsKey(id)) {
 				this.end(update, State.REJECTED,
-						"Backend was restarted before the update was sent. It holds a secret, so it was not kept", null);
+						"Backend was restarted before the update was sent, and it is not kept for later", null);
 			} else {
-				final var operations = holdsSecret ? this.secrets.get(id) : update.getAsJsonArray("operations");
+				final var content = onlyOnline ? this.notStored.get(id) : new JsonObject();
+				if (!onlyOnline) {
+					content.add("operations", update.get("operations"));
+				}
 				return new Next(state == State.DELIVERED ? update : this.change(update, u -> {
 					u.addProperty("state", State.DELIVERED.name());
 					u.addProperty("sentAt", this.now());
-				}), operations);
+				}), content);
 			}
 		}
 		return null;
@@ -502,15 +606,14 @@ final class SiteUpdates {
 	private boolean send(Next next) throws InterruptedException, IOException {
 		final var update = next.update;
 		final var id = id(update);
-		final var params = new JsonObject();
+		final var params = next.content.deepCopy();
 		params.addProperty("updateId", id);
 		params.add("basedOn", update.get("basedOn"));
-		params.add("operations", next.operations);
 		final JsonObject answer;
 		final State state;
 		try {
 			answer = this.edge.ask(update.get("author").getAsString(), update.get("authorName").getAsString(),
-					Role.ADMIN, UPDATE, params);
+					Role.ADMIN, update.has("method") ? update.get("method").getAsString() : UPDATE, params);
 			state = State.of(answer);
 			if (state != State.ACTIVE && state != State.REJECTED && state != State.SUPERSEDED) {
 				throw new OpenemsException("Unknown state " + state);
@@ -520,7 +623,7 @@ final class SiteUpdates {
 		} catch (Exception e) {
 			synchronized (this) {
 				this.tries.merge(id, 1, Integer::sum);
-				this.secrets.remove(id);
+				this.notStored.remove(id);
 				this.reportedOn = null; // the next report shows if Edge applied it
 			}
 			// The text can hold a part of the update
@@ -544,6 +647,11 @@ final class SiteUpdates {
 			});
 		}
 		return true;
+	}
+
+	/** An update that is never written to disk completely, and never sent again. */
+	private static boolean isOnlyOnline(JsonObject update) {
+		return update.get(update.has("onlyOnline") ? "onlyOnline" : "holdsSecret").getAsBoolean();
 	}
 
 	// ---- state ----
@@ -575,9 +683,10 @@ final class SiteUpdates {
 			}
 		});
 		final var id = id(update);
-		this.secrets.remove(id);
+		this.notStored.remove(id);
 		this.tries.remove(id);
-		this.record(update.get("author").getAsString(), SUBMIT, id,
+		this.record(update.get("author").getAsString(),
+				update.has("method") ? update.get("method").getAsString() : SUBMIT, id,
 				state == State.ACTIVE ? Result.SUCCEEDED : Result.FAILED, state.name());
 		this.log.info("[{}] Update {}: {}", this.edgeId, id, state);
 		this.deleteOldest();

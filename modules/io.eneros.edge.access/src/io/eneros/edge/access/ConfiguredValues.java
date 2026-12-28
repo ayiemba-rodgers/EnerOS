@@ -10,6 +10,8 @@ import org.osgi.framework.BundleContext;
 import org.osgi.framework.InvalidSyntaxException;
 import org.osgi.service.cm.ConfigurationAdmin;
 
+import io.eneros.edge.configstore.api.Secrets;
+
 /** Checks if a configured value of a setting holds a secret, for example in an address. */
 final class ConfiguredValues implements BiPredicate<String, String> {
 

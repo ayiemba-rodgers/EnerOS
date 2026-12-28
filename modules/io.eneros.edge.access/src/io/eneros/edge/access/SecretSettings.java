@@ -11,6 +11,8 @@ import org.osgi.service.metatype.MetaTypeInformation;
 import org.osgi.service.metatype.MetaTypeService;
 import org.osgi.service.metatype.ObjectClassDefinition;
 
+import io.eneros.edge.configstore.api.Secrets;
+
 /**
  * Describes the settings of all modules, and marks each secret as a password.
  * OpenEMS then hides its value in the configuration, and makes no Channel for

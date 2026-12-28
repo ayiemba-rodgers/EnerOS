@@ -6,6 +6,7 @@ Bundle-Activator: io.eneros.edge.access.Activator
 
 -buildpath: \
 	${buildpath},\
+	io.eneros.edge.configstore,\
 	io.openems.common,\
 	io.openems.edge.common,\
 	io.openems.wrapper.Java-WebSocket,\

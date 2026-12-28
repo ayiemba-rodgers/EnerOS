@@ -36,11 +36,16 @@ record UpdateRequest(String id, String basedOn, List<JsonObject> operations) {
 	/** OpenEMS shows this text in place of a secret. */
 	private static final String MASK = "xxx";
 
-	static UpdateRequest from(JsonObject params) throws OpenemsNamedException {
+	static String id(JsonObject params) throws OpenemsNamedException {
 		final var id = JsonUtils.getAsString(params, "updateId");
 		if (!id.matches("[A-Za-z0-9-]{1,64}")) {
 			throw new OpenemsException("The update ID is not valid");
 		}
+		return id;
+	}
+
+	static UpdateRequest from(JsonObject params) throws OpenemsNamedException {
+		final var id = id(params);
 		final var operations = new ArrayList<JsonObject>();
 		for (var operation : JsonUtils.getAsJsonArray(params, "operations")) {
 			operations.add(JsonUtils.getAsJsonObject(operation));
@@ -106,7 +111,7 @@ record UpdateRequest(String id, String basedOn, List<JsonObject> operations) {
 		}
 	}
 
-	private static boolean isMasked(JsonElement value) {
+	static boolean isMasked(JsonElement value) {
 		if (value == null || value.isJsonNull()) {
 			return false;
 		}

@@ -1,6 +1,9 @@
 package io.eneros.edge.configstore;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.Dictionary;
 import java.util.HashSet;
@@ -26,6 +29,7 @@ import org.slf4j.LoggerFactory;
 
 import com.google.gson.JsonObject;
 
+import io.openems.common.OpenemsConstants;
 import io.openems.common.channel.Level;
 import io.openems.common.channel.PersistencePriority;
 import io.openems.common.exceptions.OpenemsError.OpenemsNamedException;
@@ -33,6 +37,7 @@ import io.openems.common.exceptions.OpenemsException;
 import io.openems.common.jsonrpc.base.GenericJsonrpcResponseSuccess;
 import io.openems.common.session.Role;
 import io.openems.common.types.OpenemsType;
+import io.openems.common.utils.JsonUtils;
 import io.openems.edge.common.channel.Doc;
 import io.openems.edge.common.component.AbstractOpenemsComponent;
 import io.openems.edge.common.component.ComponentManager;
@@ -54,6 +59,10 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 	static final String ID = "_enerosConfig";
 	static final String STATUS = "enerosConfigStatus";
 	static final String UPDATE = "enerosConfigUpdate";
+	static final String EXPORT = "enerosExportSnapshot";
+	static final String RESTORE = "enerosRestoreSnapshot";
+	static final String ENTER_SECRETS = "enerosEnterSecrets";
+	static final String RELEASE = "enerosReleaseControllers";
 
 	/** OpenEMS updates its copy of the configuration a moment after a change. */
 	private static final long SETTLED_AFTER_MS = 1000;
@@ -67,7 +76,9 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 		BACKEND_NOT_BOUND(Doc.of(Level.FAULT) //
 				.text("Remote changes without a version are not refused, because the Backend connection is not bound")),
 		VERSIONS_NOT_RECORDED(Doc.of(Level.FAULT) //
-				.text("Configuration versions cannot be recorded. Remote updates are refused"));
+				.text("Configuration versions cannot be recorded. Remote updates are refused")),
+		RESTORE_NOT_FINISHED(Doc.of(Level.WARNING) //
+				.text("Controllers are off or secrets are missing after a restored configuration"));
 
 		private final Doc doc;
 
@@ -129,6 +140,7 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 			if (this.isStoreUsed) {
 				this.store.retry();
 				this.setAlarm(ChannelId.VERSIONS_NOT_RECORDED, this.store.fault() != null);
+				this.setAlarm(ChannelId.RESTORE_NOT_FINISHED, this.store.unfinishedRestore() != null);
 				this.channel(ChannelId.ACTIVE_VERSION).setNextValue(this.store.active());
 			}
 		} catch (IOException | InvalidSyntaxException | RuntimeException e) {
@@ -166,6 +178,49 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 				endpoint -> endpoint.setGuards(EdgeGuards.roleIsAtleast(Role.ADMIN)), //
 				call -> new GenericJsonrpcResponseSuccess(call.getRequest().getId(),
 						this.update(call.get(EdgeKeys.USER_KEY), call.getRequest().getParams())));
+		builder.handleRequest(EXPORT, //
+				endpoint -> endpoint.setGuards(EdgeGuards.roleIsAtleast(Role.INSTALLER)), //
+				call -> new GenericJsonrpcResponseSuccess(call.getRequest().getId(),
+						this.export(call.get(EdgeKeys.USER_KEY))));
+		this.handlePlan(builder, RESTORE, Origin.RESTORED_SNAPSHOT, (params, content) -> {
+			final var types = this.types();
+			return Plan.restore(Snapshot.from(JsonUtils.getAsJsonObject(params, "snapshot"), types), content.files(),
+					types);
+		});
+		this.handlePlan(builder, ENTER_SECRETS, null, (params, content) -> Plan
+				.enterSecrets(JsonUtils.getAsJsonArray(params, "secrets"), content.pending(), content.files()));
+		this.handlePlan(builder, RELEASE, null,
+				(params, content) -> Plan.release(content.pending(), content.files()));
+	}
+
+	private interface Planner {
+		Plan plan(JsonObject params, VersionStore.Content content) throws OpenemsNamedException;
+	}
+
+	/** Adds a request that changes several files as one version. */
+	private void handlePlan(JsonApiBuilder builder, String method, Origin origin, Planner planner) {
+		builder.handleRequest(method, //
+				endpoint -> endpoint.setGuards(EdgeGuards.roleIsAtleast(Role.ADMIN)), //
+				call -> {
+					final var user = call.get(EdgeKeys.USER_KEY);
+					final var params = call.getRequest().getParams();
+					return new GenericJsonrpcResponseSuccess(call.getRequest().getId(),
+							this.change(user, UpdateRequest.id(params), JsonUtils.getAsString(params, "basedOn"), origin,
+									store -> {
+										final var plan = planner.plan(params, store.read());
+										store.setPending(plan.pending());
+										for (var write : plan.writes()) {
+											if (store.isOvertaken()) {
+												break;
+											}
+											this.write(user, write);
+										}
+									}));
+				});
+	}
+
+	private ComponentTypes types() {
+		return ComponentTypes.of(this.componentManager.getEdgeConfig().getFactories());
 	}
 
 	private VersionStore store() throws OpenemsException {
@@ -180,7 +235,7 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 	 * configuration. The version is read first: if a change comes in between, an
 	 * update based on this answer is refused instead of overwriting that change.
 	 */
-	private JsonObject status(JsonObject params) throws OpenemsNamedException, InterruptedException {
+	private JsonObject status(JsonObject params) throws OpenemsNamedException, IOException, InterruptedException {
 		final var store = this.store();
 		for (var i = 0; i < 5 && store.ageOfLastChange() < SETTLED_AFTER_MS; i++) {
 			Thread.sleep(SETTLED_AFTER_MS);
@@ -189,23 +244,30 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 		store.addVersionsSince(result, params.has("since") ? params.get("since").getAsString() : null);
 		// The Edge access module hides the secrets
 		result.add("components", this.componentManager.getEdgeConfig().toJson().get("components"));
+		final var unfinished = store.unfinishedRestore();
+		if (unfinished != null) {
+			result.add("unfinishedRestore", unfinished);
+		}
+		return result;
+	}
+
+	private JsonObject export(User user) throws OpenemsNamedException, IOException, InterruptedException {
+		final var content = this.store().read();
+		if (!content.pending().open(content.files()).isEmpty()) {
+			throw new OpenemsException("The export is blocked, because a restore is not finished. "
+					+ "Enter the missing secrets and release the Controllers first");
+		}
+		final var snapshot = Snapshot.of(content.version(), content.files(), this.types()).toJson();
+		snapshot.addProperty("exportedAt", Instant.now().truncatedTo(ChronoUnit.SECONDS).toString());
+		snapshot.addProperty("exportedBy", user.getId() + ": " + user.getName());
+		final var result = new JsonObject();
+		result.add("snapshot", snapshot);
 		return result;
 	}
 
 	private JsonObject update(User user, JsonObject params) throws Exception {
-		final var store = this.store();
 		final var request = UpdateRequest.from(params);
-		final var begin = store.begin(request.id(), user.getId() + ": " + user.getName(), request.basedOn(),
-				Origin.REMOTE.get() ? Origin.REMOTE_UPDATE : Origin.ON_SITE);
-		final var result = begin.update() == null ? begin.result() : this.apply(store, user, request);
-		store.addVersionsSince(result, request.basedOn());
-		this.channel(ChannelId.ACTIVE_VERSION).setNextValue(store.active());
-		return result;
-	}
-
-	private JsonObject apply(VersionStore store, User user, UpdateRequest request) {
-		String reason = null;
-		try {
+		return this.change(user, request.id(), request.basedOn(), null, store -> {
 			final var config = this.componentManager.getEdgeConfig();
 			for (var step : request.steps(new UpdateRequest.Existing(config.getComponents().keySet(),
 					config.getFactories()::containsKey))) {
@@ -214,6 +276,52 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 				}
 				step.apply(this.componentManager, user);
 			}
+		});
+	}
+
+	private interface Changes {
+		void apply(VersionStore store) throws Exception;
+	}
+
+	/** Makes changes as one version, or none of them. */
+	private JsonObject change(User user, String id, String basedOn, Origin origin, Changes changes) throws Exception {
+		final var store = this.store();
+		final var begin = store.begin(id, user.getId() + ": " + user.getName(), basedOn,
+				origin != null ? origin : Origin.REMOTE.get() ? Origin.REMOTE_UPDATE : Origin.ON_SITE);
+		final var result = begin.update() == null ? begin.result() : this.apply(store, changes);
+		store.addVersionsSince(result, basedOn);
+		final var unfinished = store.unfinishedRestore();
+		if (unfinished != null) {
+			result.add("unfinishedRestore", unfinished);
+		}
+		this.channel(ChannelId.ACTIVE_VERSION).setNextValue(store.active());
+		return result;
+	}
+
+	private void write(User user, Plan.Write write) throws IOException, InvalidSyntaxException {
+		final var existing = write.pid() == null ? null : this.find(write.pid());
+		if (write.properties() == null) {
+			if (existing != null) {
+				existing.delete();
+			}
+			return;
+		}
+		write.properties().put(OpenemsConstants.PROPERTY_LAST_CHANGE_BY, user.getId() + ": " + user.getName());
+		write.properties().put(OpenemsConstants.PROPERTY_LAST_CHANGE_AT,
+				LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS).toString());
+		if (existing != null) {
+			existing.update(write.properties());
+		} else if (write.pid() == null) {
+			this.cm.createFactoryConfiguration(write.type(), null).update(write.properties());
+		} else {
+			this.cm.getConfiguration(write.pid(), null).update(write.properties());
+		}
+	}
+
+	private JsonObject apply(VersionStore store, Changes changes) {
+		String reason = null;
+		try {
+			changes.apply(store);
 			final var result = store.commit();
 			if (result != null) {
 				return result;

@@ -22,6 +22,8 @@ import org.apache.felix.cm.file.ConfigurationHandler;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import io.openems.common.exceptions.OpenemsError.OpenemsNamedException;
+
 /**
  * The files of the version store:
  *
@@ -36,8 +38,8 @@ import com.google.gson.JsonParser;
  */
 final class VersionFiles {
 
-	/** The last version and its settings by Component-ID. */
-	record State(JsonObject version, Map<String, Map<String, String>> settings) {
+	/** The last version, its settings by Component-ID, and what is left to do after a restore. */
+	record State(JsonObject version, Map<String, Map<String, String>> settings, Pending pending) {
 	}
 
 	/** The update ID, and each changed file as it was before, or null if it is new. */
@@ -87,8 +89,9 @@ final class VersionFiles {
 			final var version = json.getAsJsonObject("version");
 			version.get("id").getAsString();
 			version.get("number").getAsInt();
-			return new State(version, settings);
-		} catch (RuntimeException e) {
+			return new State(version, settings,
+					json.has("pending") ? Pending.from(json.getAsJsonObject("pending")) : Pending.NONE);
+		} catch (OpenemsNamedException | RuntimeException e) {
 			throw new IOException("state.json is damaged", e);
 		}
 	}
@@ -103,6 +106,9 @@ final class VersionFiles {
 		final var json = new JsonObject();
 		json.add("version", s.version);
 		json.add("settings", settings);
+		if (!s.pending.items().isEmpty()) {
+			json.add("pending", s.pending.toJson());
+		}
 		this.replace(this.state, json.toString());
 	}
 

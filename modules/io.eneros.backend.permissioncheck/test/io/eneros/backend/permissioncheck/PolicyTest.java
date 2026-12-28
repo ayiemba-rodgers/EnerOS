@@ -74,7 +74,8 @@ class PolicyTest {
 		assertAllowedOnlyFor(Set.of(COMMISSIONING_ENGINEER), "_updateManager", "getUpdateables", "getUpdateState",
 				"executeUpdate");
 		assertAllowedOnlyFor(Set.of(COMMISSIONING_ENGINEER), null, "enerosSubmitConfigUpdate",
-				"enerosWithdrawConfigUpdate", "enerosGetConfigUpdates", "enerosGetConfiguration");
+				"enerosWithdrawConfigUpdate", "enerosGetConfigUpdates", "enerosGetConfiguration",
+				"enerosExportSnapshot", "enerosRestoreSnapshot", "enerosEnterSecrets", "enerosReleaseControllers");
 		assertAllowedOnlyFor(Set.of(PLATFORM_ADMINISTRATOR), null, "enerosGetAccess", "enerosAddRole",
 				"enerosRemoveRole", "enerosIssueEdgeKey", "enerosRevokeEdgeKey");
 		assertAllowedOnlyFor(Set.of(), "_host", "executeSystemCommand");
