@@ -4,7 +4,7 @@ These files set which modules run in each EnerOS program and in which order they
 
 | File | Program | Difference from OpenEMS 2026.12.0 |
 |---|---|---|
-| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS module below is added, at level 16 |
+| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS modules below are added, at levels 16 and 11. `felix.cm.pm` is set to `eneros` |
 | `EnerosBackend.bndrun` | Backend | The EnerOS modules below are added |
 | `EnerosBackendEdge.bndrun` | Edge listener | None |
 
@@ -22,6 +22,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.backend.login` | Backend | Logs users in on Keycloak's own page, and ends their sessions ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.1) |
 | `io.eneros.backend.audit` | Backend | Records logins, refused actions, and changes to roles and credentials ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 18.4) |
 | `io.eneros.edge.access` | Edge | Protects the local login, sends the configuration only to local connections with a login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.5) |
+| `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, and refuses remote changes that name no version ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
 
 ### Settings of the Directory Module
 
@@ -90,6 +91,28 @@ The module has no settings. The Edge log shows `The local login and the secrets 
 - **Empty page:** when a session ends while the local UI is open, the page can stay empty. Reload it to log in again.
 - **Rules for secrets:** they are in `Secrets.java`, and in `ConfigSecrets.java` of the directory module. Change both together.
 
+### Edge Configuration Store
+
+The Edge program always holds this module together with the setting `felix.cm.pm=eneros`. With the setting and without the module, Edge loads no configuration and does not control its site.
+
+Each site with a connection to Backend needs this settings file on Edge:
+
+| Settings file | Setting |
+|---|---|
+| `io.openems.edge.controller.api.backend.handler.RootRequestHandler` | `Handler.target` must be `(eneros.versionguard=true)`. Without it, Edge accepts remote changes that name no version. |
+
+The Edge log shows `Every configuration change gets a version` at the start. The Component `_enerosConfig` shows the active version and these alarms, which are also in the log with `ALARM`:
+
+| Alarm | What to do |
+|---|---|
+| Configuration changes get no version | Set `felix.cm.pm` to `eneros` and restart Edge. |
+| Remote changes without a version are not refused | Create the settings file above. |
+| Configuration versions cannot be recorded | Check the free space and the access rights of the version folder. Changes on site still work, and get their version when the fault is gone. Remote updates are refused until then. |
+
+The versions are in the folder `eneros/configuration` in the OpenEMS data folder. The configuration files stay in the OpenEMS settings folder. Back up both together. The version files hold the names of changed settings, never values. While an update is being applied, the `journal` folder holds copies of the changed files, which can include secrets. Only the user that runs Edge can open the folder.
+
+Edge keeps the last 1000 versions and update results.
+
 ### Log Format
 
 The audit module changes the pattern in the log settings (`org.ops4j.pax.logging`), so that text from a user cannot start a new line and no login token is shown. If the log settings name a file of their own (`org.ops4j.pax.logging.log4j2.config.file`), the module cannot change them and writes a warning.
@@ -152,7 +175,7 @@ A module can be tested on the released OpenEMS programs, without building OpenEM
 1. Download the Edge and Backend programs of the pinned release from the OpenEMS releases page. The Edge listener is not included, so compile it from the pinned source if the test needs it.
 2. Compile the module with `javac` and Java 25, against the jars inside the program.
 3. Package the module with the OSGi packaging tool (bnd). On Ubuntu, `apt install bnd` provides it. If it is not available, write the component descriptors by hand.
-4. Load the module by starting the program with `-Dfelix.fileinstall.dir=<module folder>`. The Edge access module needs its start level, so add it to `launch.bundles` and `launch.runbundles.attrs` in `launcher.properties`, in a copy of the program jar. Each entry needs the exact version of the module, or its start level is ignored.
+4. Load the module by starting the program with `-Dfelix.fileinstall.dir=<module folder>`. The Edge access module and the Edge configuration store need their start levels, so add them to `launch.bundles` and `launch.runbundles.attrs` in `launcher.properties`, in a copy of the program jar. Each entry needs the exact version of the module, or its start level is ignored. The configuration store also needs the line `felix.cm.pm=eneros` in that file.
 5. If the test needs Backend, wait until the Edge log shows `ctrlBackend0[Connected`.
 
 ### If a Module or Its Settings Do Not Load
