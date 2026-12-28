@@ -4,7 +4,7 @@ These files set which modules run in each EnerOS program and in which order they
 
 | File | Program | Difference from OpenEMS 2026.12.0 |
 |---|---|---|
-| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS modules below are added, at levels 16 and 11. `felix.cm.pm` is set to `eneros` |
+| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS modules below are added, `io.eneros.edge.access` at level 16 and `io.eneros.edge.configstore` at level 11. `felix.cm.pm` is set to `eneros` |
 | `EnerosBackend.bndrun` | Backend | The EnerOS modules below are added |
 | `EnerosBackendEdge.bndrun` | Edge listener | None |
 
@@ -24,6 +24,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.backend.audit` | Backend | Records logins, refused actions, and changes to roles and credentials ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 18.4) |
 | `io.eneros.edge.access` | Edge | Protects the local login, sends the configuration only to local connections with a login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.5) |
 | `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, refuses remote changes that name no version, exports and restores snapshots, makes and loads templates, and refuses invalid remote changes ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
+| `io.eneros.edge.quality` | Edge | Gives each value that is read from a device, and each site total, a quality state ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.3) |
 
 ### Settings of the Directory Module
 
@@ -130,6 +131,28 @@ Edge keeps the last 1000 versions and update results.
 
 **Snapshots and templates:** the requests are in the [API and Interface Specification](../docs/api-and-interface-specification.md), Sections 7.5, 9.3, and 9.4. There is no page for them in the UI yet. A restore never changes the settings of `Controller.Api.Backend` and of the `RootRequestHandler` above. The passwords of the local users are named in a snapshot as `adminPassword`, `adminSalt`, and so on. These are hashes, so set new passwords on a replaced gateway before the restore instead of entering them. The restore keeps them.
 
+### Channel Quality
+
+The module works without a settings file.
+
+| Settings file | Setting |
+|---|---|
+| `EnerOS.ChannelQuality` | Optional. `secondsOfClass` sets the thresholds of an asset class, first for control-critical Channels and for the device, then for other Channels, for example `["storage=5/60"]`. The classes are `meter` (also PV inverters), `storage`, `battery`, `inverter`, `charger`, and `other`. `secondsOfChannel` sets a single Channel, for example `["meter0/ActivePower=10"]`. The defaults are 5 and 60 seconds. |
+
+OpenEMS reads only one block of slow values per cycle on each connection. With many slow values on one connection, a value can arrive less often than every 5 seconds. If it then changes between `VALID` and `STALE`, raise its threshold. The Channels that count as control-critical are in `AssetClass.java`.
+
+The Component `_enerosQuality` shows the number of unreachable devices and of Channels that are not valid, and these warnings:
+
+| Warning | What to do |
+|---|---|
+| No usable values arrive from at least one device | The log names the devices. Check their power and connection. |
+| The quality of at least one asset is not known | The asset is not read over Modbus. The log names it. The site totals that use it are never valid. |
+| A threshold in the settings is not valid | The log names the entry. Correct it. |
+
+Other Edge modules get the quality from the service `ChannelQuality`. An empty answer means that the quality is not known, and must not be treated as `VALID`.
+
+A device that does not answer also delays the other devices on the same connection. In the test, a healthy meter got no values for 8 to 17 seconds at a time. Give devices that control depends on their own connection where possible.
+
 ### Log Format
 
 The audit module changes the pattern in the log settings (`org.ops4j.pax.logging`), so that text from a user cannot start a new line and no login token is shown. If the log settings name a file of their own (`org.ops4j.pax.logging.log4j2.config.file`), the module cannot change them and writes a warning.
@@ -218,7 +241,7 @@ An Edge can start at any time. It controls its site without the Backend and conn
 
 ## When the OpenEMS Pin Moves
 
-Compare each list with the new OpenEMS list, carry over the changes, update the commit in `build.sh`, and run the cold start test again.
+Compare each list with the new OpenEMS list, carry over the changes, update the commit in `build.sh`, and run the cold start test again. Compare `SiteTotals.java` of the Channel quality module with `SumImpl.java` of OpenEMS.
 
 ## Licence
 
