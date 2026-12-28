@@ -418,4 +418,33 @@ class VersionStoreTest {
 		assertEquals("[{\"component\":\"ess0\",\"change\":\"updated\",\"settings\":[\"power\"]}]",
 				this.last().get("changes").toString());
 	}
+
+	@Test
+	void changesDuringAFaultKeepTheirOrigin() throws Exception {
+		java.nio.file.Files.move(this.folder, this.temporary.resolve("old"));
+		writeString(this.folder, "");
+		// a user in the local UI, then the software, then a delete by the software
+		io.openems.edge.common.jsonapi.TestRequest.run(() -> this.store.store("Ess.a",
+				file("Ess.a", "id", "ess0", "power", 6, "_lastChangeBy", "anna: Anna")));
+		this.store.store("Ess.a", file("Ess.a", "id", "ess0", "power", 7, "_lastChangeBy", "anna: Anna"));
+		this.store.delete("Meter.b");
+		assertEquals(1, this.number());
+		java.nio.file.Files.delete(this.folder);
+		this.store.retry();
+
+		final var all = new JsonObject();
+		this.store.addVersionsSince(all, null);
+		final var versions = all.getAsJsonArray("versions").asList().stream().map(v -> v.getAsJsonObject())
+				.map(v -> v.get("number") + " " + v.get("origin").getAsString() + " " + v.get("by").getAsString() + " "
+						+ v.getAsJsonArray("changes").get(0).getAsJsonObject().get("change").getAsString())
+				.toList();
+		assertEquals(java.util.List.of("1 FOUND_AT_START not recorded created", "2 ON_SITE anna: Anna updated",
+				"3 AUTOMATIC not recorded updated", "4 AUTOMATIC not recorded deleted"), versions);
+		assertNull(this.store.fault());
+
+		final var active = this.store.active();
+		this.restart();
+		assertEquals(active, this.store.active());
+		assertEquals(4, this.number());
+	}
 }

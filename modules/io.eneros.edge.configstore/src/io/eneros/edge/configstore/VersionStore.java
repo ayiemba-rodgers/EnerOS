@@ -4,8 +4,10 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.AbstractMap.SimpleEntry;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.Dictionary;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -64,6 +66,11 @@ public final class VersionStore implements PersistenceManager {
 	record Begin(Update update, JsonObject result) {
 	}
 
+	/** A change that has no version yet, with the settings after it. */
+	private record Change(Origin origin, String user, String updateId, Instant at, JsonArray changes, boolean areKnown,
+			Map<String, Map<String, String>> settings) {
+	}
+
 	private final Logger log = LoggerFactory.getLogger(VersionStore.class);
 	private final PersistenceManager files;
 	private final VersionFiles versionFiles;
@@ -73,6 +80,8 @@ public final class VersionStore implements PersistenceManager {
 	private final Map<String, JsonObject> results = new LinkedHashMap<>();
 	/** The settings of the last version. */
 	private Map<String, Map<String, String>> recorded = new TreeMap<>();
+	/** Changes that cannot be recorded because of a fault, the oldest first. */
+	private final Deque<Change> waiting = new ArrayDeque<>();
 	private Update update;
 	private String fault;
 	private long changedAt = System.nanoTime();
@@ -177,7 +186,8 @@ public final class VersionStore implements PersistenceManager {
 		// What changed since the last version is not known. An empty list would hide that.
 		final var isFirst = this.versions.isEmpty() && !isDamaged;
 		final var changes = isFirst ? Settings.changes(Map.of(), this.settings()) : new JsonArray();
-		if (this.tryAdd(Origin.FOUND_AT_START, null, null, changes, isFirst) && isDamaged) {
+		this.waiting.add(new Change(Origin.FOUND_AT_START, null, null, Instant.now(), changes, isFirst, this.settings()));
+		if (this.recordWaiting() && isDamaged) {
 			this.log.warn("The state of the last version was damaged. A new version was made from the configuration");
 		}
 	}
@@ -235,21 +245,44 @@ public final class VersionStore implements PersistenceManager {
 		return Settings.byId(this.current.values());
 	}
 
+	/**
+	 * Gives a version to what has changed since the last one. During a fault, the
+	 * change waits, and gets its own version with its origin and time afterwards.
+	 *
+	 * @param origin the {@link Origin} of the change
+	 * @param user   the user, or null if not known
+	 * @return true if nothing is waiting any more
+	 */
 	private boolean recordChanges(Origin origin, String user) {
-		final var changes = Settings.changes(this.recorded, this.settings());
-		if (changes.isEmpty() && this.fault == null) {
+		final var settings = this.settings();
+		final var changes = Settings.changes(
+				this.waiting.isEmpty() ? this.recorded : this.waiting.getLast().settings, settings);
+		if (!changes.isEmpty()) {
+			this.waiting.add(new Change(origin, user, null, Instant.now(), changes, true, settings));
+			if (this.waiting.size() > KEEP) {
+				this.waiting.removeFirst(); // older versions would not be kept either
+			}
+		}
+		return this.recordWaiting();
+	}
+
+	private boolean recordWaiting() {
+		if (this.waiting.isEmpty()) {
+			return this.fault == null || this.clearFault();
+		}
+		try {
+			while (!this.waiting.isEmpty()) {
+				this.add(this.waiting.getFirst());
+				this.waiting.removeFirst();
+			}
 			return true;
+		} catch (IOException e) {
+			this.fail("A configuration change cannot be recorded", e);
+			return false;
 		}
-		if (changes.isEmpty()) {
-			return this.clearFault();
-		}
-		return this.tryAdd(origin, user, null, changes, true);
 	}
 
 	private boolean clearFault() {
-		if (this.versions.isEmpty()) {
-			return this.tryAdd(Origin.FOUND_AT_START, null, null, new JsonArray(), false);
-		}
 		try {
 			this.versionFiles.open();
 			this.versionFiles.writeState(new State(this.versions.getLast(), this.recorded));
@@ -263,39 +296,27 @@ public final class VersionStore implements PersistenceManager {
 		}
 	}
 
-	private boolean tryAdd(Origin origin, String user, String updateId, JsonArray changes, boolean areKnown) {
-		try {
-			this.add(origin, user, updateId, changes, areKnown);
-			return true;
-		} catch (IOException e) {
-			this.fail("A configuration change cannot be recorded", e);
-			return false;
-		}
-	}
-
-	private void add(Origin origin, String user, String updateId, JsonArray changes, boolean areKnown)
-			throws IOException {
+	private void add(Change change) throws IOException {
 		final var number = this.versions.isEmpty() ? 1 : this.versions.getLast().get("number").getAsInt() + 1;
 		final var version = new JsonObject();
 		// The random part tells two histories apart, for example after a gateway was replaced
 		version.addProperty("id", number + "-" + UUID.randomUUID().toString().substring(0, 8));
 		version.addProperty("number", number);
 		version.addProperty("basedOn", this.active());
-		version.addProperty("origin", origin.name());
-		version.addProperty("at", Instant.now().toString());
-		version.addProperty("by", user == null ? "not recorded" : user);
-		if (updateId != null) {
-			version.addProperty("updateId", updateId);
+		version.addProperty("origin", change.origin.name());
+		version.addProperty("at", change.at.toString());
+		version.addProperty("by", change.user == null ? "not recorded" : change.user);
+		if (change.updateId != null) {
+			version.addProperty("updateId", change.updateId);
 		}
-		version.add("changes", changes);
-		if (!areKnown) {
+		version.add("changes", change.changes);
+		if (!change.areKnown) {
 			version.addProperty("changesKnown", false);
 		}
 
-		final var settings = this.settings();
 		this.versionFiles.open();
-		this.versionFiles.writeState(new State(version, settings)); // from here on, the version is active
-		this.recorded = settings;
+		this.versionFiles.writeState(new State(version, change.settings)); // from here on, the version is active
+		this.recorded = change.settings;
 		this.versions.add(version);
 		this.fault = null;
 		this.log.info("Configuration version {}: {}", version.get("id").getAsString(), version);
@@ -390,9 +411,11 @@ public final class VersionStore implements PersistenceManager {
 		if (this.isOvertaken()) {
 			return null;
 		}
-		final var changes = Settings.changes(this.recorded, this.settings());
+		final var settings = this.settings();
+		final var changes = Settings.changes(this.recorded, settings);
 		if (!changes.isEmpty()) {
-			this.add(this.update.origin, this.update.user, this.update.id, changes, true);
+			this.add(new Change(this.update.origin, this.update.user, this.update.id, Instant.now(), changes, true,
+					settings));
 		}
 		final var result = result(this.update.id, "ACTIVE", changes.isEmpty() ? "It changed nothing" : null);
 		result.addProperty("version", this.active());
