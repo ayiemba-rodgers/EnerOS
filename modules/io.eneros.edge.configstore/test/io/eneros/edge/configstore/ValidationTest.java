@@ -255,4 +255,99 @@ class ValidationTest {
 		this.change(update("meter0", "PORT", "503"), update("meter0", "alias", "null"));
 		assertEquals(before, this.files.toString());
 	}
+
+	// ---- hardware limits ----
+
+	private static final ComponentTypes WITH_LIMITS = name -> switch (name) {
+	case LimitRules.BATTERY -> type(false, Set.of(), setting("ess.id", OpenemsType.STRING, "null"),
+			setting("maxChargePower", OpenemsType.INTEGER, "null"),
+			setting("maxDischargePower", OpenemsType.INTEGER, "null"), setting("minSoc", OpenemsType.INTEGER, "null"),
+			setting("maxSoc", OpenemsType.INTEGER, "null"));
+	case LimitRules.SETPOINT -> type(false, Set.of(), setting("channel", OpenemsType.STRING, "null"),
+			setting("lowerLimit", OpenemsType.INTEGER, "null"), setting("upperLimit", OpenemsType.INTEGER, "null"));
+	case LimitRules.SWITCH -> type(false, Set.of(), setting("channel", OpenemsType.STRING, "null"),
+			setting("secondsBetweenChanges", OpenemsType.INTEGER, "null"));
+	case LimitRules.TRIP -> type(false, Set.of(), setting("tripChannels", OpenemsType.STRING, "[]"));
+	case "PvController" -> type(true, Set.of(), setting("pvInverter.id", OpenemsType.STRING, "null"));
+	case "Cluster" -> type(false, Set.of(), setting("ess.ids", OpenemsType.STRING, "[]"));
+	default -> TYPES.get(name);
+	};
+
+	private void addBatteryLimit(String id, String ess, Object charge, Object minSoc, Object maxSoc) {
+		this.add(LimitRules.BATTERY, id, "ess.id", ess, "maxChargePower", charge, "maxDischargePower", 3000, "minSoc",
+				minSoc, "maxSoc", maxSoc);
+	}
+
+	private void assertLimitFaults(String... expected) {
+		assertEquals(List.of(expected),
+				Validation.of(this.files, WITH_LIMITS, this.site).stream().map(Object::toString).sorted().toList());
+	}
+
+	@Test
+	void aBatteryThatAControllerUsesNeedsLimits() {
+		this.add("Controller", "ctrl0", "ess.id", "meter0", "inputChannelAddress", "");
+		this.assertLimitFaults("hardware limit of meter0 is missing");
+		this.addBatteryLimit("limit0", "meter0", 3000, 10, 90);
+		this.assertLimitFaults();
+		this.add(LimitRules.BATTERY, "limit0", "ess.id", "meter0", "maxChargePower", 1, "maxDischargePower", 1,
+				"minSoc", 10, "maxSoc", 90, "enabled", false);
+		this.assertLimitFaults("hardware limit of meter0 is missing");
+		this.add("Controller", "ctrl0", "ess.id", "meter0", "inputChannelAddress", "", "enabled", false);
+		this.assertLimitFaults();
+	}
+
+	@Test
+	void everyBatteryOfAClusterNeedsLimits() {
+		this.add("Meter", "meter1");
+		this.add("Cluster", "cluster0", "ess.ids", new String[] { "meter0", "meter1" });
+		this.add("Controller", "ctrl0", "ess.id", "cluster0", "inputChannelAddress", "");
+		this.addBatteryLimit("limit0", "meter0", 3000, 10, 90);
+		this.assertLimitFaults("hardware limit of meter1 is missing");
+	}
+
+	@Test
+	void aSolarInverterThatAControllerUsesNeedsALimit() {
+		this.add("PvController", "ctrl0", "pvInverter.id", "meter1");
+		this.add("Meter", "meter1");
+		this.assertLimitFaults("hardware limit of meter1 is missing");
+		this.add(LimitRules.SETPOINT, "limit0", "channel", "meter1/Other", "lowerLimit", 0, "upperLimit", 80);
+		this.assertLimitFaults("hardware limit of meter1 is missing");
+		this.add(LimitRules.SETPOINT, "limit1", "channel", "meter1/ActivePowerLimit", "lowerLimit", 0, "upperLimit",
+				8000);
+		this.assertLimitFaults();
+	}
+
+	@Test
+	void refusesLimitsThatMakeNoSense() {
+		this.addBatteryLimit("limit0", "meter0", -1, 90, 90);
+		this.assertLimitFaults("maxChargePower of limit0 is not in the allowed range",
+				"maxSoc of limit0 is not above minSoc");
+		this.addBatteryLimit("limit0", "meter0", 3000, 10, 101);
+		this.assertLimitFaults("maxSoc of limit0 is not in the allowed range");
+		this.add(LimitRules.BATTERY, "limit0", "ess.id", "meter0", "minSoc", 10, "maxSoc", 90);
+		this.assertLimitFaults("maxChargePower of limit0 is missing", "maxDischargePower of limit0 is missing");
+		this.files.remove(LimitRules.BATTERY + ".limit0");
+
+		this.add(LimitRules.SETPOINT, "limit1", "channel", "meter1/x", "lowerLimit", 5, "upperLimit", 4);
+		this.add("Meter", "meter1");
+		this.assertLimitFaults("upperLimit of limit1 is below lowerLimit");
+		this.files.remove(LimitRules.SETPOINT + ".limit1");
+
+		this.add(LimitRules.SWITCH, "limit2", "channel", "meter1/x", "secondsBetweenChanges", 0);
+		this.add(LimitRules.TRIP, "limit3", "tripChannels", new String[] { "" });
+		this.assertLimitFaults("secondsBetweenChanges of limit2 is not in the allowed range",
+				"tripChannels of limit3 is missing");
+	}
+
+	@Test
+	void aRemoteChangeCannotRemoveALimitThatIsNeeded() {
+		this.add("Controller", "ctrl0", "ess.id", "meter0", "inputChannelAddress", "");
+		this.addBatteryLimit("limit0", "meter0", 3000, 10, 90);
+		final var after = new TreeMap<>(this.files);
+		after.remove(LimitRules.BATTERY + ".limit0");
+		final var refused = assertThrows(OpenemsException.class,
+				() -> Validation.refuseNew(this.files, after, WITH_LIMITS, this.site));
+		assertEquals("The configuration is not valid: hardware limit of meter0 is missing", refused.getMessage());
+		assertDoesNotThrow(() -> Validation.refuseNew(after, this.files, WITH_LIMITS, this.site));
+	}
 }

@@ -169,6 +169,7 @@ final class Validation {
 			});
 		});
 		this.checkTimezone();
+		LimitRules.check(this.files, this.types, this::add);
 		return this.faults;
 	}
 
@@ -227,7 +228,7 @@ final class Validation {
 				&& number.compareTo(BigDecimal.valueOf(max)) <= 0;
 	}
 
-	private static BigDecimal number(Object value) {
+	static BigDecimal number(Object value) {
 		try {
 			return value instanceof Boolean || value.toString().length() > 100 ? null : new BigDecimal(value.toString());
 		} catch (NumberFormatException e) {
@@ -286,7 +287,7 @@ final class Validation {
 		}
 	}
 
-	private static List<Object> elements(Object value) {
+	static List<Object> elements(Object value) {
 		if (value instanceof Collection<?> c) {
 			return new ArrayList<>(c);
 		}

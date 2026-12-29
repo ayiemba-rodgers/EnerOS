@@ -22,6 +22,8 @@ final class Policy {
 	private static final String COMPONENTS = "_componentManager";
 	private static final String HOST = "_host";
 	private static final String UPDATES = "_updateManager";
+	/** The hardware limits module on Edge. */
+	private static final String LIMITS = "_enerosLimits";
 
 	private static final Map<Request, Action> RULES = Map.ofEntries(//
 			entry(site("getEdgeConfig"), Action.VIEW), //
@@ -60,6 +62,8 @@ final class Policy {
 			entry(site(ConfigRequests.LOAD_TEMPLATE), Action.CONFIGURE), //
 			entry(site(ConfigRequests.ENTER_SECRETS), Action.CONFIGURE), //
 			entry(site(ConfigRequests.RELEASE_CONTROLLERS), Action.CONFIGURE), //
+
+			entry(new Request(LIMITS, "enerosReleaseTrip"), Action.CONFIGURE), //
 
 			entry(site(DirectoryRequests.GET_ACCESS), Action.MANAGE_ACCESS), //
 			entry(site(DirectoryRequests.ADD_ROLE), Action.MANAGE_ACCESS), //
