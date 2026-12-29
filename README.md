@@ -2,7 +2,28 @@
  
 EnerOS is a modular, local-first energy operating system built on OpenEMS. It is the common layer between field equipment and the control applications that run on it: it integrates field devices, schedules real-time site control, protects hardware limits, buffers telemetry during network outages, and provides centralized monitoring across multiple facilities.
  
-This repository contains the EnerOS knowledge base and the software/system documentation required for the MVP planning and implementation phases.
+This repository contains the EnerOS modules, the files that build them together with OpenEMS, and the documentation of the MVP. The documentation can also be read on the [docs site](https://ayiemba-rodgers.github.io/EnerOS/).
+ 
+## Project Status
+ 
+EnerOS is in development and is not ready for use at a site. Planning and design are finished, and the first modules are built. No pilot site is selected yet. The stages, gates, and work packages are in the [EnerOS Release and MVP Readiness Plan](docs/release-and-mvp-readiness-plan.md).
+ 
+| Program | EnerOS modules built so far |
+|---|---|
+| Backend | Directory of sites, roles, and Edge keys; Edge gate; permission check; login; audit store; configuration delivery |
+| Edge | Local access; configuration store; Channel quality; hardware limits; clock check; log |
+ 
+Not built yet: the EnerOS Controllers, the safe state, remote setpoints, the telemetry buffer, alarms, and the UI views.
+ 
+## Repository Contents
+ 
+| Folder | Contents |
+|---|---|
+| [`docs`](docs) | The 15 documents of the MVP and the docs site |
+| [`modules`](modules) | Source code of the EnerOS modules |
+| [`openems`](openems/README.md) | Module lists, build and test scripts, and the settings of each module. Start here to build EnerOS |
+| [`keycloak`](keycloak) | Settings of the login service |
+| [`ui`](ui) | EnerOS additions to the OpenEMS UI |
  
 ## Documentation
  
@@ -64,7 +85,7 @@ EnerOS provides the services of an operating system for energy sites. The mappin
  
 ## Documentation Status
  
-The documentation set is complete for the MVP planning stage. All 15 documents are aligned to the energy operating system framing of the Problem Statement, and every functional and non-functional requirement traces to at least one test case in the Test and Acceptance Plan. Exact hardware models, protocol mappings, numerical thresholds, performance targets, and implementation technology choices remain to be resolved during project implementation and pilot deployment.
+The documentation set is complete for the MVP and is updated as modules are built. All 15 documents are aligned to the energy operating system framing of the Problem Statement, and every functional and non-functional requirement traces to at least one test case in the Test and Acceptance Plan. Exact hardware models, protocol mappings, numerical thresholds, performance targets, and implementation technology choices remain to be resolved during project implementation and pilot deployment.
  
 ## Scope Boundary
  
