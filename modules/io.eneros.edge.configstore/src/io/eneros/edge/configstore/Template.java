@@ -40,7 +40,7 @@ final class Template {
 
 	/** An address, a location, or an identity. */
 	private static final Pattern NAME = Pattern.compile(
-			"ip|.*ipaddress|host|hostname|.*url|uri|proxyaddress|portname|.*serialnumber|clientid|topicprefix"
+			"siteid|ip|.*ipaddress|host|hostname|.*url|uri|proxyaddress|portname|.*serialnumber|clientid|topicprefix"
 					+ "|postcode|zipcode|placename|latitude|longitude|timezone|subdivisioncode|countrycode");
 	private static final Pattern LIMIT = Pattern.compile("power|limit|capacity|current|fuse");
 	private static final Pattern ADDRESS = Pattern.compile("://|(?<![0-9.])[0-9]{1,3}(\\.[0-9]{1,3}){3}(?![0-9.])");
