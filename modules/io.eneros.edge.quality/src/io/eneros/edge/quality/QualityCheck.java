@@ -24,6 +24,7 @@ import org.slf4j.LoggerFactory;
 
 import io.eneros.edge.quality.api.ChannelQuality;
 import io.eneros.edge.quality.api.Quality;
+import io.openems.common.channel.AccessMode;
 import io.openems.common.channel.Level;
 import io.openems.common.types.ChannelAddress;
 import io.openems.common.types.OpenemsType;
@@ -221,7 +222,8 @@ public class QualityCheck extends AbstractOpenemsComponent implements OpenemsCom
 		}
 		final var channel = watch.component._channel(channelId);
 		if (channel == null || channel instanceof StateChannel || channelId.equals("State")
-				|| channelId.startsWith("_Property")) {
+				|| channelId.startsWith("_Property")
+				|| channel.channelDoc().getAccessMode() == AccessMode.WRITE_ONLY) {
 			return Optional.empty(); // not a value of the device
 		}
 		// A calculated value is as good as the values that it is calculated from
