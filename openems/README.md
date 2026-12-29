@@ -23,6 +23,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.backend.configdelivery` | Backend | Holds configuration updates for the sites, sends them in their order, and keeps the reported configuration of each site ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
 | `io.eneros.backend.audit` | Backend | Records logins, refused actions, and changes to roles and credentials ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 18.4) |
 | `io.eneros.edge.access` | Edge | Protects the local login, sends the configuration only to local connections with a login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.5) |
+| `io.eneros.edge.clock` | Edge | Tells whether the clock of the gateway can be trusted ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.4) |
 | `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, refuses remote changes that name no version, exports and restores snapshots, makes and loads templates, and refuses invalid remote changes ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
 | `io.eneros.edge.limits` | Edge | Keeps setpoints within the hardware limits, and keeps an asset stopped after a trip ([Detailed Design Document](../docs/detailed-design-document.md), Section 8.5) |
 | `io.eneros.edge.quality` | Edge | Gives each value that is read from a device, and each site total, a quality state ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.3) |
@@ -153,6 +154,35 @@ The Component `_enerosQuality` shows the number of unreachable devices and of Ch
 Other Edge modules get the quality from the service `ChannelQuality`. An empty answer means that the quality is not known, and must not be treated as `VALID`.
 
 A device that does not answer also delays the other devices on the same connection. In the test, a healthy meter got no values for 8 to 17 seconds at a time. Give devices that control depends on their own connection where possible.
+
+### Clock
+
+The gateway needs the time service `chrony` 4, and two files from the [`gateway`](gateway) folder:
+
+| File | Copy to | What it does |
+|---|---|---|
+| `chrony.conf` | `/etc/chrony/chrony.conf` | Sets the rules for the time service. Replace the three server names. |
+| `edge-clock.conf` | `/etc/systemd/system/<Edge service>.service.d/` | Lets the Edge service wait up to 60 seconds for the first synchronization. Then run `systemctl daemon-reload`. |
+
+The start limit of the Edge service (`TimeoutSec` or `TimeoutStartSec`) must be longer than the 60 seconds and the start of Edge together. The service of OpenEMS allows 180 seconds. Only one time service may run on the gateway, so switch off `systemd-timesyncd`.
+
+The module works without a settings file.
+
+| Settings file | Setting |
+|---|---|
+| `EnerOS.Clock` | Optional. `maxErrorMillis` is the largest estimated error of a synchronized clock, 1000 by default and at most 10000. `port` is the NTP port of the time service on the gateway, 123 by default. |
+
+The Component `_enerosClock` shows `Synchronized`, `EstimatedError` in ms, `LastSynchronization`, and these warnings:
+
+| Warning | What to do |
+|---|---|
+| The clock is not synchronized | Check the connection to the time servers with `chronyc sources`. At least two must answer and agree. After the first start of a gateway, wait 5 minutes. |
+| The time service of the gateway does not answer | Check that `chrony` runs, and that its settings hold `allow 127.0.0.1`. |
+| A setting of the clock check is not valid | The log names it. Its default is used. |
+
+The log also shows when the clock was set forward or back by a second or more.
+
+Other Edge modules get the state from the service `EdgeClock`. If the service is missing or the state is `UNKNOWN`, the clock must be treated as not synchronized.
 
 ### Hardware Limits
 
