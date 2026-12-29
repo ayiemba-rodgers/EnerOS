@@ -12,10 +12,12 @@
 # - The EnerOS module io.eneros.edge.configstore is added, and felix.cm.pm makes
 #   Felix use it as the configuration store. Both belong together: with the
 #   setting and without the module, Edge loads no configuration. See issue #141.
-# - The EnerOS module io.eneros.edge.quality is added. See issue #158.
+# - The EnerOS module io.eneros.edge.quality is added. See issue #158. It has start
+#   level 19, so it is always in the component list of OpenEMS. See issue #182.
 # - The EnerOS module io.eneros.edge.limits is added. It has start level 19, so the
 #   limits are there before the first control cycle. See issue #173.
-# - The EnerOS module io.eneros.edge.clock is added. See issue #176.
+# - The EnerOS module io.eneros.edge.clock is added. See issue #176. It has start
+#   level 19 for the same reason as io.eneros.edge.quality.
 # - The EnerOS module io.eneros.edge.log is added. It has start level 17, so the
 #   entries of the modules after it are in the log files. See issue #179.
 # - io.openems.edge.ess.core, which holds Ess.Power, has start level 19, so it
@@ -58,7 +60,9 @@
 	io.eneros.edge.log;startlevel=17,\
 	io.openems.core.referencetarget;startlevel=17,\
 	io.openems.core.logger;startlevel=18,\
+	io.eneros.edge.clock;startlevel=19,\
 	io.eneros.edge.limits;startlevel=19,\
+	io.eneros.edge.quality;startlevel=19,\
 	io.openems.edge.application;startlevel=19,\
 	io.openems.edge.ess.core;startlevel=19,\
 
@@ -295,11 +299,11 @@
 	com.squareup.okio;version='[3.18.2,3.18.3)',\
 	com.sun.jna;version='[5.19.1,5.19.2)',\
 	io.eneros.edge.access;version=snapshot,\
-	io.eneros.edge.clock;version=snapshot,\
+	io.eneros.edge.clock;version=snapshot;startlevel=19,\
 	io.eneros.edge.configstore;version=snapshot,\
 	io.eneros.edge.limits;version=snapshot;startlevel=19,\
 	io.eneros.edge.log;version=snapshot;startlevel=17,\
-	io.eneros.edge.quality;version=snapshot,\
+	io.eneros.edge.quality;version=snapshot;startlevel=19,\
 	io.openems.common;version=snapshot,\
 	io.openems.common.bridge.http;version=snapshot,\
 	io.openems.common.tariff.api;version=snapshot,\

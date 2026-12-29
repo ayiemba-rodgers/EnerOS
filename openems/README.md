@@ -317,6 +317,7 @@ A module can be tested on the released OpenEMS programs, without building OpenEM
 | The start blocks | A module that provides the configuration store cannot be loaded from a folder. Add it to the start list in `launcher.properties`, in a copy of the program jar ([issue #88](https://github.com/ayiemba-rodgers/EnerOS/issues/88)). |
 | An Edge module does not start | The ID of its settings descriptor (metatype) must be the full name of its settings class. |
 | OpenEMS restarts a part every 15 seconds | Register every configured part as an `OpenemsComponent` ([issue #92](https://github.com/ayiemba-rodgers/EnerOS/issues/92)). |
+| The Edge log shows `Component [...] was missing!` for an EnerOS module | The module started after OpenEMS made its component list. Give it start level 19 in the start list ([issue #182](https://github.com/ayiemba-rodgers/EnerOS/issues/182)). OpenEMS can show the same entry for its own `_cycle`, `_sum`, and `_energy` during the start. |
 | A settings file is ignored | In a settings folder written by hand, write the `~` in a file name as `%007e`. |
 | Edge does not answer a request | The request ID must be a UUID. |
 | A history or settings request fails | Wrap the request in `edgeRpc` with Edge-ID `0` ([issue #102](https://github.com/ayiemba-rodgers/EnerOS/issues/102)). |
