@@ -114,6 +114,12 @@ class TemplateTest {
 	}
 
 	@Test
+	void theSiteIdOfTheLogIsMarked() throws Exception {
+		this.source.put("EnerOS.Log", file("EnerOS.Log", "siteId", "SiteA", "files", 10));
+		assertTrue(marked(this.make("{}")).contains("EnerOS.Log/siteId"));
+	}
+
+	@Test
 	void holdsNothingOfTheOtherSite() throws Exception {
 		final var text = this.make("{}").toString();
 		for (var value : List.of("10.0.0", "10.1.1", "12000", "Berlin", "meterSecretA", "SiteA", "wss://", "backend0",

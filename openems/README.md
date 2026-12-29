@@ -4,7 +4,7 @@ These files set which modules run in each EnerOS program and in which order they
 
 | File | Program | Difference from OpenEMS 2026.12.0 |
 |---|---|---|
-| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS modules below are added, `io.eneros.edge.access` at level 16, `io.eneros.edge.configstore` at level 11, and `io.eneros.edge.limits` at level 19. `felix.cm.pm` is set to `eneros` |
+| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS modules below are added, `io.eneros.edge.access` at level 16, `io.eneros.edge.configstore` at level 11, `io.eneros.edge.log` at level 17, and `io.eneros.edge.limits` at level 19. `felix.cm.pm` is set to `eneros` |
 | `EnerosBackend.bndrun` | Backend | The EnerOS modules below are added |
 | `EnerosBackendEdge.bndrun` | Edge listener | None |
 
@@ -26,6 +26,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.edge.clock` | Edge | Tells whether the clock of the gateway can be trusted ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.4) |
 | `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, refuses remote changes that name no version, exports and restores snapshots, makes and loads templates, and refuses invalid remote changes ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
 | `io.eneros.edge.limits` | Edge | Keeps setpoints within the hardware limits, and keeps an asset stopped after a trip ([Detailed Design Document](../docs/detailed-design-document.md), Section 8.5) |
+| `io.eneros.edge.log` | Edge | Logs changes of devices, Controllers, and setpoints, and keeps the log in files of its own ([Detailed Design Document](../docs/detailed-design-document.md), Section 16.1) |
 | `io.eneros.edge.quality` | Edge | Gives each value that is read from a device, and each site total, a quality state ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.3) |
 
 ### Settings of the Directory Module
@@ -183,6 +184,37 @@ The Component `_enerosClock` shows `Synchronized`, `EstimatedError` in ms, `Last
 The log also shows when the clock was set forward or back by a second or more.
 
 Other Edge modules get the state from the service `EdgeClock`. If the service is missing or the state is `UNKNOWN`, the clock must be treated as not synchronized.
+
+### Log
+
+The files are in the folder `eneros/log` in the OpenEMS data folder. `edge.log` is in use, and `edge-1.log.gz` is the newest of the older files. Only the user that runs Edge can open the folder.
+
+| Settings file | Setting |
+|---|---|
+| `EnerOS.Log` | Optional, but each site needs its `siteId`, which is written in each entry. Use the Site-ID of the directory on Backend. `files` is the number of files, 10 by default, from 2 to 100. `megabytesPerFile` is the size of a file in MB, 10 by default, from 1 to 100. |
+
+An entry looks like this. The time is UTC:
+
+```
+2026-12-29T14:54:28.408Z WARN  site-a [EdgeLog] [meter0] The device cannot be reached
+```
+
+After 5 equal entries in a minute, only their number is written, at the end of the minute. A power setpoint gets at most one entry a minute, with its lowest and highest value.
+
+The Component `_enerosLog` shows `FailingControllers` and these warnings:
+
+| Warning | What to do |
+|---|---|
+| At least one Controller fails | The log names it, with the reason. Correct its settings, or the device that it needs. The OpenEMS Channel `RunFailed` does not show this fault. |
+| The log files are not written | The console log names the reason: the disk is full, the folder cannot be used, or `edge.log` was deleted. After it was deleted, restart Edge. |
+| The Site-ID is not set | Set `siteId`. Until then, the entries hold `no-site`. |
+| A setting of the log is not valid | Its default is used. Correct it. |
+
+The module adds its settings to the log settings of OpenEMS (`org.ops4j.pax.logging`), and adds them again if they are replaced. Edge must therefore run without `openems.log.config.path`. With it, no log files are written, and the entries about REST requests are not hidden. The console log stays as it is, but without the entries about REST requests, because they can hold a secret.
+
+A module must have a start level above 17 for all its entries to be in the files. At the very first start of a gateway, the files begin a little later, because OpenEMS has no log settings yet.
+
+For each new OpenEMS release, check with a failing Controller that the warning still appears. It is recognised by the text that OpenEMS writes to the log.
 
 ### Hardware Limits
 
