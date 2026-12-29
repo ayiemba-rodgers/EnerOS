@@ -4,7 +4,7 @@ These files set which modules run in each EnerOS program and in which order they
 
 | File | Program | Difference from OpenEMS 2026.12.0 |
 |---|---|---|
-| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS modules below are added, `io.eneros.edge.access` at level 16 and `io.eneros.edge.configstore` at level 11. `felix.cm.pm` is set to `eneros` |
+| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS modules below are added, `io.eneros.edge.access` at level 16, `io.eneros.edge.configstore` at level 11, and `io.eneros.edge.limits` at level 19. `felix.cm.pm` is set to `eneros` |
 | `EnerosBackend.bndrun` | Backend | The EnerOS modules below are added |
 | `EnerosBackendEdge.bndrun` | Edge listener | None |
 
@@ -24,6 +24,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.backend.audit` | Backend | Records logins, refused actions, and changes to roles and credentials ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 18.4) |
 | `io.eneros.edge.access` | Edge | Protects the local login, sends the configuration only to local connections with a login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.5) |
 | `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, refuses remote changes that name no version, exports and restores snapshots, makes and loads templates, and refuses invalid remote changes ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
+| `io.eneros.edge.limits` | Edge | Keeps setpoints within the hardware limits, and keeps an asset stopped after a trip ([Detailed Design Document](../docs/detailed-design-document.md), Section 8.5) |
 | `io.eneros.edge.quality` | Edge | Gives each value that is read from a device, and each site total, a quality state ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.3) |
 
 ### Settings of the Directory Module
@@ -152,6 +153,35 @@ The Component `_enerosQuality` shows the number of unreachable devices and of Ch
 Other Edge modules get the quality from the service `ChannelQuality`. An empty answer means that the quality is not known, and must not be treated as `VALID`.
 
 A device that does not answer also delays the other devices on the same connection. In the test, a healthy meter got no values for 8 to 17 seconds at a time. Give devices that control depends on their own connection where possible.
+
+### Hardware Limits
+
+Each limit is a Component of its own. A change of its settings applies at once, without a gap.
+
+| Settings file | Setting |
+|---|---|
+| `EnerOS.Limit.Battery` | One for each battery: `ess.id`, `maxChargePower` and `maxDischargePower` in W as positive numbers, `minSoc` and `maxSoc` in %. A cluster needs one for each battery in it. |
+| `EnerOS.Limit.Setpoint` | `channel`, `lowerLimit`, and `upperLimit`, in the unit of the Channel. Each solar inverter needs one for its `ActivePowerLimit`. Add a second one for the last Channel before the device, for example `pvInverter0/S123WMaxLimPct` in % for SunSpec, or `pvInverter0/HuaweiActivePowerLimit` in W. |
+| `EnerOS.Limit.Switch` | `channel`, for example `io0/Relay1`, and `secondsBetweenChanges` |
+| `EnerOS.Limit.Trip` | `tripChannels`: Channels that are true during a trip. `blockedChannels`: Channels that are not written after it, such as start and reset. `ess.ids`: batteries that are then held at 0 W. |
+
+Example for a battery with a Sinexcel inverter: `tripChannels` is `["batteryInverter0/FaultStatus"]`, and `blockedChannels` is `["batteryInverter0/ClearFailure","batteryInverter0/StartInverter","batteryInverter0/ResetInstruction"]`.
+
+These values are shown:
+
+| Component | Warning or fault | What to do |
+|---|---|---|
+| A limit | The asset has tripped | Find the cause, reset the device, and release it with `enerosReleaseTrip` ([API and Interface Specification](../docs/api-and-interface-specification.md), Section 8.7). |
+| A limit | The asset or Channel of this limit does not exist or does not run | Check the ID or address. Until then, this limit is not kept. |
+| `_enerosLimits` | A battery or solar inverter that can be controlled has no hardware limits | The log names it. Add its limits. It is controlled without limits until then. |
+| `_enerosLimits` | The trips cannot be read or stored | Check the disk. If the file was damaged, every asset with a trip limit is stopped. Check each one and release it. |
+| `_enerosLimits` | The limits of a battery could not be given to the power solver | The log names the battery. Take it out of control until the cause is found. |
+
+A battery is held at 0 W while the quality of its state of charge is not `VALID`. A battery that is not read over Modbus has no known quality, so it stays at 0 W once it has limits. This includes the OpenEMS simulators.
+
+The trips are stored in `eneros/limits/trips.json` in the data folder. Do not delete this file: it would release every tripped asset at the next start.
+
+Other Edge modules get the power range of a battery and the limit state of an asset from the service `HardwareLimits`.
 
 ### Log Format
 
