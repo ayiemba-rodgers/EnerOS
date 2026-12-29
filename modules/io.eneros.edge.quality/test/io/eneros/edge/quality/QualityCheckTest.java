@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.osgi.service.component.ComponentContext;
 
 import io.eneros.edge.quality.api.Quality;
+import io.openems.common.channel.AccessMode;
 import io.openems.common.types.ChannelAddress;
 import io.openems.common.types.MeterType;
 import io.openems.edge.common.component.OpenemsComponent;
@@ -233,6 +234,18 @@ class QualityCheckTest {
 		this.assertQuality(null, "meter1/Missing");
 		this.assertQuality(null, "meter9/ActivePower");
 		this.assertQuality(null, "_sum/GridBuyPrice");
+	}
+
+	@Test
+	void aChannelThatCanOnlyBeWrittenHasNoQuality() throws Exception {
+		final var ess = new DummyManagedSymmetricEss("ess0");
+		ess._channel("ActivePower").setMetaInfo("register");
+		this.components.add(ess);
+		this.sut.update(this.components);
+		set(ess, "ActivePower", 500);
+		this.assertQuality(VALID, "ess0/ActivePower");
+		assertEquals(AccessMode.WRITE_ONLY, ess._channel("SetActivePowerEquals").channelDoc().getAccessMode());
+		this.assertQuality(null, "ess0/SetActivePowerEquals");
 	}
 
 	@Test
