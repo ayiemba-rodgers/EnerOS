@@ -20,5 +20,8 @@ import org.osgi.service.metatype.annotations.ObjectClassDefinition;
 	@AttributeDefinition(name = "Min grid voltage [V]", description = "Below this voltage between phase and neutral, the utility grid counts as absent. 0 switches the check off, for a meter that measures no voltage.")
 	int minGridVoltage() default 180;
 
+	@AttributeDefinition(name = "Generator meter behind the transfer switch", description = "ID of the meter of a generator that supplies the site instead of the utility grid. While it measures power, the utility grid counts as absent. Empty for a generator that runs in parallel with the grid.")
+	String generatorMeter_id() default "";
+
 	String webconsole_configurationFactory_nameHint() default "EnerOS Site";
 }

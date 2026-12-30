@@ -46,6 +46,8 @@ public class Site extends AbstractOpenemsComponent implements OpenemsComponent, 
 	static final String ID = "_enerosSite";
 
 	private static final int MILLIVOLT = 1000;
+	/** A meter can show some watts without a load. */
+	private static final int NO_LOAD = 100;
 
 	public enum ChannelId implements io.openems.edge.common.channel.ChannelId {
 		SETTINGS_NOT_VALID(Doc.of(Level.WARNING) //
@@ -152,6 +154,8 @@ public class Site extends AbstractOpenemsComponent implements OpenemsComponent, 
 			this.state = State.unknown(fault);
 		} else if (config.gridConnection() == GridConnection.NO) {
 			this.state = State.absent("The site has no grid connection");
+		} else if (this.isOnGenerator(config)) {
+			this.state = State.absent("The site is on the generator");
 		} else {
 			this.state = this.read(this.meterOf(config), config.minGridVoltage());
 		}
@@ -169,7 +173,7 @@ public class Site extends AbstractOpenemsComponent implements OpenemsComponent, 
 		if (config.gridMeter_id().isBlank()) {
 			return "The utility grid meter is not set";
 		}
-		final var component = this.componentOf(config);
+		final var component = this.componentOf(config.gridMeter_id());
 		if (component == null) {
 			return "The utility grid meter " + config.gridMeter_id() + " does not run";
 		}
@@ -179,16 +183,32 @@ public class Site extends AbstractOpenemsComponent implements OpenemsComponent, 
 		if (meter.getMeterType() == MeterType.GRID_GENSET) {
 			return config.gridMeter_id() + " is set as the utility grid meter, but it is a generator meter";
 		}
+		final var generator = config.generatorMeter_id();
+		if (!generator.isBlank()
+				&& !(this.componentOf(generator) instanceof ElectricityMeter m && m.getMeterType() == MeterType.GRID_GENSET)) {
+			return generator + " is set as the generator meter, but no generator meter with this ID runs";
+		}
 		return null;
 	}
 
-	private OpenemsComponent componentOf(SiteConfig config) {
+	private OpenemsComponent componentOf(String id) {
 		return this.componentManager.getEnabledComponents().stream() //
-				.filter(c -> c.id().equals(config.gridMeter_id())).findFirst().orElse(null);
+				.filter(c -> c.id().equals(id)).findFirst().orElse(null);
 	}
 
 	private ElectricityMeter meterOf(SiteConfig config) {
-		return this.componentOf(config) instanceof ElectricityMeter meter ? meter : null;
+		return this.componentOf(config.gridMeter_id()) instanceof ElectricityMeter meter ? meter : null;
+	}
+
+	/**
+	 * When the utility grid is back, a transfer switch waits before it leaves the
+	 * generator. The utility grid meter then has voltage and reads a valid 0 W.
+	 */
+	private boolean isOnGenerator(SiteConfig config) {
+		return !config.generatorMeter_id().isBlank()
+				&& this.componentOf(config.generatorMeter_id()) instanceof ElectricityMeter generator
+				&& this.isValid(generator, ElectricityMeter.ChannelId.ACTIVE_POWER)
+				&& Math.abs(generator.getActivePower().orElse(0)) > NO_LOAD;
 	}
 
 	private State read(ElectricityMeter meter, int minVoltage) {

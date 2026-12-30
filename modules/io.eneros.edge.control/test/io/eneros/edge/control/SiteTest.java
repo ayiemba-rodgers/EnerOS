@@ -21,7 +21,7 @@ import io.openems.edge.meter.test.DummyElectricityMeter;
 
 class SiteTest {
 
-	private record Settings(GridConnection gridConnection, String gridMeter_id, int minGridVoltage)
+	private record Settings(GridConnection gridConnection, String gridMeter_id, int minGridVoltage, String generatorMeter_id)
 			implements SiteConfig {
 		@Override
 		public String id() {
@@ -49,16 +49,20 @@ class SiteTest {
 	private final Site sut = new Site();
 	private final DummyElectricityMeter grid = new DummyElectricityMeter("meter0").withMeterType(MeterType.GRID)
 			.withActivePower(500).withVoltage(230_000);
+	private final DummyElectricityMeter generator = new DummyElectricityMeter("meter1")
+			.withMeterType(MeterType.GRID_GENSET);
 	private Quality quality = Quality.VALID;
+	private Quality generatorQuality = Quality.VALID;
 
 	@BeforeEach
 	void before() {
 		this.sut.componentManager = new DummyComponentManager().addComponent(this.grid).addComponent(new NoMeter())
-				.addComponent(new DummyElectricityMeter("meter1").withMeterType(MeterType.GRID_GENSET));
+				.addComponent(this.generator);
 		this.sut.quality = new ChannelQuality() {
 			@Override
 			public Optional<Quality> of(ChannelAddress channel) {
-				return Optional.ofNullable(SiteTest.this.quality);
+				return Optional.ofNullable(channel.getComponentId().equals("meter1") ? SiteTest.this.generatorQuality
+						: SiteTest.this.quality);
 			}
 
 			@Override
@@ -69,7 +73,11 @@ class SiteTest {
 	}
 
 	private void set(GridConnection connection, String meter, int voltage) {
-		this.sut.apply(new Settings(connection, meter, voltage));
+		this.sut.apply(new Settings(connection, meter, voltage, ""));
+	}
+
+	private void setGenerator(String generator) {
+		this.sut.apply(new Settings(GridConnection.YES, "meter0", 180, generator));
 	}
 
 	private void assertReason(String expected) {
@@ -162,5 +170,38 @@ class SiteTest {
 	private void assertCondition(UtilityGrid.Condition expected) {
 		this.sut.update();
 		assertEquals(expected, this.sut.state().condition());
+	}
+
+	@Test
+	void theGridIsAbsentWhileTheGeneratorSuppliesTheSite() {
+		this.setGenerator("meter1");
+		this.grid.withActivePower(0); // the voltage is back, but the transfer switch still waits
+		this.generator.withActivePower(5000);
+		this.assertReason("The site is on the generator");
+		this.assertCondition(UtilityGrid.Condition.ABSENT);
+		this.quality = Quality.STALE; // also if the utility grid meter has lost its supply
+		this.assertCondition(UtilityGrid.Condition.ABSENT);
+		this.quality = Quality.VALID;
+		this.generator.withActivePower(100);
+		this.assertReason("");
+	}
+
+	@Test
+	void aGeneratorInParallelOrWithoutValuesDoesNotCount() {
+		this.generator.withActivePower(5000);
+		this.setGenerator("");
+		this.assertReason("");
+		this.setGenerator("meter1");
+		this.generatorQuality = Quality.COMMUNICATION_FAILED; // its meter can be off with it
+		this.assertReason("");
+	}
+
+	@Test
+	void theGeneratorMeterMustBeOne() {
+		for (var id : new String[] { "meter9", "ess0", "meter0" }) {
+			this.setGenerator(id);
+			this.assertReason(id + " is set as the generator meter, but no generator meter with this ID runs");
+			this.assertCondition(UtilityGrid.Condition.UNKNOWN);
+		}
 	}
 }
