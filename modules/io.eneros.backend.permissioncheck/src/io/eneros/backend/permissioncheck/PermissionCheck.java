@@ -56,6 +56,7 @@ public final class PermissionCheck implements JsonRpcRequestHandler {
 	private final Directory directory;
 	private final JsonRpcRequestHandler openems;
 	private final BindingCheck bindingCheck;
+	private final Runnable stopRefusals;
 
 	/** Optional: without it, only configuration updates do not work. */
 	@Reference(cardinality = ReferenceCardinality.OPTIONAL, policy = ReferencePolicy.DYNAMIC, policyOption = ReferencePolicyOption.GREEDY)
@@ -74,10 +75,12 @@ public final class PermissionCheck implements JsonRpcRequestHandler {
 		this.directory = directory;
 		this.openems = openems;
 		this.bindingCheck = bindingCheck;
+		this.stopRefusals = directory.onRefusal(this::recordRefusal);
 	}
 
 	@Deactivate
 	void deactivate() {
+		this.stopRefusals.run();
 		this.bindingCheck.close();
 		this.log.info("The permission check is stopped");
 	}
@@ -150,6 +153,13 @@ public final class PermissionCheck implements JsonRpcRequestHandler {
 			this.audit.recordRepeated(event(user, edgeId, asked, Result.FAILED, null));
 			throw e;
 		}
+	}
+
+	/** OpenEMS has refused these itself. For a request to a site, it does not tell what was inside. */
+	private void recordRefusal(Directory.Refusal r) {
+		this.audit.recordRepeated(new AuditEvent(Type.REQUEST, r.userId(),
+				r.edgeId() == null ? null : Request.clean(r.edgeId()), null, Request.clean(r.request()), null,
+				Result.REFUSED, (r.hasRole() ? Policy.Decision.ROLE_NOT_ALLOWED : Policy.Decision.NO_ROLE).name()));
 	}
 
 	private static AuditEvent event(User user, String edgeId, Request asked, Result result, String detail) {

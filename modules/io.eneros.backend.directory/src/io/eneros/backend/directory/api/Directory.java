@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import org.osgi.annotation.versioning.ProviderType;
 
@@ -86,6 +87,28 @@ public interface Directory {
 	 * @return ends the calls
 	 */
 	public Runnable onChange(Runnable callback);
+
+	/**
+	 * A request that was refused because of the role of the user, before it reached
+	 * the permission check.
+	 *
+	 * @param userId  the User-ID
+	 * @param edgeId  the Edge-ID as the user sent it, or null if the request names
+	 *                none. The site may not exist
+	 * @param request the method of the OpenEMS request
+	 * @param hasRole true if the user has a role on the site, but not a sufficient one
+	 */
+	public record Refusal(String userId, String edgeId, String request, boolean hasRole) {
+	}
+
+	/**
+	 * Gets told about each {@link Refusal}. OpenEMS answers some requests without the
+	 * permission check, and asks only this module for the role.
+	 *
+	 * @param callback takes the refusal. It shall return quickly
+	 * @return removes the callback
+	 */
+	public Runnable onRefusal(Consumer<Refusal> callback);
 
 	/**
 	 * Checks if a user is a Platform Administrator of at least one site.

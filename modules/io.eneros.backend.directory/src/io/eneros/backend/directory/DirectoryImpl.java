@@ -101,6 +101,7 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 	/** User-ID to language, until the next start. */
 	private final Map<String, Language> languages = new ConcurrentHashMap<>();
 	private final List<Runnable> changeCallbacks = new CopyOnWriteArrayList<>();
+	private final List<Consumer<Refusal>> refusalCallbacks = new CopyOnWriteArrayList<>();
 	private final List<Consumer<String>> keyCallbacks = new CopyOnWriteArrayList<>();
 
 	private final BundleContext context;
@@ -220,6 +221,25 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 			} catch (RuntimeException e) {
 				// The change is stored, so the caller must not see it as failed
 				this.log.error("A change of the directory was not passed on: {}", e.toString());
+			}
+		}
+	}
+
+	@Override
+	public Runnable onRefusal(Consumer<Refusal> callback) {
+		this.refusalCallbacks.add(callback);
+		return () -> this.refusalCallbacks.remove(callback);
+	}
+
+	private void reportRefusal(User user, String edgeId, String request) {
+		final var refusal = new Refusal(user.getUserId(), edgeId, request,
+				edgeId != null && !this.getRoles(user.getUserId(), edgeId).isEmpty());
+		for (var callback : this.refusalCallbacks) {
+			try {
+				callback.accept(refusal);
+			} catch (RuntimeException e) {
+				// The request is refused in any case
+				this.log.error("A refused request was not passed on: {}", e.toString());
 			}
 		}
 	}
@@ -402,6 +422,29 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 		return EnerosRole.toOpenemsRole(this.getRoles(user.getUserId(), edgeId));
 	}
 
+	/** OpenEMS checks the role here before it answers a request itself or passes it on. */
+	@Override
+	public Role assertRoleIsAtLeast(User user, String edgeId, Role requiredRole, String resource)
+			throws OpenemsNamedException {
+		try {
+			return super.assertRoleIsAtLeast(user, edgeId, requiredRole, resource);
+		} catch (OpenemsNamedException e) {
+			this.reportRefusal(user, edgeId, resource);
+			throw e;
+		}
+	}
+
+	@Override
+	public Role assertRoleIsEqual(User user, String edgeId, Role requiredRole, String resource)
+			throws OpenemsNamedException {
+		try {
+			return super.assertRoleIsEqual(user, edgeId, requiredRole, resource);
+		} catch (OpenemsNamedException e) {
+			this.reportRefusal(user, edgeId, resource);
+			throw e;
+		}
+	}
+
 	@Override
 	public CompletableFuture<List<EdgeMetadata>> getPageDevice(User user, PaginationOptions paginationOptions) {
 		final var own = this.edges.values().stream() //
@@ -419,6 +462,7 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 		final var role = this.getUserRole(user, edgeId);
 		final var edge = this.edges.get(edgeId);
 		if (role == null || edge == null) {
+			this.reportRefusal(user, edgeId, "getEdge");
 			// The same answer for both, so that nobody can find out which sites exist
 			return CompletableFuture
 					.failedFuture(OpenemsError.COMMON_ROLE_UNDEFINED.exception("getEdge", user.getUserId()));
@@ -447,7 +491,8 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 		return OpenemsError.GENERIC.exception(reason);
 	}
 
-	private static OpenemsNamedException noSetup() {
+	private OpenemsNamedException noSetup(User user, String edgeId, String request) {
+		this.reportRefusal(user, edgeId, request);
 		return refused("EnerOS gives access to a site only through a role");
 	}
 
@@ -457,32 +502,32 @@ public final class DirectoryImpl extends AbstractMetadata implements Metadata, D
 
 	@Override
 	public Edge addEdgeToUser(User user, String setupPassword) throws OpenemsNamedException {
-		throw noSetup();
+		throw this.noSetup(user, null, "addEdgeToUser");
 	}
 
 	@Override
 	public void addEdgeToUser(User user, Edge edge) throws OpenemsNamedException {
-		throw noSetup();
+		throw this.noSetup(user, edge.getId(), "addEdgeToUser");
 	}
 
 	@Override
 	public void assertCanSubmitSetupProtocol(User user, JsonObject protocol) throws OpenemsNamedException {
-		throw noSetup();
+		throw this.noSetup(user, null, "submitSetupProtocol");
 	}
 
 	@Override
 	public int submitSetupProtocol(User user, JsonObject protocol) throws OpenemsNamedException {
-		throw noSetup();
+		throw this.noSetup(user, null, "submitSetupProtocol");
 	}
 
 	@Override
 	public byte[] getSetupProtocol(User user, int setupProtocolId) throws OpenemsNamedException {
-		throw noSetup();
+		throw this.noSetup(user, null, "getSetupProtocol");
 	}
 
 	@Override
 	public JsonObject getSetupProtocolData(User user, String edgeId) throws OpenemsNamedException {
-		throw noSetup();
+		throw this.noSetup(user, edgeId, "getSetupProtocolData");
 	}
 
 	@Override
