@@ -15,6 +15,13 @@ final class Entry {
 	String overriddenBy;
 	/** The hardware limits or the battery itself changed it. */
 	boolean isLimited;
+	/** What is left of a range that was overridden, or null. */
+	Request.PowerRange fitted;
+
+	/** The range that counts in this cycle. */
+	Request.PowerRange range() {
+		return this.fitted != null ? this.fitted : (Request.PowerRange) this.request;
+	}
 
 	Entry(Requester by, Request request) {
 		this.by = by;

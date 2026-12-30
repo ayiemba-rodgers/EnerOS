@@ -5,6 +5,8 @@ Bundle-Version: 1.0.0.${tstamp}
 
 -buildpath: \
 	${buildpath},\
+	io.eneros.edge.clock,\
+	io.eneros.edge.configstore,\
 	io.eneros.edge.control,\
 	io.eneros.edge.limits,\
 	io.eneros.edge.quality,\

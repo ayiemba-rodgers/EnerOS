@@ -92,15 +92,20 @@ final class BatteryTarget extends Target {
 			this.mark(entry, request.lower(), request.upper());
 		}
 		// Limits that contradict each other would make OpenEMS write 0 W to every battery
-		this.battery.limit(entry.by.id(), possible.fit(request.lower()), possible.fit(request.upper()));
+		final var lower = possible.fit(request.lower());
+		final var upper = possible.fit(request.upper());
+		if (entry.overriddenBy != null) {
+			entry.fitted = new Request.PowerRange(request.target(), lower, upper);
+		}
+		this.battery.limit(entry.by.id(), lower, upper);
 		this.last = this.battery.possible();
 	}
 
 	/** Finds what stands against a request: the range of another Controller, or the hardware. */
 	private void mark(Entry entry, int lower, int upper) {
 		for (var e : this.entries) {
-			if (e.overriddenBy == null && e.request instanceof Request.PowerRange range
-					&& (lower > range.upper() || upper < range.lower())) {
+			if (e.request instanceof Request.PowerRange
+					&& (lower > e.range().upper() || upper < e.range().lower())) {
 				entry.overriddenBy = e.by.id();
 				return;
 			}
@@ -111,7 +116,7 @@ final class BatteryTarget extends Target {
 	@Override
 	Entry active() {
 		if (this.owner != null) {
-			return this.owner.overriddenBy == null ? this.owner : this.entryOf(this.owner.overriddenBy);
+			return this.decidedBy(this.owner);
 		}
 		// Without a request for one power, OpenEMS stays as near to 0 W as the ranges allow
 		final var setpoint = this.battery.setpoint();
@@ -119,15 +124,23 @@ final class BatteryTarget extends Target {
 			return null;
 		}
 		return this.entries.stream() //
-				.filter(e -> e.overriddenBy == null && e.request instanceof Request.PowerRange range
-						&& (setpoint > 0 ? range.lower() > 0 : range.upper() < 0)) //
-				.max((a, b) -> Long.compare(need(a), need(b))).orElse(null);
+				.filter(e -> e.request instanceof Request.PowerRange
+						&& (setpoint > 0 ? e.range().lower() > 0 : e.range().upper() < 0)) //
+				.max((a, b) -> Long.compare(need(a), need(b))).map(this::decidedBy).orElse(null);
+	}
+
+	/** Finds the Controller at the end: a range can be cut by another range above it. */
+	private Entry decidedBy(Entry entry) {
+		var result = entry;
+		while (result != null && result.overriddenBy != null) {
+			result = this.entryOf(result.overriddenBy);
+		}
+		return result;
 	}
 
 	/** How far a range moves the battery away from 0 W. */
 	private static long need(Entry entry) {
-		final var range = (Request.PowerRange) entry.request;
-		return Math.max(range.lower(), -(long) range.upper());
+		return Math.max(entry.range().lower(), -(long) entry.range().upper());
 	}
 
 	@Override

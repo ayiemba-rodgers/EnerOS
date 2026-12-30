@@ -363,6 +363,9 @@ class ValidationTest {
 			setting("importLimit", OpenemsType.INTEGER, "-1"), setting("exportLimit", OpenemsType.INTEGER, "-1"),
 			setting("warningDelay", OpenemsType.INTEGER, "60"), setting("manualMinPower", OpenemsType.INTEGER, "0"),
 			setting("manualMaxPower", OpenemsType.INTEGER, "0"));
+	case SiteRules.TIME_OF_USE -> type(true, Set.of(), setting("ess.id", OpenemsType.STRING, "null"),
+			setting("periods", OpenemsType.STRING, "[]"), setting("targetDistance", OpenemsType.INTEGER, "3"),
+			setting("maxClockError", OpenemsType.INTEGER, "60"));
 	case "GridMeter" ->
 		type(false, Set.of(), setting("type", OpenemsType.STRING, "\"GRID\"", "GRID", "GRID_GENSET", "PRODUCTION"));
 	case "Generator" -> type(false, Set.of(), setting("type", OpenemsType.STRING, "\"GRID_GENSET\""));
@@ -436,6 +439,26 @@ class ValidationTest {
 		this.assertSiteFaults("warningDelay of ctrl0 is not in the allowed range");
 		this.add(SiteRules.GRID_LIMIT, "ctrl0", "ess.id", "meter0", "importLimit", 5000, "manualMinPower", 1);
 		this.assertSiteFaults("manualMinPower of ctrl0 is above manualMaxPower");
+	}
+
+	@Test
+	void aScheduleMustBeValid() {
+		final var hold = "MON-SUN 18:00-22:00 HOLD";
+		this.site("id", "_enerosSite", "gridConnection", "NO");
+		this.add(SiteRules.TIME_OF_USE, "ctrl0", "ess.id", "meter0");
+		this.assertSiteFaults("periods of ctrl0 holds no period");
+		this.add(SiteRules.TIME_OF_USE, "ctrl0", "ess.id", "meter0", "periods", new String[] { "" });
+		this.assertSiteFaults("periods of ctrl0 holds no period");
+		this.add(SiteRules.TIME_OF_USE, "ctrl0", "ess.id", "meter0", "periods", new String[] { hold, "nonsense" });
+		this.assertSiteFaults("periods of ctrl0 holds a period that is not valid: number 2");
+		this.add(SiteRules.TIME_OF_USE, "ctrl0", "ess.id", "meter0", "Periods", new String[] { hold, hold });
+		this.assertSiteFaults("periods of ctrl0 holds periods that overlap: number 1 and 2");
+		this.add(SiteRules.TIME_OF_USE, "ctrl0", "ess.id", "meter0", "periods", new String[] { hold });
+		this.assertSiteFaults();
+		this.add(SiteRules.TIME_OF_USE, "ctrl0", "ess.id", "meter0", "periods", new String[] { hold },
+				"targetDistance", 101, "maxClockError", 0);
+		this.assertSiteFaults("maxClockError of ctrl0 is not in the allowed range",
+				"targetDistance of ctrl0 is not in the allowed range");
 	}
 
 	@Test

@@ -7,6 +7,7 @@ import java.util.Map;
 import com.google.gson.JsonNull;
 
 import io.eneros.edge.configstore.LimitRules.Found;
+import io.eneros.edge.configstore.api.Schedule;
 
 /**
  * Checks the settings of the site and of the operating mode Controllers: a site
@@ -18,6 +19,7 @@ final class SiteRules {
 	static final String SITE = "EnerOS.Site";
 	static final String SELF_CONSUMPTION = "EnerOS.Controller.SelfConsumption";
 	static final String GRID_LIMIT = "EnerOS.Controller.GridLimit";
+	static final String TIME_OF_USE = "EnerOS.Controller.TimeOfUse";
 
 	private static final String SITE_ID = "_enerosSite";
 	private static final String GENERATOR_METER = "GRID_GENSET";
@@ -51,10 +53,11 @@ final class SiteRules {
 			final var id = Settings.id(pid, file);
 			switch (Snapshot.typeOf(pid, file)) {
 			case SELF_CONSUMPTION -> {
-				rules.checkPercent(id, file, "reserveSoc");
-				rules.checkPercent(id, file, "reserveDistance");
+				rules.checkRange(SELF_CONSUMPTION, id, file, "reserveSoc", 0, 100);
+				rules.checkRange(SELF_CONSUMPTION, id, file, "reserveDistance", 0, 100);
 			}
 			case GRID_LIMIT -> rules.checkGridLimit(id, file);
+			case TIME_OF_USE -> rules.checkSchedule(id, file);
 			default -> {
 			}
 			}
@@ -112,10 +115,22 @@ final class SiteRules {
 		}
 	}
 
-	private void checkPercent(String id, Dictionary<String, Object> file, String name) {
-		final var value = this.valueOf(SELF_CONSUMPTION, file, name);
+	private void checkSchedule(String id, Dictionary<String, Object> file) {
+		final var periods = Settings.names(TIME_OF_USE, file).stream().filter("periods"::equalsIgnoreCase).findFirst()
+				.map(n -> Validation.elements(file.get(n))).orElse(List.of()).stream().map(String::valueOf).toList();
+		try {
+			Schedule.read(periods);
+		} catch (Schedule.NotValidException e) {
+			this.found.add(id, "periods", e.getMessage(), periods);
+		}
+		this.checkRange(TIME_OF_USE, id, file, "targetDistance", 0, 100);
+		this.checkRange(TIME_OF_USE, id, file, "maxClockError", 1, 3600);
+	}
+
+	private void checkRange(String type, String id, Dictionary<String, Object> file, String name, int min, int max) {
+		final var value = this.valueOf(type, file, name);
 		final var number = number(value);
-		if (number < 0 || number > 100) {
+		if (number < min || number > max) {
 			this.found.add(id, name, "is not in the allowed range", value);
 		}
 	}

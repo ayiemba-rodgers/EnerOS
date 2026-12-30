@@ -104,6 +104,41 @@ class BatteryTargetTest {
 	}
 
 	@Test
+	void aRangeCutsARangeBelow() {
+		final var limit = this.range("limit", 2000, 8000);
+		final var tou = this.range("tou", Request.PowerRange.NO_LOWER, -3000);
+		assertEquals(2000, this.sut.effective());
+		assertEquals(limit, this.sut.active());
+		assertEquals("limit", tou.overriddenBy);
+		final var self = this.power("self", 7000);
+		assertEquals(2000, this.sut.effective());
+		assertEquals(limit, this.sut.active());
+		assertEquals("tou", self.overriddenBy);
+		assertFalse(self.isLimited);
+	}
+
+	@Test
+	void aRangeThatIsCutStillChargesAsFarAsPossible() {
+		final var limit = this.range("limit", -1000, 5000);
+		this.range("tou", Request.PowerRange.NO_LOWER, -3000);
+		assertEquals(-1000, this.sut.effective());
+		assertEquals(limit, this.sut.active());
+		assertEquals("tou", this.power("self", 4000).overriddenBy);
+		assertEquals(limit, this.sut.active());
+	}
+
+	@Test
+	void aRangeLeavesRoomForMore() {
+		this.range("limit", -9000, 5000);
+		final var tou = this.range("tou", Request.PowerRange.NO_LOWER, -3000);
+		assertEquals(tou, this.sut.active());
+		final var self = this.power("self", -5000);
+		assertEquals(-5000, this.sut.effective());
+		assertEquals(self, this.sut.active());
+		assertNull(tou.overriddenBy);
+	}
+
+	@Test
 	void aRangeAloneMovesTheBattery() {
 		this.range("wide", -5000, 5000);
 		final var limit = this.range("limit", 3000, 10000);
