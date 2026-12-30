@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Test;
 
@@ -48,6 +49,9 @@ class PermissionCheckTest {
 	/** What was changed in the directory. */
 	private final List<String> changes = new ArrayList<>();
 
+	/** Stands for a request that OpenEMS refuses itself. */
+	private Consumer<Directory.Refusal> refusals;
+
 	/** The user is a Viewer on edge0 and a Commissioning Engineer on edge1. */
 	private final PermissionCheck sut = new PermissionCheck(new AuditLog() {
 		@Override
@@ -77,11 +81,33 @@ class PermissionCheckTest {
 				(_, method, args) -> switch (method.getName()) {
 				case "getRoles" -> roles.getOrDefault(args[0] + "/" + args[1], Set.of());
 				case "isPlatformAdministrator" -> "admin".equals(args[0]);
+				case "onRefusal" -> {
+					this.refusals = refusalCallback(args[0]);
+					yield (Runnable) () -> this.refusals = null;
+				}
 				default -> {
 					this.changes.add(method.getName() + java.util.Arrays.toString(args));
 					yield method.getName().equals("issueKey") ? "secret-key" : null;
 				}
 				});
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Consumer<Directory.Refusal> refusalCallback(Object callback) {
+		return (Consumer<Directory.Refusal>) callback;
+	}
+
+	@Test
+	void recordsWhatOpenemsRefuses() {
+		this.refusals.accept(new Directory.Refusal("user1", "edge2", "edgeRpc", false));
+		this.refusals.accept(new Directory.Refusal("user1", "edge0", "subscribeSystemLog", true));
+		this.refusals.accept(new Directory.Refusal("user1", "a\nb".repeat(100), "getEdge", false));
+		this.refusals.accept(new Directory.Refusal("user1", null, "addEdgeToUser", false));
+		assertEquals("user1 edge2 null edgeRpc REFUSED NO_ROLE", this.audit.get(0));
+		assertEquals("user1 edge0 null subscribeSystemLog REFUSED ROLE_NOT_ALLOWED", this.audit.get(1));
+		assertFalse(this.audit.get(2).contains("\n"));
+		assertTrue(this.audit.get(2).length() < 200);
+		assertEquals("user1 null null addEdgeToUser REFUSED NO_ROLE", this.audit.get(3));
 	}
 
 	private String refusal(JsonrpcRequest request) {
