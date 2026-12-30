@@ -4,7 +4,7 @@ These files set which modules run in each EnerOS program and in which order they
 
 | File | Program | Difference from OpenEMS 2026.12.0 |
 |---|---|---|
-| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS modules below are added, `io.eneros.edge.access` at level 16, `io.eneros.edge.configstore` at level 11, `io.eneros.edge.log` at level 17, and `io.eneros.edge.limits` at level 19. `felix.cm.pm` is set to `eneros` |
+| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS modules below are added, `io.eneros.edge.access` at level 16, `io.eneros.edge.configstore` at level 11, `io.eneros.edge.log` at level 17, and `io.eneros.edge.control` and `io.eneros.edge.limits` at level 19. `felix.cm.pm` is set to `eneros` |
 | `EnerosBackend.bndrun` | Backend | The EnerOS modules below are added |
 | `EnerosBackendEdge.bndrun` | Edge listener | None |
 
@@ -25,6 +25,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.edge.access` | Edge | Protects the local login, sends the configuration only to local connections with a login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.5) |
 | `io.eneros.edge.clock` | Edge | Tells whether the clock of the gateway can be trusted ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.4) |
 | `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, refuses remote changes that name no version, exports and restores snapshots, makes and loads templates, and refuses invalid remote changes ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
+| `io.eneros.edge.control` | Edge | Gives each controlled asset the first request in the order of the Controllers, records the overridden requests, and holds the base of the EnerOS Controllers ([Detailed Design Document](../docs/detailed-design-document.md), Section 8.6) |
 | `io.eneros.edge.limits` | Edge | Keeps setpoints within the hardware limits, and keeps an asset stopped after a trip ([Detailed Design Document](../docs/detailed-design-document.md), Section 8.5) |
 | `io.eneros.edge.log` | Edge | Logs changes of devices, Controllers, and setpoints, and keeps the log in files of its own ([Detailed Design Document](../docs/detailed-design-document.md), Section 16.1) |
 | `io.eneros.edge.quality` | Edge | Gives each value that is read from a device, and each site total, a quality state ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.3) |
@@ -244,6 +245,23 @@ A battery is held at 0 W while the quality of its state of charge is not `VALID`
 The trips are stored in `eneros/limits/trips.json` in the data folder. Do not delete this file: it would release every tripped asset at the next start.
 
 Other Edge modules get the power range of a battery and the limit state of an asset from the service `HardwareLimits`.
+
+### Order and Requests of the Controllers
+
+The module has no settings. Each site needs one Scheduler of the type `Scheduler.FixedOrder`. Its setting `controllers.ids` names every enabled Controller, the highest first. This includes the Controllers of OpenEMS that control nothing, such as `ctrlBackend0`: a Controller that is not named does not run.
+
+Each EnerOS Controller has a setting `mode`: `AUTOMATIC`, `MANUAL`, or `OFF`. Use it instead of `enabled`, because a Controller that is not enabled shows no state.
+
+The Component `_enerosControl` shows `EffectiveSetpoints`, `Conflicts`, and `OverriddenRequests`, and these warnings:
+
+| Warning | What to do |
+|---|---|
+| The Controllers do not run in one order that is set | The log names the reason. Correct the Scheduler. The warning appears after 30 control cycles. |
+| An asset of an EnerOS Controller is also written by another Controller or interface | The log names the Channel. Remove the other Controller. The warning stays for one minute after the last write. |
+
+`Conflicts` names a Controller, its request, and in brackets the Controller that overrode it, for example `ctrlB0 ess0=3000 (ctrlA0)`. Overridden requests are normal when a Controller with higher priority is active.
+
+A new EnerOS Controller extends `EnerosController` of this module. It returns its requests and never writes a setpoint itself. A limit is a `PowerRange`, not a `Power`, or it blocks the Controllers below it.
 
 ### Log Format
 
