@@ -16,6 +16,8 @@
 #   level 19, so it is always in the component list of OpenEMS. See issue #182.
 # - The EnerOS module io.eneros.edge.limits is added. It has start level 19, so the
 #   limits are there before the first control cycle. See issue #173.
+# - The EnerOS module io.eneros.edge.control is added. See issue #194. It has start
+#   level 19 for the same reason as io.eneros.edge.quality.
 # - The EnerOS module io.eneros.edge.clock is added. See issue #176. It has start
 #   level 19 for the same reason as io.eneros.edge.quality.
 # - The EnerOS module io.eneros.edge.log is added. It has start level 17, so the
@@ -61,6 +63,7 @@
 	io.openems.core.referencetarget;startlevel=17,\
 	io.openems.core.logger;startlevel=18,\
 	io.eneros.edge.clock;startlevel=19,\
+	io.eneros.edge.control;startlevel=19,\
 	io.eneros.edge.limits;startlevel=19,\
 	io.eneros.edge.quality;startlevel=19,\
 	io.openems.edge.application;startlevel=19,\
@@ -70,6 +73,7 @@
 	bnd.identity;id='io.eneros.edge.access',\
 	bnd.identity;id='io.eneros.edge.clock',\
 	bnd.identity;id='io.eneros.edge.configstore',\
+	bnd.identity;id='io.eneros.edge.control',\
 	bnd.identity;id='io.eneros.edge.limits',\
 	bnd.identity;id='io.eneros.edge.log',\
 	bnd.identity;id='io.eneros.edge.quality',\
@@ -301,6 +305,7 @@
 	io.eneros.edge.access;version=snapshot,\
 	io.eneros.edge.clock;version=snapshot;startlevel=19,\
 	io.eneros.edge.configstore;version=snapshot,\
+	io.eneros.edge.control;version=snapshot;startlevel=19,\
 	io.eneros.edge.limits;version=snapshot;startlevel=19,\
 	io.eneros.edge.log;version=snapshot;startlevel=17,\
 	io.eneros.edge.quality;version=snapshot;startlevel=19,\
