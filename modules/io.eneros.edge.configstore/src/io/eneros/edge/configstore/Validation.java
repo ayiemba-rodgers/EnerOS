@@ -170,6 +170,7 @@ final class Validation {
 		});
 		this.checkTimezone();
 		LimitRules.check(this.files, this.types, this::add);
+		SiteRules.check(this.files, this.types, this::add);
 		return this.faults;
 	}
 

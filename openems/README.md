@@ -4,7 +4,7 @@ These files set which modules run in each EnerOS program and in which order they
 
 | File | Program | Difference from OpenEMS 2026.12.0 |
 |---|---|---|
-| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS modules below are added, `io.eneros.edge.access` at level 16, `io.eneros.edge.configstore` at level 11, `io.eneros.edge.log` at level 17, and `io.eneros.edge.control` and `io.eneros.edge.limits` at level 19. `felix.cm.pm` is set to `eneros` |
+| `EnerosEdge.bndrun` | Edge | `io.openems.edge.ess.core` starts at level 19. The EnerOS modules below are added, `io.eneros.edge.access` at level 16, `io.eneros.edge.configstore` at level 11, `io.eneros.edge.log` at level 17, and `io.eneros.edge.control`, `io.eneros.edge.limits`, and `io.eneros.edge.modes` at level 19. `felix.cm.pm` is set to `eneros` |
 | `EnerosBackend.bndrun` | Backend | The EnerOS modules below are added |
 | `EnerosBackendEdge.bndrun` | Edge listener | None |
 
@@ -25,8 +25,9 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.edge.access` | Edge | Protects the local login, sends the configuration only to local connections with a login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.5) |
 | `io.eneros.edge.clock` | Edge | Tells whether the clock of the gateway can be trusted ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.4) |
 | `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, refuses remote changes that name no version, exports and restores snapshots, makes and loads templates, and refuses invalid remote changes ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
-| `io.eneros.edge.control` | Edge | Gives each controlled asset the first request in the order of the Controllers, records the overridden requests, and holds the base of the EnerOS Controllers ([Detailed Design Document](../docs/detailed-design-document.md), Section 8.6) |
+| `io.eneros.edge.control` | Edge | Gives each controlled asset the first request in the order of the Controllers, records the overridden requests, records the grid connection of the site, and holds the base of the EnerOS Controllers ([Detailed Design Document](../docs/detailed-design-document.md), Sections 7.6 and 8.6) |
 | `io.eneros.edge.limits` | Edge | Keeps setpoints within the hardware limits, and keeps an asset stopped after a trip ([Detailed Design Document](../docs/detailed-design-document.md), Section 8.5) |
+| `io.eneros.edge.modes` | Edge | Holds the Controllers of the operating modes. So far: self-consumption ([Detailed Design Document](../docs/detailed-design-document.md), Section 7.2) |
 | `io.eneros.edge.log` | Edge | Logs changes of devices, Controllers, and setpoints, and keeps the log in files of its own ([Detailed Design Document](../docs/detailed-design-document.md), Section 16.1) |
 | `io.eneros.edge.quality` | Edge | Gives each value that is read from a device, and each site total, a quality state ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.3) |
 
@@ -262,6 +263,26 @@ The Component `_enerosControl` shows `EffectiveSetpoints`, `Conflicts`, and `Ove
 `Conflicts` names a Controller, its request, and in brackets the Controller that overrode it, for example `ctrlB0 ess0=3000 (ctrlA0)`. Overridden requests are normal when a Controller with higher priority is active.
 
 A new EnerOS Controller extends `EnerosController` of this module. It returns its requests and never writes a setpoint itself. A limit is a `PowerRange`, not a `Power`, or it blocks the Controllers below it.
+
+### Grid Connection of the Site
+
+| Settings file | Setting |
+|---|---|
+| `EnerOS.Site` | Created at the first start, with nothing set. `gridConnection` is `YES` or `NO`. `gridMeter.id` is the meter of the utility grid, never a generator meter. `minGridVoltage` is the voltage in V between phase and neutral below which the grid counts as absent. The default is 180, and 0 switches the check off. |
+
+The Component `_enerosSite` shows `UtilityGridUsable` and `Reason`, and a warning if the settings are not valid. The warning appears after 30 control cycles. At a site with a transfer switch, the meter must measure on the utility side, or the voltage check does not work.
+
+Controllers get the meter from the service `UtilityGrid`. They must not use `_sum/GridActivePower`, which includes generators.
+
+### Self-Consumption
+
+| Settings file | Setting |
+|---|---|
+| `EnerOS.Controller.SelfConsumption` | `ess.id` is the battery or battery cluster. `mode` is `OFF` by default. `reserveSoc` in % must be set. `reserveDistance` is how far above the reserve the battery is discharged again, 3 by default. `targetGridPower` in W is 0 by default. `manualPower` in W is used in the mode `MANUAL`. |
+
+Use one of these Controllers for each site. Two of them would both correct the same grid power. Use a battery cluster for several batteries.
+
+The Controller stands last in the order. It calculates only after new values of the meter and the battery. If the battery swings after a load change, check how often both values arrive: at least every 2 seconds.
 
 ### Log Format
 
