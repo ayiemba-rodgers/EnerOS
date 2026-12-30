@@ -73,7 +73,7 @@ public class GridLimit extends EnerosController {
 	private final Logger log = LoggerFactory.getLogger(GridLimit.class);
 	private final LongSupplier clock;
 	private final Arrivals ofMeter = new Arrivals();
-	private final Arrivals ofBattery = new Arrivals();
+	private final BatteryPower ofBattery = new BatteryPower();
 	private volatile GridLimitConfig config;
 	/** The power that would bring the grid to 0 W, or null if it is not known yet. */
 	private Integer required;
@@ -164,7 +164,7 @@ public class GridLimit extends EnerosController {
 		}
 
 		this.ofMeter.watch(grid.meter().getActivePowerChannel());
-		this.ofBattery.watch(battery.getActivePowerChannel());
+		this.ofBattery.watch(battery, this.componentManager);
 		if (this.required != null && gridPower == this.usedGridPower) {
 			// The meter can repeat an old value, which does not add up with a new one of the
 			// battery. The grid would then swing
@@ -173,7 +173,7 @@ public class GridLimit extends EnerosController {
 		if (this.ofMeter.hasArrived() && this.ofBattery.hasArrived()) {
 			this.ofMeter.reset();
 			this.ofBattery.reset();
-			this.required = gridPower + battery.getActivePower().getOrError();
+			this.required = gridPower + this.ofBattery.get();
 			this.usedGridPower = gridPower;
 		}
 		if (this.required == null) {

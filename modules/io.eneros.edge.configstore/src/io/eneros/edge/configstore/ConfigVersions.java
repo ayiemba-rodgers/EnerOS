@@ -41,6 +41,7 @@ import io.openems.common.session.Role;
 import io.openems.common.types.OpenemsType;
 import io.openems.common.utils.JsonUtils;
 import io.openems.edge.common.channel.Doc;
+import io.openems.edge.common.channel.WriteChannel;
 import io.openems.edge.common.component.AbstractOpenemsComponent;
 import io.openems.edge.common.component.ComponentManager;
 import io.openems.edge.common.component.OpenemsComponent;
@@ -193,6 +194,14 @@ public class ConfigVersions extends AbstractOpenemsComponent implements OpenemsC
 			// A component without a file has no known type
 			return component == null || type != null && !type.equals(component.serviceFactoryPid()) ? null
 					: component.channels().stream().map(c -> c.channelId().id()).collect(Collectors.toSet());
+		}
+
+		@Override
+		public Set<String> writableChannelsOf(String componentId, String type) {
+			final var component = this.find(componentId);
+			return component == null || type != null && !type.equals(component.serviceFactoryPid()) ? Set.of()
+					: component.channels().stream().filter(WriteChannel.class::isInstance).map(c -> c.channelId().id())
+							.collect(Collectors.toSet());
 		}
 
 		private OpenemsComponent find(String componentId) {

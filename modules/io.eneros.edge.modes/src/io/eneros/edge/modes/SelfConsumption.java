@@ -41,7 +41,7 @@ public class SelfConsumption extends EnerosController {
 	static final int NOT_SET = -1;
 
 	private final Arrivals ofMeter = new Arrivals();
-	private final Arrivals ofBattery = new Arrivals();
+	private final BatteryPower ofBattery = new BatteryPower();
 	private final Reserve reserve = new Reserve();
 	private volatile SelfConsumptionConfig config;
 	/** The power that would bring the grid to 0 W, or null if it is not known yet. */
@@ -113,12 +113,12 @@ public class SelfConsumption extends EnerosController {
 		}
 
 		this.ofMeter.watch(grid.meter().getActivePowerChannel());
-		this.ofBattery.watch(battery.getActivePowerChannel());
+		this.ofBattery.watch(battery, this.componentManager);
 		// Values from different moments do not add up, and the battery would swing
 		if (this.ofMeter.hasArrived() && this.ofBattery.hasArrived()) {
 			this.ofMeter.reset();
 			this.ofBattery.reset();
-			this.required = grid.meter().getActivePower().getOrError() + battery.getActivePower().getOrError();
+			this.required = grid.meter().getActivePower().getOrError() + this.ofBattery.get();
 		}
 		// Every cycle needs its own look at the state of charge
 		final var isAtReserve = this.reserve.isReached(battery.getSoc().getOrError(), config.reserveSoc(),

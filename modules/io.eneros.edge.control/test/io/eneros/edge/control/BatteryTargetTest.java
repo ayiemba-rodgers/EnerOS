@@ -146,6 +146,31 @@ class BatteryTargetTest {
 		assertEquals(limit, this.sut.active());
 	}
 
+	/** OpenEMS finds no solution for a cluster if only a range moves it away from 0 W. */
+	@Test
+	void aRangeAloneSetsOnePower() throws Exception {
+		final var limit = this.range("limit", 3000, 10000);
+		this.sut.afterControllers();
+		assertEquals(new Range(3000, 3000), this.battery.possible);
+		assertEquals(limit, this.sut.active());
+		assertNull(limit.overriddenBy);
+	}
+
+	@Test
+	void aRangeAroundZeroSetsNothing() throws Exception {
+		this.range("limit", -2000, 10000);
+		this.sut.afterControllers();
+		assertEquals(new Range(-2000, 10000), this.battery.possible);
+	}
+
+	@Test
+	void aRequestedPowerIsNotSetAgain() throws Exception {
+		this.range("limit", 1000, 10000);
+		this.power("self", 4000);
+		this.sut.afterControllers();
+		assertEquals(4000, this.sut.effective());
+	}
+
 	@Test
 	void aRangeThatIsMetIsNotActive() {
 		this.range("limit", -2000, 10000);

@@ -128,7 +128,7 @@ The Edge log shows `Every configuration change gets a version` at the start. The
 | Remote changes without a version are not refused | Create the settings file above. |
 | Configuration versions cannot be recorded | Check the free space and the access rights of the version folder. Changes on site still work, and get their version when the fault is gone. Remote updates are refused until then. |
 | Controllers are off or secrets are missing after a restored configuration | A warning, not a fault. Enter the missing secrets and release the Controllers. |
-| The configuration holds settings that are not valid | The log names each setting. Correct it. The first check is one minute after the start. |
+| The configuration holds settings that are not valid | The log names each setting. Correct it. The first check is one minute after the start. Also shown for a controlled device that is read-only, an asset that is controlled twice, and a Controller that the Scheduler does not name. |
 
 The versions are in the folder `eneros/configuration` in the OpenEMS data folder. The configuration files stay in the OpenEMS settings folder. Back up both together. The version files hold the names of changed settings, never values. While an update is being applied, the `journal` folder holds copies of the changed files, which can include secrets. Only the user that runs Edge can open the folder.
 
@@ -249,7 +249,7 @@ Other Edge modules get the power range of a battery and the limit state of an as
 
 ### Order and Requests of the Controllers
 
-The module has no settings. Each site needs one Scheduler of the type `Scheduler.FixedOrder`. Its setting `controllers.ids` names every enabled Controller, the highest first. This includes the Controllers of OpenEMS that control nothing, such as `ctrlBackend0`: a Controller that is not named does not run.
+The module has no settings. Each site needs one Scheduler of the type `Scheduler.FixedOrder`. Its setting `controllers.ids` names every enabled Controller, the highest first. This includes the Controllers of OpenEMS that control nothing, such as `ctrlBackend0`: a Controller that is not named does not run. A remote change that leaves one out is refused, so send a new Controller and its place in the order in one update.
 
 Each EnerOS Controller has a setting `mode`: `AUTOMATIC`, `MANUAL`, or `OFF`. Use it instead of `enabled`, because a Controller that is not enabled shows no state.
 
