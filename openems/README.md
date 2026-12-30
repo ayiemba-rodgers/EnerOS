@@ -27,7 +27,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, refuses remote changes that name no version, exports and restores snapshots, makes and loads templates, and refuses invalid remote changes ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
 | `io.eneros.edge.control` | Edge | Gives each controlled asset the first request in the order of the Controllers, records the overridden requests, records the grid connection of the site, and holds the base of the EnerOS Controllers ([Detailed Design Document](../docs/detailed-design-document.md), Sections 7.6 and 8.6) |
 | `io.eneros.edge.limits` | Edge | Keeps setpoints within the hardware limits, and keeps an asset stopped after a trip ([Detailed Design Document](../docs/detailed-design-document.md), Section 8.5) |
-| `io.eneros.edge.modes` | Edge | Holds the Controllers of the operating modes. So far: self-consumption ([Detailed Design Document](../docs/detailed-design-document.md), Section 7.2) |
+| `io.eneros.edge.modes` | Edge | Holds the Controllers of the operating modes. So far: self-consumption and the grid limit ([Detailed Design Document](../docs/detailed-design-document.md), Sections 7.2 and 7.3) |
 | `io.eneros.edge.log` | Edge | Logs changes of devices, Controllers, and setpoints, and keeps the log in files of its own ([Detailed Design Document](../docs/detailed-design-document.md), Section 16.1) |
 | `io.eneros.edge.quality` | Edge | Gives each value that is read from a device, and each site total, a quality state ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.3) |
 
@@ -283,6 +283,20 @@ Controllers get the meter from the service `UtilityGrid`. They must not use `_su
 Use one of these Controllers for each site. Two of them would both correct the same grid power. Use a battery cluster for several batteries.
 
 The Controller stands last in the order. It calculates only after new values of the meter and the battery. If the battery swings after a load change, check how often both values arrive: at least every 2 seconds.
+
+### Grid Limit
+
+| Settings file | Setting |
+|---|---|
+| `EnerOS.Controller.GridLimit` | `ess.id` is the battery or battery cluster. `mode` is `OFF` by default. `importLimit` and `exportLimit` are in W, both as positive numbers. -1 leaves a limit out, and at least one must be set. `warningDelay` is the time in seconds until the warning, 60 by default. `manualMinPower` and `manualMaxPower` in W are the range in the mode `MANUAL`, both 0 by default, which holds the battery at 0 W. |
+
+Use one of these Controllers for each site, and name it above all other operating mode Controllers in the Scheduler.
+
+| Channel | Meaning | What to do |
+|---|---|---|
+| `LimitExceeded` | The grid has been more than 100 W beside a limit for the time of `warningDelay` | Check the state of charge and the hardware limits of the battery. If they are right, the battery is too small for this limit. |
+
+Without valid values of the utility grid meter or the battery, the battery is not charged. `Reason` then ends with "No charging". A meter that needs 2 seconds or more to answer is too slow: in the test, the limit was exceeded for many seconds.
 
 ### Log Format
 

@@ -78,7 +78,8 @@ class SelfConsumptionTest {
 	void before() throws Exception {
 		this.sut.componentManager = new DummyComponentManager().addComponent(this.battery);
 		this.sut.setpointRequests = (_, requests) -> this.requests = requests;
-		this.sut.utilityGrid = () -> new UtilityGrid.State(this.gridFault.isEmpty() ? this.meter : null, this.gridFault);
+		this.sut.utilityGrid = () -> this.gridFault.isEmpty() ? UtilityGrid.State.usable(this.meter)
+				: UtilityGrid.State.absent(this.gridFault);
 		this.sut.quality = new ChannelQuality() {
 			@Override
 			public Optional<Quality> of(ChannelAddress channel) {

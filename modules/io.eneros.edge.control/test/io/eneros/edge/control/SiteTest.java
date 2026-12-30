@@ -9,6 +9,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.eneros.edge.control.api.UtilityGrid;
 import io.eneros.edge.quality.api.ChannelQuality;
 import io.eneros.edge.quality.api.Quality;
 import io.openems.common.types.ChannelAddress;
@@ -138,5 +139,28 @@ class SiteTest {
 		this.assertReason("The utility grid meter sends no voltage");
 		this.set(GridConnection.YES, "meter0", 0);
 		this.assertReason("");
+	}
+
+	@Test
+	void tellsAnAbsentGridFromAnUnknownOne() {
+		this.set(GridConnection.NO, "", 180);
+		this.assertCondition(UtilityGrid.Condition.ABSENT);
+		this.set(GridConnection.NOT_SET, "", 180);
+		this.assertCondition(UtilityGrid.Condition.UNKNOWN);
+		this.set(GridConnection.YES, "meter9", 180);
+		this.assertCondition(UtilityGrid.Condition.UNKNOWN);
+		this.set(GridConnection.YES, "meter0", 180);
+		this.assertCondition(UtilityGrid.Condition.USABLE);
+		this.grid.withVoltage(0);
+		this.assertCondition(UtilityGrid.Condition.ABSENT);
+		this.grid.withVoltage(null);
+		this.assertCondition(UtilityGrid.Condition.UNKNOWN);
+		this.quality = Quality.STALE;
+		this.assertCondition(UtilityGrid.Condition.UNKNOWN);
+	}
+
+	private void assertCondition(UtilityGrid.Condition expected) {
+		this.sut.update();
+		assertEquals(expected, this.sut.state().condition());
 	}
 }

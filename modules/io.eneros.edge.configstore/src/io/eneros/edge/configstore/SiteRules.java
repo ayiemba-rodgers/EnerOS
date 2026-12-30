@@ -1,6 +1,7 @@
 package io.eneros.edge.configstore;
 
 import java.util.Dictionary;
+import java.util.List;
 import java.util.Map;
 
 import com.google.gson.JsonNull;
@@ -16,9 +17,12 @@ final class SiteRules {
 
 	static final String SITE = "EnerOS.Site";
 	static final String SELF_CONSUMPTION = "EnerOS.Controller.SelfConsumption";
+	static final String GRID_LIMIT = "EnerOS.Controller.GridLimit";
 
 	private static final String SITE_ID = "_enerosSite";
 	private static final String GENERATOR_METER = "GRID_GENSET";
+	/** A grid limit that is left out. */
+	private static final int NO_LIMIT = -1;
 
 	private final Map<String, Dictionary<String, Object>> files;
 	private final ComponentTypes types;
@@ -44,10 +48,15 @@ final class SiteRules {
 		final var rules = new SiteRules(files, types, found);
 		rules.checkGrid();
 		files.forEach((pid, file) -> {
-			if (Snapshot.typeOf(pid, file).equals(SELF_CONSUMPTION)) {
-				final var id = Settings.id(pid, file);
+			final var id = Settings.id(pid, file);
+			switch (Snapshot.typeOf(pid, file)) {
+			case SELF_CONSUMPTION -> {
 				rules.checkPercent(id, file, "reserveSoc");
 				rules.checkPercent(id, file, "reserveDistance");
+			}
+			case GRID_LIMIT -> rules.checkGridLimit(id, file);
+			default -> {
+			}
 			}
 		});
 	}
@@ -79,6 +88,28 @@ final class SiteRules {
 				this.found.add(id, "gridMeter.id", "names a generator meter", meter);
 			}
 		});
+	}
+
+	private void checkGridLimit(String id, Dictionary<String, Object> file) {
+		var isSet = false;
+		for (var name : List.of("importLimit", "exportLimit")) {
+			final var value = this.valueOf(GRID_LIMIT, file, name);
+			if (number(value) < NO_LIMIT) {
+				this.found.add(id, name, "is not in the allowed range", value);
+			}
+			isSet |= number(value) != NO_LIMIT;
+		}
+		if (!isSet) {
+			this.found.add(id, "importLimit", "is not set, and exportLimit is not set either", null);
+		}
+		final var delay = this.valueOf(GRID_LIMIT, file, "warningDelay");
+		if (number(delay) < 0) {
+			this.found.add(id, "warningDelay", "is not in the allowed range", delay);
+		}
+		final var min = this.valueOf(GRID_LIMIT, file, "manualMinPower");
+		if (number(min) > number(this.valueOf(GRID_LIMIT, file, "manualMaxPower"))) {
+			this.found.add(id, "manualMinPower", "is above manualMaxPower", min);
+		}
 	}
 
 	private void checkPercent(String id, Dictionary<String, Object> file, String name) {

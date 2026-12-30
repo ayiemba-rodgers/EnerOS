@@ -9,14 +9,55 @@ import io.openems.edge.meter.api.ElectricityMeter;
  */
 public interface UtilityGrid {
 
+	/** What is known about the utility grid. */
+	enum Condition {
+		/** The meter sends a valid power. */
+		USABLE,
+		/** The site has no grid connection, or the grid has no voltage. */
+		ABSENT,
+		/** The settings or the values do not tell. The grid can be there. */
+		UNKNOWN
+	}
+
 	/**
 	 * What is known about the utility grid in this control cycle.
 	 *
-	 * @param meter  the utility grid meter with a valid power, or null if the grid
-	 *               power cannot be used
-	 * @param reason why it cannot be used, for the user. Empty if it can
+	 * @param condition what is known
+	 * @param meter     the utility grid meter with a valid power, or null if the grid
+	 *                  power cannot be used
+	 * @param reason    why it cannot be used, for the user. Empty if it can
 	 */
-	record State(ElectricityMeter meter, String reason) {
+	record State(Condition condition, ElectricityMeter meter, String reason) {
+
+		/**
+		 * The grid power can be used.
+		 *
+		 * @param meter the utility grid meter
+		 * @return the state
+		 */
+		public static State usable(ElectricityMeter meter) {
+			return new State(Condition.USABLE, meter, "");
+		}
+
+		/**
+		 * There is no utility grid now.
+		 *
+		 * @param reason why
+		 * @return the state
+		 */
+		public static State absent(String reason) {
+			return new State(Condition.ABSENT, null, reason);
+		}
+
+		/**
+		 * It is not known whether there is a utility grid, or what its power is.
+		 *
+		 * @param reason why
+		 * @return the state
+		 */
+		public static State unknown(String reason) {
+			return new State(Condition.UNKNOWN, null, reason);
+		}
 
 		/**
 		 * Tells whether the grid power can be used.
@@ -24,7 +65,7 @@ public interface UtilityGrid {
 		 * @return true if so
 		 */
 		public boolean isUsable() {
-			return this.meter != null;
+			return this.condition == Condition.USABLE;
 		}
 	}
 

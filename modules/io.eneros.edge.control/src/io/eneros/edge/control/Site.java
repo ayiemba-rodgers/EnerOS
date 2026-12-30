@@ -69,7 +69,7 @@ public class Site extends AbstractOpenemsComponent implements OpenemsComponent, 
 
 	private final Logger log = LoggerFactory.getLogger(Site.class);
 	private volatile SiteConfig config;
-	private volatile State state = new State(null, "The utility grid is not read yet");
+	private volatile State state = State.unknown("The utility grid is not read yet");
 	private String shownReason = "";
 	private boolean isShownAsFault;
 	private int cyclesWithFault;
@@ -134,7 +134,7 @@ public class Site extends AbstractOpenemsComponent implements OpenemsComponent, 
 		try {
 			this.update();
 		} catch (RuntimeException e) {
-			this.state = new State(null, "The utility grid cannot be read");
+			this.state = State.unknown("The utility grid cannot be read");
 			this.log.error("The utility grid cannot be read: {}", e.toString());
 		}
 	}
@@ -149,9 +149,9 @@ public class Site extends AbstractOpenemsComponent implements OpenemsComponent, 
 		final var config = this.config;
 		final var fault = this.faultOf(config);
 		if (fault != null) {
-			this.state = new State(null, fault);
+			this.state = State.unknown(fault);
 		} else if (config.gridConnection() == GridConnection.NO) {
-			this.state = new State(null, "The site has no grid connection");
+			this.state = State.absent("The site has no grid connection");
 		} else {
 			this.state = this.read(this.meterOf(config), config.minGridVoltage());
 		}
@@ -193,22 +193,22 @@ public class Site extends AbstractOpenemsComponent implements OpenemsComponent, 
 
 	private State read(ElectricityMeter meter, int minVoltage) {
 		if (meter == null) {
-			return new State(null, "The utility grid meter does not run"); // stopped just now
+			return State.unknown("The utility grid meter does not run"); // stopped just now
 		}
 		if (!this.isValid(meter, ElectricityMeter.ChannelId.ACTIVE_POWER)) {
-			return new State(null, "The utility grid meter sends no valid power");
+			return State.unknown("The utility grid meter sends no valid power");
 		}
 		if (minVoltage > 0) {
 			final var voltage = meter.getVoltage().get();
 			if (voltage == null) {
-				return new State(null, "The utility grid meter sends no voltage");
+				return State.unknown("The utility grid meter sends no voltage");
 			}
 			// On the generator side of a transfer switch, this meter reads a valid 0 W
 			if (voltage < (long) minVoltage * MILLIVOLT) {
-				return new State(null, "The utility grid has no voltage");
+				return State.absent("The utility grid has no voltage");
 			}
 		}
-		return new State(meter, "");
+		return State.usable(meter);
 	}
 
 	private boolean isValid(ElectricityMeter meter, ElectricityMeter.ChannelId channel) {
