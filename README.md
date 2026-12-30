@@ -11,9 +11,9 @@ EnerOS is in development and is not ready for use at a site. Planning and design
 | Program | EnerOS modules built so far |
 |---|---|
 | Backend | Directory of sites, roles, and Edge keys; Edge gate; permission check; login; audit store; configuration delivery |
-| Edge | Local access; configuration store; Channel quality; hardware limits; order and requests of the Controllers; site grid settings; self-consumption; clock check; log |
+| Edge | Local access; configuration store; Channel quality; hardware limits; order and requests of the Controllers; site grid settings; self-consumption; grid limit; clock check; log |
  
-Not built yet: the EnerOS Controllers for the grid limit, Time-of-Use, and backup coordination, the safe state, remote setpoints, the telemetry buffer, alarms, and the UI views.
+Not built yet: the EnerOS Controllers for Time-of-Use and backup coordination, the safe state, remote setpoints, the telemetry buffer, alarms, and the UI views.
  
 ## Repository Contents
  

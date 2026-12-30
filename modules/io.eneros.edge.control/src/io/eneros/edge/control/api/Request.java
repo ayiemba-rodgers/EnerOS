@@ -33,10 +33,16 @@ public sealed interface Request {
 	 * Limits for the power of a battery. They leave room for the Controllers below.
 	 *
 	 * @param target the Component-ID of the battery
-	 * @param lower  the lowest power
-	 * @param upper  the highest power
+	 * @param lower  the lowest power, or {@link #NO_LOWER}
+	 * @param upper  the highest power, or {@link #NO_UPPER}
 	 */
 	record PowerRange(String target, int lower, int upper) implements Request {
+
+		/** Charging is not limited. */
+		public static final int NO_LOWER = Integer.MIN_VALUE;
+		/** Discharging is not limited. */
+		public static final int NO_UPPER = Integer.MAX_VALUE;
+
 		public PowerRange {
 			if (lower > upper) {
 				throw new IllegalArgumentException("The lower limit " + lower + " is above the upper limit " + upper);
@@ -45,7 +51,8 @@ public sealed interface Request {
 
 		@Override
 		public String toString() {
-			return this.target + "=" + this.lower + ".." + this.upper;
+			return this.target + "=" + (this.lower == NO_LOWER ? "any" : this.lower) + ".."
+					+ (this.upper == NO_UPPER ? "any" : this.upper);
 		}
 	}
 

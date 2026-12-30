@@ -359,6 +359,10 @@ class ValidationTest {
 			setting("gridMeter.id", OpenemsType.STRING, "\"\""), setting("minGridVoltage", OpenemsType.INTEGER, "180"));
 	case SiteRules.SELF_CONSUMPTION -> type(true, Set.of(), setting("ess.id", OpenemsType.STRING, "null"),
 			setting("reserveSoc", OpenemsType.INTEGER, "-1"), setting("reserveDistance", OpenemsType.INTEGER, "3"));
+	case SiteRules.GRID_LIMIT -> type(true, Set.of(), setting("ess.id", OpenemsType.STRING, "null"),
+			setting("importLimit", OpenemsType.INTEGER, "-1"), setting("exportLimit", OpenemsType.INTEGER, "-1"),
+			setting("warningDelay", OpenemsType.INTEGER, "60"), setting("manualMinPower", OpenemsType.INTEGER, "0"),
+			setting("manualMaxPower", OpenemsType.INTEGER, "0"));
 	case "GridMeter" ->
 		type(false, Set.of(), setting("type", OpenemsType.STRING, "\"GRID\"", "GRID", "GRID_GENSET", "PRODUCTION"));
 	case "Generator" -> type(false, Set.of(), setting("type", OpenemsType.STRING, "\"GRID_GENSET\""));
@@ -417,6 +421,21 @@ class ValidationTest {
 		this.assertSiteFaults("reserveDistance of ctrl0 is not in the allowed range");
 		this.add(SiteRules.SELF_CONSUMPTION, "ctrl0", "ess.id", "meter0", "reserveSoc", 0);
 		this.assertSiteFaults();
+	}
+
+	@Test
+	void gridLimitNeedsOneLimitThatMakesSense() {
+		this.site("id", "_enerosSite", "gridConnection", "NO");
+		this.add(SiteRules.GRID_LIMIT, "ctrl0", "ess.id", "meter0");
+		this.assertSiteFaults("importLimit of ctrl0 is not set, and exportLimit is not set either");
+		this.add(SiteRules.GRID_LIMIT, "ctrl0", "ess.id", "meter0", "exportLimit", 0);
+		this.assertSiteFaults();
+		this.add(SiteRules.GRID_LIMIT, "ctrl0", "ess.id", "meter0", "importLimit", 5000, "exportLimit", -1000);
+		this.assertSiteFaults("exportLimit of ctrl0 is not in the allowed range");
+		this.add(SiteRules.GRID_LIMIT, "ctrl0", "ess.id", "meter0", "importLimit", 5000, "warningDelay", -1);
+		this.assertSiteFaults("warningDelay of ctrl0 is not in the allowed range");
+		this.add(SiteRules.GRID_LIMIT, "ctrl0", "ess.id", "meter0", "importLimit", 5000, "manualMinPower", 1);
+		this.assertSiteFaults("manualMinPower of ctrl0 is above manualMaxPower");
 	}
 
 	@Test
