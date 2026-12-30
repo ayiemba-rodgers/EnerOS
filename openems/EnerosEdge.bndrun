@@ -18,6 +18,9 @@
 #   limits are there before the first control cycle. See issue #173.
 # - The EnerOS module io.eneros.edge.control is added. See issue #194. It has start
 #   level 19 for the same reason as io.eneros.edge.quality.
+# - The EnerOS module io.eneros.edge.modes is added. See issue #197. It holds the
+#   Controllers of the operating modes. It has start level 19 for the same reason
+#   as io.eneros.edge.quality.
 # - The EnerOS module io.eneros.edge.clock is added. See issue #176. It has start
 #   level 19 for the same reason as io.eneros.edge.quality.
 # - The EnerOS module io.eneros.edge.log is added. It has start level 17, so the
@@ -65,6 +68,7 @@
 	io.eneros.edge.clock;startlevel=19,\
 	io.eneros.edge.control;startlevel=19,\
 	io.eneros.edge.limits;startlevel=19,\
+	io.eneros.edge.modes;startlevel=19,\
 	io.eneros.edge.quality;startlevel=19,\
 	io.openems.edge.application;startlevel=19,\
 	io.openems.edge.ess.core;startlevel=19,\
@@ -76,6 +80,7 @@
 	bnd.identity;id='io.eneros.edge.control',\
 	bnd.identity;id='io.eneros.edge.limits',\
 	bnd.identity;id='io.eneros.edge.log',\
+	bnd.identity;id='io.eneros.edge.modes',\
 	bnd.identity;id='io.eneros.edge.quality',\
 	bnd.identity;id='org.ops4j.pax.logging.pax-logging-api',\
 	bnd.identity;id='org.ops4j.pax.logging.pax-logging-log4j2',\
@@ -308,6 +313,7 @@
 	io.eneros.edge.control;version=snapshot;startlevel=19,\
 	io.eneros.edge.limits;version=snapshot;startlevel=19,\
 	io.eneros.edge.log;version=snapshot;startlevel=17,\
+	io.eneros.edge.modes;version=snapshot;startlevel=19,\
 	io.eneros.edge.quality;version=snapshot;startlevel=19,\
 	io.openems.common;version=snapshot,\
 	io.openems.common.bridge.http;version=snapshot,\

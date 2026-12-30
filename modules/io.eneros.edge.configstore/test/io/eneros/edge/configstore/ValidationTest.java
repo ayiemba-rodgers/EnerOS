@@ -350,4 +350,83 @@ class ValidationTest {
 		assertEquals("The configuration is not valid: hardware limit of meter0 is missing", refused.getMessage());
 		assertDoesNotThrow(() -> Validation.refuseNew(after, this.files, WITH_LIMITS, this.site));
 	}
+
+	// ---- site and operating modes ----
+
+	private static final ComponentTypes WITH_SITE = name -> switch (name) {
+	case SiteRules.SITE -> type(false, Set.of(),
+			setting("gridConnection", OpenemsType.STRING, "\"NOT_SET\"", "NOT_SET", "YES", "NO"),
+			setting("gridMeter.id", OpenemsType.STRING, "\"\""), setting("minGridVoltage", OpenemsType.INTEGER, "180"));
+	case SiteRules.SELF_CONSUMPTION -> type(true, Set.of(), setting("ess.id", OpenemsType.STRING, "null"),
+			setting("reserveSoc", OpenemsType.INTEGER, "-1"), setting("reserveDistance", OpenemsType.INTEGER, "3"));
+	case "GridMeter" ->
+		type(false, Set.of(), setting("type", OpenemsType.STRING, "\"GRID\"", "GRID", "GRID_GENSET", "PRODUCTION"));
+	case "Generator" -> type(false, Set.of(), setting("type", OpenemsType.STRING, "\"GRID_GENSET\""));
+	default -> TYPES.get(name);
+	};
+
+	private void site(Object... settings) {
+		this.files.put(SiteRules.SITE, file(SiteRules.SITE, settings));
+	}
+
+	private void assertSiteFaults(String... expected) {
+		assertEquals(List.of(expected),
+				Validation.of(this.files, WITH_SITE, this.site).stream().map(Object::toString).sorted().toList());
+	}
+
+	@Test
+	void theGridConnectionMustBeSet() {
+		this.assertSiteFaults("gridConnection of _enerosSite is not set");
+		this.site("id", "_enerosSite");
+		this.assertSiteFaults("gridConnection of _enerosSite is not set");
+		this.site("id", "_enerosSite", "gridConnection", "NOT_SET", "gridMeter.id", "meter0");
+		this.assertSiteFaults("gridConnection of _enerosSite is not set");
+		this.site("id", "_enerosSite", "gridConnection", "NO");
+		this.assertSiteFaults();
+	}
+
+	@Test
+	void aSiteWithAGridConnectionNeedsItsMeter() {
+		this.add("GridMeter", "meter1", "type", "GRID");
+		this.site("id", "_enerosSite", "gridConnection", "YES");
+		this.assertSiteFaults("gridMeter.id of _enerosSite is missing");
+		this.site("id", "_enerosSite", "gridConnection", "YES", "gridMeter.id", "meter9");
+		this.assertSiteFaults("gridMeter.id of _enerosSite names a component that does not exist");
+		this.site("id", "_enerosSite", "gridConnection", "YES", "gridMeter.id", "meter1");
+		this.assertSiteFaults();
+		this.site("id", "_enerosSite", "gridConnection", "YES", "gridMeter.id", "meter1", "minGridVoltage", -1);
+		this.assertSiteFaults("minGridVoltage of _enerosSite is not in the allowed range");
+	}
+
+	@Test
+	void theUtilityGridMeterIsNoGeneratorMeter() {
+		this.site("id", "_enerosSite", "gridConnection", "YES", "gridMeter.id", "meter1");
+		this.add("GridMeter", "meter1", "TYPE", "GRID_GENSET");
+		this.assertSiteFaults("gridMeter.id of _enerosSite names a generator meter");
+		this.files.remove("GridMeter.meter1");
+		this.add("Generator", "meter1"); // from the default of its type
+		this.assertSiteFaults("gridMeter.id of _enerosSite names a generator meter");
+	}
+
+	@Test
+	void selfConsumptionNeedsAReserve() {
+		this.site("id", "_enerosSite", "gridConnection", "NO");
+		this.add(SiteRules.SELF_CONSUMPTION, "ctrl0", "ess.id", "meter0");
+		this.assertSiteFaults("reserveSoc of ctrl0 is not in the allowed range");
+		this.add(SiteRules.SELF_CONSUMPTION, "ctrl0", "ess.id", "meter0", "reserveSoc", 20, "reserveDistance", 101);
+		this.assertSiteFaults("reserveDistance of ctrl0 is not in the allowed range");
+		this.add(SiteRules.SELF_CONSUMPTION, "ctrl0", "ess.id", "meter0", "reserveSoc", 0);
+		this.assertSiteFaults();
+	}
+
+	@Test
+	void refusesARemoteChangeThatTakesTheMeterAway() {
+		this.add("GridMeter", "meter1", "type", "GRID");
+		this.site("id", "_enerosSite", "gridConnection", "YES", "gridMeter.id", "meter1");
+		final var before = Map.copyOf(this.files);
+		this.files.remove("GridMeter.meter1");
+		assertThrows(OpenemsException.class, () -> Validation.refuseNew(before, this.files, WITH_SITE, this.site));
+		this.site("id", "_enerosSite", "gridConnection", "NO", "gridMeter.id", "");
+		assertDoesNotThrow(() -> Validation.refuseNew(before, this.files, WITH_SITE, this.site));
+	}
 }
