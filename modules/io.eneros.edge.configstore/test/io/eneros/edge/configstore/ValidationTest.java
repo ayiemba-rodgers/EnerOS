@@ -356,7 +356,8 @@ class ValidationTest {
 	private static final ComponentTypes WITH_SITE = name -> switch (name) {
 	case SiteRules.SITE -> type(false, Set.of(),
 			setting("gridConnection", OpenemsType.STRING, "\"NOT_SET\"", "NOT_SET", "YES", "NO"),
-			setting("gridMeter.id", OpenemsType.STRING, "\"\""), setting("minGridVoltage", OpenemsType.INTEGER, "180"));
+			setting("gridMeter.id", OpenemsType.STRING, "\"\""), setting("minGridVoltage", OpenemsType.INTEGER, "180"),
+			setting("generatorMeter.id", OpenemsType.STRING, "\"\""));
 	case SiteRules.SELF_CONSUMPTION -> type(true, Set.of(), setting("ess.id", OpenemsType.STRING, "null"),
 			setting("reserveSoc", OpenemsType.INTEGER, "-1"), setting("reserveDistance", OpenemsType.INTEGER, "3"));
 	case SiteRules.GRID_LIMIT -> type(true, Set.of(), setting("ess.id", OpenemsType.STRING, "null"),
@@ -366,6 +367,17 @@ class ValidationTest {
 	case SiteRules.TIME_OF_USE -> type(true, Set.of(), setting("ess.id", OpenemsType.STRING, "null"),
 			setting("periods", OpenemsType.STRING, "[]"), setting("targetDistance", OpenemsType.INTEGER, "3"),
 			setting("maxClockError", OpenemsType.INTEGER, "60"));
+	case SiteRules.BACKUP -> type(true, Set.of(), setting("ess.id", OpenemsType.STRING, "null"),
+			setting("generatorMeter.id", OpenemsType.STRING, "\"\""),
+			setting("pvInverter.id", OpenemsType.STRING, "\"\""), setting("startChannel", OpenemsType.STRING, "\"\""),
+			setting("startCondition", OpenemsType.STRING, "\"STATE_OF_CHARGE\"", "STATE_OF_CHARGE", "OUTAGE"),
+			setting("startSoc", OpenemsType.INTEGER, "-1"), setting("stopSoc", OpenemsType.INTEGER, "-1"),
+			setting("minGeneratorPower", OpenemsType.INTEGER, "-1"),
+			setting("maxGeneratorPower", OpenemsType.INTEGER, "-1"),
+			setting("outageDelay", OpenemsType.INTEGER, "5"), setting("returnDelay", OpenemsType.INTEGER, "60"),
+			setting("minGeneratorVoltage", OpenemsType.INTEGER, "180"),
+			setting("startTimeout", OpenemsType.INTEGER, "60"), setting("startAttempts", OpenemsType.INTEGER, "3"),
+			setting("startPause", OpenemsType.INTEGER, "30"));
 	case "GridMeter" ->
 		type(false, Set.of(), setting("type", OpenemsType.STRING, "\"GRID\"", "GRID", "GRID_GENSET", "PRODUCTION"));
 	case "Generator" -> type(false, Set.of(), setting("type", OpenemsType.STRING, "\"GRID_GENSET\""));
@@ -459,6 +471,50 @@ class ValidationTest {
 				"targetDistance", 101, "maxClockError", 0);
 		this.assertSiteFaults("maxClockError of ctrl0 is not in the allowed range",
 				"targetDistance of ctrl0 is not in the allowed range");
+	}
+
+	@Test
+	void theGeneratorMeterOfTheSiteIsAGeneratorMeter() {
+		this.add("GridMeter", "meter1", "type", "GRID");
+		this.add("GridMeter", "meter2", "type", "GRID_GENSET");
+		this.site("id", "_enerosSite", "gridConnection", "YES", "gridMeter.id", "meter1", "generatorMeter.id", "meter1");
+		this.assertSiteFaults("generatorMeter.id of _enerosSite names no generator meter");
+		this.site("id", "_enerosSite", "gridConnection", "YES", "gridMeter.id", "meter1", "generatorMeter.id", "meter9");
+		this.assertSiteFaults("generatorMeter.id of _enerosSite names a component that does not exist");
+		this.site("id", "_enerosSite", "gridConnection", "YES", "gridMeter.id", "meter1", "generatorMeter.id", "meter2");
+		this.assertSiteFaults();
+	}
+
+	@Test
+	void backupSettingsMustMakeSense() {
+		this.site("id", "_enerosSite", "gridConnection", "NO");
+		this.add("Generator", "meter2");
+		this.add(SiteRules.BACKUP, "ctrl0", "ess.id", "meter0"); // without a generator
+		this.assertSiteFaults();
+		this.add(SiteRules.BACKUP, "ctrl0", "ess.id", "meter0", "startChannel", "meter0/ActivePower");
+		this.assertSiteFaults("generatorMeter.id of ctrl0 is missing");
+		this.add(SiteRules.BACKUP, "ctrl0", "ess.id", "meter0", "generatorMeter.id", "meter2");
+		this.assertSiteFaults("maxGeneratorPower of ctrl0 is not above minGeneratorPower",
+				"minGeneratorPower of ctrl0 is not set");
+		this.add(SiteRules.BACKUP, "ctrl0", "ess.id", "meter0", "generatorMeter.id", "meter2", "minGeneratorPower", 1500,
+				"maxGeneratorPower", 6000); // the transfer switch starts the generator
+		this.assertSiteFaults();
+		this.addBackup("startSoc", 60, "stopSoc", 60);
+		this.assertSiteFaults("stopSoc of ctrl0 is not above startSoc, or above 100");
+		this.addBackup("startCondition", "OUTAGE");
+		this.assertSiteFaults();
+		this.addBackup("startSoc", 30, "stopSoc", 60, "reserveSoc", 101, "startAttempts", 0, "manualMinPower", 1);
+		this.assertSiteFaults("manualMinPower of ctrl0 is above manualMaxPower",
+				"reserveSoc of ctrl0 is not in the allowed range", "startAttempts of ctrl0 is not in the allowed range");
+		this.addBackup("startSoc", 30, "stopSoc", 60);
+		this.assertSiteFaults();
+	}
+
+	private void addBackup(Object... settings) {
+		final var all = new java.util.ArrayList<Object>(List.of("ess.id", "meter0", "generatorMeter.id", "meter2",
+				"startChannel", "meter0/ActivePower", "minGeneratorPower", 1500, "maxGeneratorPower", 6000));
+		all.addAll(List.of(settings));
+		this.add(SiteRules.BACKUP, "ctrl0", all.toArray());
 	}
 
 	@Test

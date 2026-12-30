@@ -7,6 +7,7 @@ import java.util.Map;
 import com.google.gson.JsonNull;
 
 import io.eneros.edge.configstore.LimitRules.Found;
+import io.eneros.edge.configstore.api.BackupRules;
 import io.eneros.edge.configstore.api.Schedule;
 
 /**
@@ -20,6 +21,7 @@ final class SiteRules {
 	static final String SELF_CONSUMPTION = "EnerOS.Controller.SelfConsumption";
 	static final String GRID_LIMIT = "EnerOS.Controller.GridLimit";
 	static final String TIME_OF_USE = "EnerOS.Controller.TimeOfUse";
+	static final String BACKUP = "EnerOS.Controller.Backup";
 
 	private static final String SITE_ID = "_enerosSite";
 	private static final String GENERATOR_METER = "GRID_GENSET";
@@ -58,6 +60,7 @@ final class SiteRules {
 			}
 			case GRID_LIMIT -> rules.checkGridLimit(id, file);
 			case TIME_OF_USE -> rules.checkSchedule(id, file);
+			case BACKUP -> rules.checkBackup(id, file);
 			default -> {
 			}
 			}
@@ -84,11 +87,15 @@ final class SiteRules {
 			this.found.add(id, "gridMeter.id", "is missing", null);
 			return;
 		}
+		final var generator = this.valueOf(SITE, site, "generatorMeter.id");
 		// A meter that does not exist is found by the check of all references
 		this.files.forEach((pid, file) -> {
-			if (Settings.id(pid, file).equals(meter)
-					&& this.valueOf(Snapshot.typeOf(pid, file), file, "type").equals(GENERATOR_METER)) {
+			final var isGenerator = this.valueOf(Snapshot.typeOf(pid, file), file, "type").equals(GENERATOR_METER);
+			if (Settings.id(pid, file).equals(meter) && isGenerator) {
 				this.found.add(id, "gridMeter.id", "names a generator meter", meter);
+			}
+			if (Settings.id(pid, file).equals(generator) && !isGenerator) {
+				this.found.add(id, "generatorMeter.id", "names no generator meter", generator);
 			}
 		});
 	}
@@ -125,6 +132,26 @@ final class SiteRules {
 		}
 		this.checkRange(TIME_OF_USE, id, file, "targetDistance", 0, 100);
 		this.checkRange(TIME_OF_USE, id, file, "maxClockError", 1, 3600);
+	}
+
+	private void checkBackup(String id, Dictionary<String, Object> file) {
+		new BackupRules(this.valueOf(BACKUP, file, "generatorMeter.id"), this.valueOf(BACKUP, file, "startChannel"),
+				!this.valueOf(BACKUP, file, "startCondition").equals("OUTAGE"),
+				number(this.valueOf(BACKUP, file, "startSoc")), number(this.valueOf(BACKUP, file, "stopSoc")),
+				number(this.valueOf(BACKUP, file, "minGeneratorPower")),
+				number(this.valueOf(BACKUP, file, "maxGeneratorPower"))).faults()
+				.forEach(f -> this.found.add(id, f.setting(), f.text(), this.valueOf(BACKUP, file, f.setting())));
+		this.checkRange(BACKUP, id, file, "reserveSoc", 0, 100);
+		this.checkRange(BACKUP, id, file, "reserveDistance", 0, 100);
+		this.checkRange(BACKUP, id, file, "chargePower", 0, Integer.MAX_VALUE);
+		for (var name : List.of("outageDelay", "returnDelay", "minGeneratorVoltage", "startTimeout", "startAttempts",
+				"startPause")) {
+			this.checkRange(BACKUP, id, file, name, 1, Integer.MAX_VALUE);
+		}
+		final var min = this.valueOf(BACKUP, file, "manualMinPower");
+		if (number(min) > number(this.valueOf(BACKUP, file, "manualMaxPower"))) {
+			this.found.add(id, "manualMinPower", "is above manualMaxPower", min);
+		}
 	}
 
 	private void checkRange(String type, String id, Dictionary<String, Object> file, String name, int min, int max) {

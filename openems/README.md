@@ -27,7 +27,7 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 | `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, refuses remote changes that name no version, exports and restores snapshots, makes and loads templates, and refuses invalid remote changes ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
 | `io.eneros.edge.control` | Edge | Gives each controlled asset the first request in the order of the Controllers, records the overridden requests, records the grid connection of the site, and holds the base of the EnerOS Controllers ([Detailed Design Document](../docs/detailed-design-document.md), Sections 7.6 and 8.6) |
 | `io.eneros.edge.limits` | Edge | Keeps setpoints within the hardware limits, and keeps an asset stopped after a trip ([Detailed Design Document](../docs/detailed-design-document.md), Section 8.5) |
-| `io.eneros.edge.modes` | Edge | Holds the Controllers of the operating modes. So far: self-consumption, the grid limit, and the Time-of-Use schedule ([Detailed Design Document](../docs/detailed-design-document.md), Sections 7.2, 7.3, and 7.5) |
+| `io.eneros.edge.modes` | Edge | Holds the Controllers of the operating modes. They are self-consumption, the grid limit, backup coordination, and the Time-of-Use schedule ([Detailed Design Document](../docs/detailed-design-document.md), Sections 7.2 to 7.5) |
 | `io.eneros.edge.log` | Edge | Logs changes of devices, Controllers, and setpoints, and keeps the log in files of its own ([Detailed Design Document](../docs/detailed-design-document.md), Section 16.1) |
 | `io.eneros.edge.quality` | Edge | Gives each value that is read from a device, and each site total, a quality state ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.3) |
 
@@ -268,7 +268,7 @@ A new EnerOS Controller extends `EnerosController` of this module. It returns it
 
 | Settings file | Setting |
 |---|---|
-| `EnerOS.Site` | Created at the first start, with nothing set. `gridConnection` is `YES` or `NO`. `gridMeter.id` is the meter of the utility grid, never a generator meter. `minGridVoltage` is the voltage in V between phase and neutral below which the grid counts as absent. The default is 180, and 0 switches the check off. |
+| `EnerOS.Site` | Created at the first start, with nothing set. `gridConnection` is `YES` or `NO`. `gridMeter.id` is the meter of the utility grid, never a generator meter. `minGridVoltage` is the voltage in V between phase and neutral below which the grid counts as absent. The default is 180, and 0 switches the check off. `generatorMeter.id` is the meter of a generator behind a transfer switch. While it shows more than 100 W, the grid counts as absent. Leave it empty for a generator that runs in parallel with the grid. |
 
 The Component `_enerosSite` shows `UtilityGridUsable` and `Reason`, and a warning if the settings are not valid. The warning appears after 30 control cycles. At a site with a transfer switch, the meter must measure on the utility side, or the voltage check does not work.
 
@@ -297,6 +297,38 @@ Use one of these Controllers for each site, and name it above all other operatin
 | `LimitExceeded` | The grid has been more than 100 W beside a limit for the time of `warningDelay` | Check the state of charge and the hardware limits of the battery. If they are right, the battery is too small for this limit. |
 
 Without valid values of the utility grid meter or the battery, the battery is not charged. `Reason` then ends with "No charging". A meter that needs 2 seconds or more to answer is too slow: in the test, the limit was exceeded for many seconds.
+
+### Backup Coordination
+
+| Settings file | Setting |
+|---|---|
+| `EnerOS.Controller.Backup` | `ess.id` is the battery or battery cluster. `mode` is `OFF` by default. The other settings are below. |
+
+| Setting | Meaning |
+|---|---|
+| `outageDelay`, `returnDelay` | Seconds until an outage counts, 5 by default, and until it has ended, 60 by default |
+| `reserveSoc`, `reserveDistance` | On the grid, the battery is not discharged at this state of charge in % and below, 0 by default. It is discharged again 3 points above it |
+| `generatorMeter.id`, `minGeneratorVoltage` | The generator meter, of the type `GRID_GENSET`. The generator counts as running from this voltage in V, 180 by default. Leave the meter empty without a generator |
+| `minGeneratorPower`, `maxGeneratorPower` | Lowest and highest power of the generator in W. Must be set with a generator |
+| `chargePower` | The battery charges with at least this power in W while the generator runs, 0 by default |
+| `startChannel` | The start relay, for example `io0/Relay1`. Leave it empty if the transfer switch starts the generator |
+| `startCondition` | `STATE_OF_CHARGE` by default, with `startSoc` and `stopSoc` in %. `OUTAGE` starts the generator at every outage |
+| `startTimeout`, `startAttempts`, `startPause` | Seconds until a start has failed, 60 by default, the number of attempts, 3 by default, and the seconds between them, 30 by default |
+| `pvInverter.id` | The solar inverter, or a cluster of them, that is limited when the battery cannot take the excess |
+| `manualMinPower`, `manualMaxPower`, `manualStart` | The range of the battery in W and the start relay in the mode `MANUAL`, by default 0 W and off |
+
+- Use one of these Controllers for each site. Name it below the grid limit and above the Time-of-Use schedule in the Scheduler.
+- At a site with a transfer switch, also set `generatorMeter.id` of `EnerOS.Site`. Without it, the grid limit can overload the generator when the grid comes back.
+- The mode `OFF` does not stop a generator that runs. To stop it, use the mode `MANUAL` with `manualStart` off.
+- Set the fault signal of the generator as a trip, with the start relay as a blocked Channel ([Hardware Limits](#hardware-limits)). Only a trip is stored over a restart of Edge.
+
+| Channel | Meaning | What to do |
+|---|---|---|
+| `BackupState` | Whether there is an outage, and what the generator does | `Reason` shows more. |
+| `GeneratorFailed` | The generator did not start or stopped by itself. It is not started again in this outage | Find the cause at the generator. Then set the mode to `OFF` and back to `AUTOMATIC`. |
+| `SettingsNotValid` | The settings are not valid, so the Controller does not run | `Reason` names the setting. Correct it. |
+
+The rules for the settings are in `BackupRules.java` of the configuration store, which this module uses.
 
 ### Time-of-Use Schedule
 
