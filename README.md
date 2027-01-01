@@ -122,8 +122,7 @@ Copyright (C) 2026 Ayiemba Rodgers
 |---|---|
 | Edge and Backend code, build files, and test scripts | [Eclipse Public License 2.0](LICENSE-EPL-2.0) (EPL-2.0) |
 | UI code | [GNU Affero General Public License 3.0](LICENSE-AGPL-3.0) (AGPL-3.0) |
-| Guides in the `docs` folder | [CC BY 4.0](LICENSE-CC-BY-4.0) |
-| This README and the diagrams | All rights reserved |
+| Documentation: this README, the guides in `docs`, and the diagrams | [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0) (CC BY 4.0) |
 
 The code licences match those of OpenEMS. OpenEMS code remains under the copyright of its owners, and its notices are kept wherever EnerOS uses it.
 
