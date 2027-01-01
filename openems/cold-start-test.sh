@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Starts an Edge jar several times with an empty cache and checks that a battery
 # cluster really receives the commanded power. The start messages alone do not
-# show the fault described in README.md.
+# show the fault described in docs/developer/modules.md.
 #
 # Usage: openems/cold-start-test.sh <Edge jar> [number of starts, default 10]
 # Simulated batteries only. It uses its own temporary settings and data.
