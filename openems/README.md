@@ -1,6 +1,6 @@
 # EnerOS Module Lists and Start Order
 
-These files set which modules run in each EnerOS program and in which order they start. They replace the lists that OpenEMS supplies, without changing any OpenEMS file. The rule is in the [Detailed Design Document](../docs/detailed-design-document.md), Section 17.1.
+These files set which modules run in each EnerOS program and in which order they start. They replace the lists that OpenEMS supplies, without changing any OpenEMS file. The rule is in the [Detailed Design Document](https://app.notion.com/p/43a81a5589b38172b91de24a4365863d), Section 17.1.
 
 | File | Program | Difference from OpenEMS 2026.12.0 |
 |---|---|---|
@@ -16,20 +16,20 @@ The source is in the [`modules`](../modules) folder. The build copies it into th
 
 | Module | Program | Purpose |
 |---|---|---|
-| `io.eneros.backend.directory` | Backend | Holds the sites, the Edge identity keys, and the role of each user on each site ([Detailed Design Document](../docs/detailed-design-document.md), Section 13) |
-| `io.eneros.backend.edgegate` | Backend | Checks the identity key of each Edge connection, and closes the connections of an Edge when its key is replaced or revoked ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.2) |
-| `io.eneros.backend.permissioncheck` | Backend | Checks each UI request against the role table before OpenEMS handles it ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 8.4) |
-| `io.eneros.backend.login` | Backend | Logs users in on Keycloak's own page, and ends their sessions ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.1) |
-| `io.eneros.backend.configdelivery` | Backend | Holds configuration updates for the sites, sends them in their order, and keeps the reported configuration of each site ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
-| `io.eneros.backend.audit` | Backend | Records logins, refused actions, and changes to roles and credentials ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 18.4) |
-| `io.eneros.edge.access` | Edge | Protects the local login, sends the configuration only to local connections with a login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.5) |
-| `io.eneros.edge.clock` | Edge | Tells whether the clock of the gateway can be trusted ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.4) |
-| `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, refuses remote changes that name no version, exports and restores snapshots, makes and loads templates, and refuses invalid remote changes ([Detailed Design Document](../docs/detailed-design-document.md), Section 11.4) |
-| `io.eneros.edge.control` | Edge | Gives each controlled asset the first request in the order of the Controllers, records the overridden requests, records the grid connection of the site, and holds the base of the EnerOS Controllers ([Detailed Design Document](../docs/detailed-design-document.md), Sections 7.6 and 8.6) |
-| `io.eneros.edge.limits` | Edge | Keeps setpoints within the hardware limits, and keeps an asset stopped after a trip ([Detailed Design Document](../docs/detailed-design-document.md), Section 8.5) |
-| `io.eneros.edge.modes` | Edge | Holds the Controllers of the operating modes. They are self-consumption, the grid limit, backup coordination, and the Time-of-Use schedule ([Detailed Design Document](../docs/detailed-design-document.md), Sections 7.2 to 7.5) |
-| `io.eneros.edge.log` | Edge | Logs changes of devices, Controllers, and setpoints, and keeps the log in files of its own ([Detailed Design Document](../docs/detailed-design-document.md), Section 16.1) |
-| `io.eneros.edge.quality` | Edge | Gives each value that is read from a device, and each site total, a quality state ([Detailed Design Document](../docs/detailed-design-document.md), Section 9.3) |
+| `io.eneros.backend.directory` | Backend | Holds the sites, the Edge identity keys, and the role of each user on each site ([Detailed Design Document](https://app.notion.com/p/43a81a5589b38172b91de24a4365863d), Section 13) |
+| `io.eneros.backend.edgegate` | Backend | Checks the identity key of each Edge connection, and closes the connections of an Edge when its key is replaced or revoked ([Security and Access Control Plan](https://app.notion.com/p/43b81a5589b3814b9110f8345fc801ee), Section 7.2) |
+| `io.eneros.backend.permissioncheck` | Backend | Checks each UI request against the role table before OpenEMS handles it ([Security and Access Control Plan](https://app.notion.com/p/43b81a5589b3814b9110f8345fc801ee), Section 8.4) |
+| `io.eneros.backend.login` | Backend | Logs users in on Keycloak's own page, and ends their sessions ([Security and Access Control Plan](https://app.notion.com/p/43b81a5589b3814b9110f8345fc801ee), Section 7.1) |
+| `io.eneros.backend.configdelivery` | Backend | Holds configuration updates for the sites, sends them in their order, and keeps the reported configuration of each site ([Detailed Design Document](https://app.notion.com/p/43a81a5589b38172b91de24a4365863d), Section 11.4) |
+| `io.eneros.backend.audit` | Backend | Records logins, refused actions, and changes to roles and credentials ([Security and Access Control Plan](https://app.notion.com/p/43b81a5589b3814b9110f8345fc801ee), Section 18.4) |
+| `io.eneros.edge.access` | Edge | Protects the local login, sends the configuration only to local connections with a login, and hides secrets in the configuration and Channels ([Security and Access Control Plan](https://app.notion.com/p/43b81a5589b3814b9110f8345fc801ee), Section 7.5) |
+| `io.eneros.edge.clock` | Edge | Tells whether the clock of the gateway can be trusted ([Detailed Design Document](https://app.notion.com/p/43a81a5589b38172b91de24a4365863d), Section 9.4) |
+| `io.eneros.edge.configstore` | Edge | Gives every configuration change a version, applies remote updates as a whole, refuses remote changes that name no version, exports and restores snapshots, makes and loads templates, and refuses invalid remote changes ([Detailed Design Document](https://app.notion.com/p/43a81a5589b38172b91de24a4365863d), Section 11.4) |
+| `io.eneros.edge.control` | Edge | Gives each controlled asset the first request in the order of the Controllers, records the overridden requests, records the grid connection of the site, and holds the base of the EnerOS Controllers ([Detailed Design Document](https://app.notion.com/p/43a81a5589b38172b91de24a4365863d), Sections 7.6 and 8.6) |
+| `io.eneros.edge.limits` | Edge | Keeps setpoints within the hardware limits, and keeps an asset stopped after a trip ([Detailed Design Document](https://app.notion.com/p/43a81a5589b38172b91de24a4365863d), Section 8.5) |
+| `io.eneros.edge.modes` | Edge | Holds the Controllers of the operating modes. They are self-consumption, the grid limit, backup coordination, and the Time-of-Use schedule ([Detailed Design Document](https://app.notion.com/p/43a81a5589b38172b91de24a4365863d), Sections 7.2 to 7.5) |
+| `io.eneros.edge.log` | Edge | Logs changes of devices, Controllers, and setpoints, and keeps the log in files of its own ([Detailed Design Document](https://app.notion.com/p/43a81a5589b38172b91de24a4365863d), Section 16.1) |
+| `io.eneros.edge.quality` | Edge | Gives each value that is read from a device, and each site total, a quality state ([Detailed Design Document](https://app.notion.com/p/43a81a5589b38172b91de24a4365863d), Section 9.3) |
 
 ### Settings of the Directory Module
 
@@ -50,7 +50,7 @@ A new directory gives nobody access. On the Backend host, as the user that runs 
 openems/first-administrator.sh <directory folder> <User-ID> <Site-ID> <Edge-ID> <site name>
 ```
 
-Then restart Backend. The User-ID is the ID of the user in Keycloak. The command also registers the first site. It works only while there is no Platform Administrator, and the Backend log shows the result. This user can then add sites, roles, and Edge keys with the requests in the [API and Interface Specification](../docs/api-and-interface-specification.md), Section 7.6.
+Then restart Backend. The User-ID is the ID of the user in Keycloak. The command also registers the first site. It works only while there is no Platform Administrator, and the Backend log shows the result. This user can then add sites, roles, and Edge keys with the requests in the [API and Interface Specification](https://app.notion.com/p/43b81a5589b381eca034cc49bb841cf3), Section 7.6.
 
 ### Settings of the Edge Gate
 
@@ -134,7 +134,7 @@ The versions are in the folder `eneros/configuration` in the OpenEMS data folder
 
 Edge keeps the last 1000 versions and update results.
 
-**Snapshots and templates:** the requests are in the [API and Interface Specification](../docs/api-and-interface-specification.md), Sections 7.5, 9.3, and 9.4. There is no page for them in the UI yet. A restore never changes the settings of `Controller.Api.Backend` and of the `RootRequestHandler` above. The passwords of the local users are named in a snapshot as `adminPassword`, `adminSalt`, and so on. These are hashes, so set new passwords on a replaced gateway before the restore instead of entering them. The restore keeps them.
+**Snapshots and templates:** the requests are in the [API and Interface Specification](https://app.notion.com/p/43b81a5589b381eca034cc49bb841cf3), Sections 7.5, 9.3, and 9.4. There is no page for them in the UI yet. A restore never changes the settings of `Controller.Api.Backend` and of the `RootRequestHandler` above. The passwords of the local users are named in a snapshot as `adminPassword`, `adminSalt`, and so on. These are hashes, so set new passwords on a replaced gateway before the restore instead of entering them. The restore keeps them.
 
 ### Channel Quality
 
@@ -235,7 +235,7 @@ These values are shown:
 
 | Component | Warning or fault | What to do |
 |---|---|---|
-| A limit | The asset has tripped | Find the cause, reset the device, and release it with `enerosReleaseTrip` ([API and Interface Specification](../docs/api-and-interface-specification.md), Section 8.7). |
+| A limit | The asset has tripped | Find the cause, reset the device, and release it with `enerosReleaseTrip` ([API and Interface Specification](https://app.notion.com/p/43b81a5589b381eca034cc49bb841cf3), Section 8.7). |
 | A limit | The asset or Channel of this limit does not exist or does not run | Check the ID or address. Until then, this limit is not kept. |
 | `_enerosLimits` | A battery or solar inverter that can be controlled has no hardware limits | The log names it. Add its limits. It is controlled without limits until then. |
 | `_enerosLimits` | The trips cannot be read or stored | Check the disk. If the file was damaged, every asset with a trip limit is stopped. Check each one and release it. |
@@ -382,7 +382,7 @@ This builds the unchanged OpenEMS UI for Backend, adds the EnerOS scripts from t
 
 ## Login
 
-Users log in on Keycloak's own page ([Security and Access Control Plan](../docs/security-and-access-control-plan.md), Section 7.1). Tested with Keycloak 26.8.4.
+Users log in on Keycloak's own page ([Security and Access Control Plan](https://app.notion.com/p/43b81a5589b3814b9110f8345fc801ee), Section 7.1). Tested with Keycloak 26.8.4.
 
 1. Copy [`keycloak/eneros-realm.json`](../keycloak/eneros-realm.json) into the `data/import` folder of Keycloak.
 2. Set `ENEROS_UI_URL` to the address of the UI, for example `https://eneros.example.com`, and start Keycloak once with `--import-realm`. The file holds no secret.
