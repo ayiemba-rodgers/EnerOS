@@ -45,6 +45,10 @@ The 15 documents of the MVP are in Notion, in their recommended reading and deli
 14. [EnerOS Release and MVP Readiness Plan](https://app.notion.com/p/43b81a5589b381eeb062fdb5610dfe4d)
 15. [EnerOS Requirements Traceability Matrix](https://app.notion.com/p/43b81a5589b381a29a5bd5db7731eabe)
  
+## Earlier History
+ 
+This repository continues an earlier one, which is now a private archive. Numbers such as "archive-129" in commit messages and "archive issue 129" in files refer to its issues and pull requests.
+ 
 ## MVP Summary
  
 The EnerOS MVP targets commercial, industrial, and mini-grid sites using:

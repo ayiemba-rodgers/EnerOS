@@ -20,7 +20,7 @@ import io.openems.edge.common.component.OpenemsComponent;
  * <p>
  * OpenEMS keeps some values of a device that does not answer: the values of a
  * register block until that block is tried again, and energy values always. Its
- * own failure flag can be more than a minute late. See GitHub issue #158.
+ * own failure flag can be more than a minute late. See archive issue 158.
  */
 final class DeviceWatch {
 

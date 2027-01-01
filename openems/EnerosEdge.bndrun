@@ -8,25 +8,25 @@
 # Differences from the OpenEMS list:
 # - The EnerOS module io.eneros.edge.access is added. It has start level 16, so it
 #   starts before every OpenEMS module and stands in front of some of their
-#   services. See issue #129.
+#   services. See archive issue 129.
 # - The EnerOS module io.eneros.edge.configstore is added, and felix.cm.pm makes
 #   Felix use it as the configuration store. Both belong together: with the
-#   setting and without the module, Edge loads no configuration. See issue #141.
-# - The EnerOS module io.eneros.edge.quality is added. See issue #158. It has start
-#   level 19, so it is always in the component list of OpenEMS. See issue #182.
+#   setting and without the module, Edge loads no configuration. See archive issue 141.
+# - The EnerOS module io.eneros.edge.quality is added. See archive issue 158. It has start
+#   level 19, so it is always in the component list of OpenEMS. See archive issue 182.
 # - The EnerOS module io.eneros.edge.limits is added. It has start level 19, so the
-#   limits are there before the first control cycle. See issue #173.
-# - The EnerOS module io.eneros.edge.control is added. See issue #194. It has start
+#   limits are there before the first control cycle. See archive issue 173.
+# - The EnerOS module io.eneros.edge.control is added. See archive issue 194. It has start
 #   level 19 for the same reason as io.eneros.edge.quality.
-# - The EnerOS module io.eneros.edge.modes is added. See issue #197. It holds the
+# - The EnerOS module io.eneros.edge.modes is added. See archive issue 197. It holds the
 #   Controllers of the operating modes. It has start level 19 for the same reason
 #   as io.eneros.edge.quality.
-# - The EnerOS module io.eneros.edge.clock is added. See issue #176. It has start
+# - The EnerOS module io.eneros.edge.clock is added. See archive issue 176. It has start
 #   level 19 for the same reason as io.eneros.edge.quality.
 # - The EnerOS module io.eneros.edge.log is added. It has start level 17, so the
-#   entries of the modules after it are in the log files. See issue #179.
+#   entries of the modules after it are in the log files. See archive issue 179.
 # - io.openems.edge.ess.core, which holds Ess.Power, has start level 19, so it
-#   starts before battery clusters and device modules. See issue #74.
+#   starts before battery clusters and device modules. See archive issue 74.
 #
 # A lower start level starts first. A module without a start level starts last.
 
