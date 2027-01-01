@@ -90,7 +90,7 @@ public class Backup extends EnerosController {
 	private final Generator generator = new Generator();
 	private final Reserve reserve = new Reserve();
 	private final Arrivals ofGenerator = new Arrivals();
-	private final Arrivals ofBattery = new Arrivals();
+	private final BatteryPower ofBattery = new BatteryPower();
 	private volatile BackupConfig config;
 	private volatile String fault;
 	/** The power that would bring the generator to 0 W, or null while it carries no load. */
@@ -275,6 +275,7 @@ public class Backup extends EnerosController {
 		// A power that is requested now would act when the generator takes over
 		final var hold = new Request.PowerRange(battery.id(), 0, 0);
 		final var isBatteryValid = this.isValid(battery.id(), SymmetricEss.ChannelId.ACTIVE_POWER);
+		this.ofBattery.watch(battery, this.componentManager);
 		if (isRunning == null && this.generator.state() == BackupState.GENERATOR_ON) {
 			this.forget();
 			return this.decide(hold, 0, "The power of the generator is not known");
@@ -282,7 +283,7 @@ public class Backup extends EnerosController {
 		if (!Boolean.TRUE.equals(isRunning)) {
 			this.forget();
 			final var solar = isOffGrid && isBatteryValid
-					? this.solarForLoad(battery.getActivePower().getOrError(), 0)
+					? this.solarForLoad(this.ofBattery.get(), 0)
 					: null;
 			return this.decide(hold, this.withCharging(solar, battery), switch (this.generator.state()) {
 			case STARTING -> "Outage. The generator starts";
@@ -300,7 +301,6 @@ public class Backup extends EnerosController {
 		}
 
 		this.ofGenerator.watch(generatorMeter.getActivePowerChannel());
-		this.ofBattery.watch(battery.getActivePowerChannel());
 		if (this.required != null && generatorPower == this.usedGeneratorPower) {
 			this.ofGenerator.reset(); // as in the grid limit: a repeated value makes the power swing
 		}
@@ -308,7 +308,7 @@ public class Backup extends EnerosController {
 			this.ofGenerator.reset();
 			this.ofBattery.reset();
 			this.usedGeneratorPower = generatorPower;
-			this.required = generatorPower + battery.getActivePower().getOrError();
+			this.required = generatorPower + this.ofBattery.get();
 			this.solarForLoad = this.solarForLoad(this.required, config.minGeneratorPower());
 		}
 		final var lower = this.required - config.maxGeneratorPower();

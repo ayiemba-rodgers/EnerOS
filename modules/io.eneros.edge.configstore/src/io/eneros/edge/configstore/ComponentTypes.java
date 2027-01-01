@@ -22,10 +22,17 @@ interface ComponentTypes {
 	 *
 	 * @param passwords    the settings that are marked as a password, in lower case
 	 * @param canBeOff     true if a component of this type can be switched off
-	 * @param isController true if the Scheduler can run a component of this type
+	 * @param natures      what a component of this type is, for example a Controller
 	 * @param settings     the settings by name, in lower case
 	 */
-	record Type(Set<String> passwords, boolean canBeOff, boolean isController, Map<String, Setting> settings) {
+	record Type(Set<String> passwords, boolean canBeOff, Set<String> natures, Map<String, Setting> settings) {
+
+		static final String CONTROLLER = "io.openems.edge.controller.api.Controller";
+
+		/** Returns true if the Scheduler can run a component of this type. */
+		boolean isController() {
+			return this.natures.contains(CONTROLLER);
+		}
 	}
 
 	/**
@@ -76,7 +83,7 @@ interface ComponentTypes {
 				settings.put(id, Setting.of(property));
 			}
 			return new Type(passwords, settings.containsKey("enabled"),
-					Arrays.asList(factory.getNatureIds()).contains("io.openems.edge.controller.api.Controller"), settings);
+					Set.copyOf(Arrays.asList(factory.getNatureIds())), settings);
 		};
 	}
 }

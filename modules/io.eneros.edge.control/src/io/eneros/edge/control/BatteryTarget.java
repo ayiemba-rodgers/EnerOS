@@ -113,6 +113,23 @@ final class BatteryTarget extends Target {
 		entry.isLimited = true;
 	}
 
+	/**
+	 * Without a request for one power, OpenEMS stays as near to 0 W as the ranges
+	 * allow. For a battery cluster it finds no solution if 0 W is not allowed, and
+	 * then writes 0 W to all batteries. So the power is set here.
+	 */
+	@Override
+	void afterControllers() throws OpenemsNamedException {
+		if (this.owner != null || this.entries.stream().noneMatch(e -> e.request instanceof Request.PowerRange)) {
+			return;
+		}
+		final var possible = this.battery.possible();
+		final var nearest = possible.fit(0);
+		if (nearest != 0 && !possible.isFixed()) {
+			this.battery.set(nearest, false);
+		}
+	}
+
 	@Override
 	Entry active() {
 		if (this.owner != null) {

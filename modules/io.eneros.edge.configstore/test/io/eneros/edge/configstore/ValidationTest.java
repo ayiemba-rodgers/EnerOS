@@ -38,7 +38,8 @@ class ValidationTest {
 			all.put(s.name().toLowerCase(), s);
 		}
 		all.put("enabled", setting("enabled", OpenemsType.BOOLEAN, "true"));
-		return new ComponentTypes.Type(passwords, true, isController, all);
+		return new ComponentTypes.Type(passwords, true, isController ? Set.of(ComponentTypes.Type.CONTROLLER) : Set.of(),
+				all);
 	}
 
 	private static final ComponentTypes TYPES = name -> switch (name) {
@@ -70,6 +71,11 @@ class ValidationTest {
 		@Override
 		public Set<String> channelsOf(String id, String type) {
 			return id.equals("meter0") || id.equals("_sum") ? Set.of("ActivePower") : null;
+		}
+
+		@Override
+		public Set<String> writableChannelsOf(String id, String type) {
+			return id.equals("meter0") ? Set.of("ActivePower") : Set.of();
 		}
 	}
 

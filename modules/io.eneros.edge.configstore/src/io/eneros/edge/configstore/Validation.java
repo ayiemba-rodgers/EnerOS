@@ -64,6 +64,9 @@ final class Validation {
 
 		/** Returns the Channel-IDs, or null if no component with this ID and type runs. */
 		Set<String> channelsOf(String componentId, String type);
+
+		/** Returns the Channels of {@link #channelsOf} that can be written. */
+		Set<String> writableChannelsOf(String componentId, String type);
 	}
 
 	static final String META = "Core.Meta";
@@ -171,6 +174,7 @@ final class Validation {
 		this.checkTimezone();
 		LimitRules.check(this.files, this.types, this::add);
 		SiteRules.check(this.files, this.types, this::add);
+		ControlRules.check(this.files, this.types, this::add);
 		return this.faults;
 	}
 
@@ -201,7 +205,7 @@ final class Validation {
 			} else if (isReference(name.toLowerCase())) {
 				this.checkReference(id, type, setting, v.toString());
 			} else if (name.toLowerCase().contains("channel")) {
-				this.checkChannel(id, name, v.toString());
+				this.checkChannel(id, type, name, v.toString());
 			}
 		}
 	}
@@ -253,7 +257,7 @@ final class Validation {
 		return this.typeOfId.containsKey(componentId) || this.site.isBuiltIn(componentId);
 	}
 
-	private void checkChannel(String id, String name, String address) {
+	private void checkChannel(String id, ComponentTypes.Type type, String name, String address) {
 		final var match = CHANNEL_ADDRESS.matcher(address);
 		if (!match.matches()) {
 			return; // not an address, or not used
@@ -263,10 +267,16 @@ final class Validation {
 			this.add(id, name, "names a component that does not exist", address);
 			return;
 		}
-		final var channels = this.changed.contains(component) ? null
-				: this.site.channelsOf(component, this.typeOfId.get(component));
-		if (channels != null && !channels.contains(match.group(2))) {
+		final var typeName = this.typeOfId.get(component);
+		final var channels = this.changed.contains(component) ? null : this.site.channelsOf(component, typeName);
+		if (channels == null) {
+			return;
+		}
+		if (!channels.contains(match.group(2))) {
 			this.add(id, name, "names a Channel that does not exist", address);
+		} else if (type.isController() && ControlRules.isWritten(name)
+				&& !this.site.writableChannelsOf(component, typeName).contains(match.group(2))) {
+			this.add(id, name, "names a Channel that cannot be written", address);
 		}
 	}
 
