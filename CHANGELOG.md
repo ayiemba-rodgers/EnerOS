@@ -12,6 +12,7 @@ Built on OpenEMS 2026.12.0. Not ready for use at a site.
 - Edge: local access; configuration store; Channel quality; hardware limits; order of the Controllers; site grid settings; self-consumption; grid limit; Time-of-Use schedule; backup coordination; clock check; log.
 - UI: login on Keycloak's own page.
 - Build scripts for the three programs and the UI.
+- Automatic build and test on GitHub.
 - Test scripts for the complete chain and for long runs.
 - Guides for the modules, the settings, the login, and module development, in `docs`.
 

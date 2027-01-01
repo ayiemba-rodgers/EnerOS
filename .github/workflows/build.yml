@@ -1,0 +1,92 @@
+# Builds EnerOS from the pinned OpenEMS source and runs the unit tests and the
+# cold start test. When the OpenEMS pin moves, change OPENEMS_COMMIT here and
+# COMMIT in openems/build.sh and openems/build-ui.sh.
+name: Build
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/build.yml
+      - modules/**
+      - openems/**
+      - ui/**
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/build.yml
+      - modules/**
+      - openems/**
+      - ui/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OPENEMS_COMMIT: 126d9dbe71a2f3df63dd5b54cb84c54a8f911c3b
+
+jobs:
+  programs:
+    name: Edge and Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Get EnerOS
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: eneros
+          persist-credentials: false
+
+      - name: Get the pinned OpenEMS release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: OpenEMS/openems
+          ref: ${{ env.OPENEMS_COMMIT }}
+          path: openems
+          persist-credentials: false
+
+      - name: Set up Java 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Build the programs and run the unit tests
+        run: eneros/openems/build.sh openems
+
+      - name: Test Edge after cold starts
+        run: eneros/openems/cold-start-test.sh openems/build/eneros/eneros-edge.jar 3
+
+  ui:
+    name: UI
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Get EnerOS
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: eneros
+          persist-credentials: false
+
+      - name: Get the pinned OpenEMS release
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: OpenEMS/openems
+          ref: ${{ env.OPENEMS_COMMIT }}
+          path: openems
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: openems/ui/package-lock.json
+
+      - name: Build the UI
+        run: eneros/openems/build-ui.sh openems
