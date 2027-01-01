@@ -23,6 +23,7 @@ Not built yet: the safe state, remote setpoints, the telemetry buffer, alarms, a
 | [`openems`](openems/README.md) | Module lists, build and test scripts, and the settings of each module. Start here to build EnerOS |
 | [`keycloak`](keycloak) | Settings of the login service |
 | [`ui`](ui) | EnerOS additions to the OpenEMS UI |
+| [`tests`](tests/README.md) | Test scripts for the complete chain and for long runs |
 | [`assets`](assets) | EnerOS architecture diagram |
  
 ## Documentation
@@ -101,7 +102,7 @@ Copyright (C) 2026 Ayiemba Rodgers
  
 | Part of EnerOS | Licence |
 |---|---|
-| Edge and Backend code | [Eclipse Public License 2.0](LICENSE-EPL-2.0) (EPL-2.0) |
+| Edge and Backend code, build files, and test scripts | [Eclipse Public License 2.0](LICENSE-EPL-2.0) (EPL-2.0) |
 | UI code | [GNU Affero General Public License 3.0](LICENSE-AGPL-3.0) (AGPL-3.0) |
 | Documentation, including this README and the diagrams | All rights reserved |
  
