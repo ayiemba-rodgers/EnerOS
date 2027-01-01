@@ -13,6 +13,7 @@ Built on OpenEMS 2026.12.0. Not ready for use at a site.
 - UI: login on Keycloak's own page.
 - Build scripts for the three programs and the UI.
 - Test scripts for the complete chain and for long runs.
+- Guides for the modules, the settings, the login, and module development, in `docs`.
 
 ### Not built yet
 
