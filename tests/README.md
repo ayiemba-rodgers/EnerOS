@@ -1,11 +1,12 @@
 # Tests of the Complete System
 
-These scripts test several programs together with simulated devices. Unit tests are in the `test` folder of each module. **Never use these scripts or their settings at a site.**
+These scripts test EnerOS with simulated devices. Unit tests are in the `test` folder of each module. **Never use these scripts or their settings at a site.**
 
-The scripts are kept as they were run. They expect fixed folders, such as `/home/claude/chain` and `/home/claude/work`, so change the paths before you run them elsewhere.
+The simulation runs on any computer with Java 25 and Python. The scripts of the chain test and the long run are kept as they were run. They expect fixed folders, such as `/home/claude/chain` and `/home/claude/work`, so change the paths before you run them elsewhere.
 
 | Folder | Tests | Last passed |
 |---|---|---|
+| [`simulation`](simulation) | One Edge that controls a simulated site. The [simulation guide](../docs/simulation.md) shows how to use it | 2027-01-01 |
 | [`chain`](chain) | Keycloak, TLS proxy, Backend, Edge listener, and Edges together: login, roles, updates, limits, trips, restore, keys, and recovery after a stop | 2026-12-31 |
 | [`long-run`](long-run) | All operating mode Controllers together over many hours | 2027-01-01 |
 
@@ -41,7 +42,7 @@ Known differences:
 
 `checks.py` sends faulty configurations, which Edge must refuse.
 
-The run passes if each controlled Channel gets at most one setpoint per control cycle, and the power is within 100 W of its final value 30 seconds after a step.
+The run passes if no controlled Channel gets a second setpoint in the same control cycle, and if the power settles quickly: 30 seconds after a step, it may differ by 100 W at most.
 
 ## Licence
 
