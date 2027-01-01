@@ -1,8 +1,5 @@
 # Modules
 
-> [!WARNING]
-> EnerOS is in development and is **not ready for use at a site**.
-
 EnerOS adds 14 modules of its own to OpenEMS. Their source code is in the [`modules`](../modules) folder.
 
 ## Backend
@@ -30,7 +27,3 @@ EnerOS adds 14 modules of its own to OpenEMS. Their source code is in the [`modu
 | `io.eneros.edge.quality` | Marks each measured value as valid, old, or wrong | [Settings](settings/edge-system.md#channel-quality) |
 
 To write or test a module, see [Develop a Module](developer/modules.md).
-
----
-
-This guide is licensed under [CC BY 4.0](../LICENSE-CC-BY-4.0).

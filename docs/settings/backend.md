@@ -1,8 +1,5 @@
 # Backend Settings
 
-> [!WARNING]
-> EnerOS is in development and is **not ready for use at a site**.
-
 This page lists the settings files of the EnerOS modules on Backend. The settings of the login are in [Login](../login.md).
 
 ## Directory
@@ -81,7 +78,3 @@ The module works without a settings file.
 The folder holds one folder for each site, with its updates, its last reported configuration, and the history of its versions. Back up all of it. It never holds a secret. After a restore, Edge reports which updates it has already applied.
 
 If a line in the Backend log says that Edge does not report its configuration, no update is sent to that site. Check that its Edge program holds the [configuration store](edge-system.md#edge-configuration-store).
-
----
-
-This guide is licensed under [CC BY 4.0](../../LICENSE-CC-BY-4.0).

@@ -1,8 +1,5 @@
 # Develop a Module
 
-> [!WARNING]
-> EnerOS is in development and is **not ready for use at a site**.
-
 ## Test a Module Without a Full Build
 
 A module can be tested on the released OpenEMS programs, without building OpenEMS. Use this for method tests only. Programs for release always use the [full build](../../openems/README.md#build).
@@ -46,7 +43,3 @@ The Edge access module must start before the OpenEMS modules, or they can alread
 ## Move to a New OpenEMS Release
 
 Compare each list with the new OpenEMS list, carry over the changes, update the commit in `build.sh`, and run the cold start test again. Compare `SiteTotals.java` of the Channel quality module with `SumImpl.java` of OpenEMS.
-
----
-
-This guide is licensed under [CC BY 4.0](../../LICENSE-CC-BY-4.0).

@@ -2,9 +2,6 @@
 
 This folder holds the files that build the EnerOS programs from OpenEMS 2026.12.0 and the [EnerOS modules](../docs/modules.md). No OpenEMS file is changed.
 
-> [!WARNING]
-> EnerOS is in development and is **not ready for use at a site**.
-
 ## Build
 
 Use an unchanged copy of the pinned OpenEMS source and Java 25:

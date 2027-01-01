@@ -1,8 +1,5 @@
 # Login
 
-> [!WARNING]
-> EnerOS is in development and is **not ready for use at a site**.
-
 Users log in on the page of [Keycloak](https://www.keycloak.org), so Backend and the UI never handle a password. Tested with Keycloak 26.8.4.
 
 ## Set Up Keycloak
@@ -33,7 +30,3 @@ openems/first-administrator.sh <directory folder> <User-ID> <Site-ID> <Edge-ID> 
 ```
 
 Then restart Backend. The User-ID is the ID of the user in Keycloak. The command also registers the first site. It works only while there is no Platform Administrator, and the Backend log shows the result. This user can then add sites, roles, and Edge keys with the [requests of the directory](settings/backend.md#requests-of-the-directory).
-
----
-
-This guide is licensed under [CC BY 4.0](../LICENSE-CC-BY-4.0).

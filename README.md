@@ -125,8 +125,6 @@ Copyright (C) 2026 Ayiemba Rodgers
 | Guides in the `docs` folder | [CC BY 4.0](LICENSE-CC-BY-4.0) |
 | This README and the diagrams | All rights reserved |
 
-Until 1 January 2027, all documentation was published under CC BY 4.0. Copies from that time keep that licence.
-
 The code licences match those of OpenEMS. OpenEMS code remains under the copyright of its owners, and its notices are kept wherever EnerOS uses it.
 
 ---

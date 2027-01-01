@@ -1,8 +1,5 @@
 # Edge Settings: System
 
-> [!WARNING]
-> EnerOS is in development and is **not ready for use at a site**.
-
 This page lists the settings of local access, configuration, data quality, clock, and log. The settings of the Controllers and limits are in [Edge Settings: Control](edge-control.md).
 
 ## Edge Access Module
@@ -121,7 +118,3 @@ The module adds its settings to the log settings of OpenEMS (`org.ops4j.pax.logg
 A module must have a start level above 17 for all its entries to be in the files. At the very first start of a gateway, the files begin a little later, because OpenEMS has no log settings yet.
 
 For each new OpenEMS release, check with a failing Controller that the warning still appears. It is recognised by the text that OpenEMS writes to the log.
-
----
-
-This guide is licensed under [CC BY 4.0](../../LICENSE-CC-BY-4.0).

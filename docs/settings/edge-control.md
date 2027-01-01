@@ -1,8 +1,5 @@
 # Edge Settings: Control
 
-> [!WARNING]
-> EnerOS is in development and is **not ready for use at a site**.
-
 This page lists the settings of the hardware limits, the Controllers, and the grid connection. Other Edge settings are in [Edge Settings: System](edge-system.md).
 
 ## Order of the Controllers
@@ -147,7 +144,3 @@ If `Reason` shows that the clock is not synchronized, see [Clock](edge-system.md
 Use one of these Controllers for each site. Two of them would both correct the same grid power. Use a battery cluster for several batteries.
 
 The Controller stands last in the order. It calculates only after new values of the meter and the battery. If the battery swings after a load change, check how often both values arrive: at least every 2 seconds.
-
----
-
-This guide is licensed under [CC BY 4.0](../../LICENSE-CC-BY-4.0).
