@@ -60,33 +60,23 @@ Changes are listed in the [changelog](CHANGELOG.md).
 
 ## Get Started
 
-You need Java 25, Git, and an internet connection.
+You need Git, Java 25, and Python 3.9 or later. These steps build EnerOS and let it control a simulated site:
 
-1. Get EnerOS and the OpenEMS release it is built on:
+```bash
+git clone https://github.com/ayiemba-rodgers/eneros.git
+git clone --depth 1 --branch 2026.12.0 https://github.com/OpenEMS/openems.git
+eneros/openems/build.sh openems
+python3 eneros/tests/simulation/simulate.py openems/build/eneros/eneros-edge.jar --demo
+```
 
-   ```bash
-   git clone https://github.com/ayiemba-rodgers/eneros.git
-   git clone --depth 1 --branch 2026.12.0 https://github.com/OpenEMS/openems.git
-   ```
-
-2. Build Edge and Backend. The programs are written to `openems/build/eneros`:
-
-   ```bash
-   eneros/openems/build.sh openems
-   ```
-
-3. Test Edge with simulated batteries:
-
-   ```bash
-   eneros/openems/cold-start-test.sh openems/build/eneros/eneros-edge.jar
-   ```
-
-To build the UI and run all programs, see [Build and run EnerOS](openems/README.md).
+[Getting Started](docs/getting-started.md) explains each step.
 
 ## Guides
 
 | Guide | Contents |
 |---|---|
+| [Getting Started](docs/getting-started.md) | From an empty computer to a tested EnerOS |
+| [Simulation](docs/simulation.md) | Watch EnerOS control a site, without hardware |
 | [Build and run](openems/README.md) | Build the programs, test them, and start them in the right order |
 | [Modules](docs/modules.md) | The EnerOS modules and what each one does |
 | [Login](docs/login.md) | Keycloak, and access for the first user |
@@ -95,18 +85,16 @@ To build the UI and run all programs, see [Build and run EnerOS](openems/README.
 | [Edge settings: system](docs/settings/edge-system.md) | Local access, configuration, data quality, clock, and log |
 | [Develop a module](docs/developer/modules.md) | Test a module, start order, and a new OpenEMS release |
 
-Guides for getting started and for simulation are being written.
-
 ## Repository Contents
 
 | Folder | Contents |
 |---|---|
 | [`modules`](modules) | Source code of the EnerOS modules |
 | [`openems`](openems/README.md) | Build scripts and module lists |
-| [`docs`](docs/modules.md) | Guides for users and developers |
+| [`docs`](docs/getting-started.md) | Guides for users and developers |
 | [`keycloak`](keycloak) | Settings of the login service |
 | [`ui`](ui) | EnerOS additions to the OpenEMS UI |
-| [`tests`](tests/README.md) | Tests of the complete system and long runs |
+| [`tests`](tests/README.md) | Simulation, tests of the complete system, and long runs |
 | [`assets`](assets) | Architecture diagrams |
 
 ## Help and Security
