@@ -81,14 +81,29 @@ You need Java 25, Git, and an internet connection.
    eneros/openems/cold-start-test.sh openems/build/eneros/eneros-edge.jar
    ```
 
-The UI build, the login service, and all settings are described in the [build and settings reference](openems/README.md). Guides for getting started and for simulation are being written.
+To build the UI and run all programs, see [Build and run EnerOS](openems/README.md).
+
+## Guides
+
+| Guide | Contents |
+|---|---|
+| [Build and run](openems/README.md) | Build the programs, test them, and start them in the right order |
+| [Modules](docs/modules.md) | The EnerOS modules and what each one does |
+| [Login](docs/login.md) | Keycloak, and access for the first user |
+| [Backend settings](docs/settings/backend.md) | Sites, Edge connections, permissions, audit record, and updates |
+| [Edge settings: control](docs/settings/edge-control.md) | Hardware limits, Controllers, and grid connection |
+| [Edge settings: system](docs/settings/edge-system.md) | Local access, configuration, data quality, clock, and log |
+| [Develop a module](docs/developer/modules.md) | Test a module, start order, and a new OpenEMS release |
+
+Guides for getting started and for simulation are being written.
 
 ## Repository Contents
 
 | Folder | Contents |
 |---|---|
 | [`modules`](modules) | Source code of the EnerOS modules |
-| [`openems`](openems/README.md) | Build scripts, module lists, and the settings of each module |
+| [`openems`](openems/README.md) | Build scripts and module lists |
+| [`docs`](docs/modules.md) | Guides for users and developers |
 | [`keycloak`](keycloak) | Settings of the login service |
 | [`ui`](ui) | EnerOS additions to the OpenEMS UI |
 | [`tests`](tests/README.md) | Tests of the complete system and long runs |
@@ -107,9 +122,10 @@ Copyright (C) 2026 Ayiemba Rodgers
 |---|---|
 | Edge and Backend code, build files, and test scripts | [Eclipse Public License 2.0](LICENSE-EPL-2.0) (EPL-2.0) |
 | UI code | [GNU Affero General Public License 3.0](LICENSE-AGPL-3.0) (AGPL-3.0) |
+| Guides in the `docs` folder | [CC BY 4.0](LICENSE-CC-BY-4.0) |
 | This README and the diagrams | All rights reserved |
 
-Until 1 January 2027, the documentation was published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Copies from that time keep that licence.
+Until 1 January 2027, all documentation was published under CC BY 4.0. Copies from that time keep that licence.
 
 The code licences match those of OpenEMS. OpenEMS code remains under the copyright of its owners, and its notices are kept wherever EnerOS uses it.
 
