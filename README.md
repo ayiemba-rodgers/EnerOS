@@ -2,11 +2,11 @@
  
 EnerOS is a modular, local-first energy operating system built on OpenEMS. It is the common layer between field equipment and the control applications that run on it: it integrates field devices, schedules real-time site control, protects hardware limits, buffers telemetry during network outages, and provides centralized monitoring across multiple facilities.
  
-This repository contains the EnerOS modules, the files that build them together with OpenEMS, and the documentation of the MVP. The documentation can also be read on the [docs site](https://ayiemba-rodgers.github.io/EnerOS/).
+This repository contains the EnerOS modules and the files that build them together with OpenEMS. The documentation of the MVP is in Notion, and access is by invitation.
  
 ## Project Status
  
-EnerOS is in development and is not ready for use at a site. Planning and design are finished, and the first modules are built. No pilot site is selected yet. The stages, gates, and work packages are in the [EnerOS Release and MVP Readiness Plan](docs/release-and-mvp-readiness-plan.md).
+EnerOS is in development and is not ready for use at a site. Planning and design are finished, and the first modules are built. No pilot site is selected yet. The stages, gates, and work packages are in the [EnerOS Release and MVP Readiness Plan](https://app.notion.com/p/43b81a5589b381eeb062fdb5610dfe4d).
  
 | Program | EnerOS modules built so far |
 |---|---|
@@ -19,31 +19,31 @@ Not built yet: the safe state, remote setpoints, the telemetry buffer, alarms, a
  
 | Folder | Contents |
 |---|---|
-| [`docs`](docs) | The 15 documents of the MVP and the docs site |
 | [`modules`](modules) | Source code of the EnerOS modules |
 | [`openems`](openems/README.md) | Module lists, build and test scripts, and the settings of each module. Start here to build EnerOS |
 | [`keycloak`](keycloak) | Settings of the login service |
 | [`ui`](ui) | EnerOS additions to the OpenEMS UI |
+| [`assets`](assets) | EnerOS architecture diagram |
  
 ## Documentation
  
-The documents in `docs/` are organized in their recommended reading and delivery order.
+The 15 documents of the MVP are in Notion, in their recommended reading and delivery order. Notion holds the only current version.
  
-1. [EnerOS Problem Statement](docs/problem-statement.md)
-2. [EnerOS Product Concept](docs/product-concept.md)
-3. [EnerOS Software Requirements Specification](docs/software-requirements-specification.md)
-4. [EnerOS System Architecture Document](docs/system-architecture-document.md)
-5. [EnerOS Detailed Design Document](docs/detailed-design-document.md)
-6. [EnerOS Test and Acceptance Plan](docs/test-and-acceptance-plan.md)
-7. [EnerOS Hardware and Protocol Integration Plan](docs/hardware-and-protocol-integration-plan.md)
-8. [EnerOS Data and Telemetry Specification](docs/data-and-telemetry-specification.md)
-9. [EnerOS Security and Access Control Plan](docs/security-and-access-control-plan.md)
-10. [EnerOS API and Interface Specification](docs/api-and-interface-specification.md)
-11. [EnerOS Deployment and Commissioning Plan](docs/deployment-and-commissioning-plan.md)
-12. [EnerOS Operations and Maintenance Manual](docs/operations-and-maintenance-manual.md)
-13. [EnerOS Backup, Recovery, and Upgrade Plan](docs/backup-recovery-and-upgrade-plan.md)
-14. [EnerOS Release and MVP Readiness Plan](docs/release-and-mvp-readiness-plan.md)
-15. [EnerOS Requirements Traceability Matrix](docs/requirements-traceability-matrix.md)
+1. [EnerOS Problem Statement](https://app.notion.com/p/43a81a5589b381198ad7fc6d6175c15d)
+2. [EnerOS Product Concept](https://app.notion.com/p/43a81a5589b381e799b6c531f72accc3)
+3. [EnerOS Software Requirements Specification](https://app.notion.com/p/43a81a5589b381519f71d0b0d3e0a4aa)
+4. [EnerOS System Architecture Document](https://app.notion.com/p/43a81a5589b381b98ae5d5931110128e)
+5. [EnerOS Detailed Design Document](https://app.notion.com/p/43a81a5589b38172b91de24a4365863d)
+6. [EnerOS Test and Acceptance Plan](https://app.notion.com/p/43a81a5589b38188912ec58f4cad0922)
+7. [EnerOS Hardware and Protocol Integration Plan](https://app.notion.com/p/43a81a5589b3816db17cea2f6b5fb0b9)
+8. [EnerOS Data and Telemetry Specification](https://app.notion.com/p/43a81a5589b3817b8a9cfecfc665f780)
+9. [EnerOS Security and Access Control Plan](https://app.notion.com/p/43b81a5589b3814b9110f8345fc801ee)
+10. [EnerOS API and Interface Specification](https://app.notion.com/p/43b81a5589b381eca034cc49bb841cf3)
+11. [EnerOS Deployment and Commissioning Plan](https://app.notion.com/p/43b81a5589b381b9846ed16ce28de9bd)
+12. [EnerOS Operations and Maintenance Manual](https://app.notion.com/p/43b81a5589b38187919cfd450549e3b6)
+13. [EnerOS Backup, Recovery, and Upgrade Plan](https://app.notion.com/p/43b81a5589b3816a9faef496227db15c)
+14. [EnerOS Release and MVP Readiness Plan](https://app.notion.com/p/43b81a5589b381eeb062fdb5610dfe4d)
+15. [EnerOS Requirements Traceability Matrix](https://app.notion.com/p/43b81a5589b381a29a5bd5db7731eabe)
  
 ## MVP Summary
  
@@ -99,6 +99,8 @@ Copyright (C) 2026 Ayiemba Rodgers
 |---|---|
 | Edge and Backend code | [Eclipse Public License 2.0](LICENSE-EPL-2.0) (EPL-2.0) |
 | UI code | [GNU Affero General Public License 3.0](LICENSE-AGPL-3.0) (AGPL-3.0) |
-| Documentation: this README and everything in `docs/` | [Creative Commons Attribution 4.0 International](LICENSE-CC-BY-4.0) (CC BY 4.0) |
+| Documentation, including this README and the diagrams | All rights reserved |
+ 
+Until 1 January 2027, the documentation was published under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Copies from that time keep that licence.
  
 The code licences match those of OpenEMS, which EnerOS is built on: OpenEMS Edge and Backend are EPL-2.0, and OpenEMS UI is AGPL-3.0. OpenEMS code remains under the copyright of its owners, and its copyright and licence notices are kept wherever EnerOS uses it. UI code is never moved into Edge or Backend modules.
